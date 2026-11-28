@@ -80,6 +80,10 @@ export type Profil = {
   rekening?: { bank: string; nomor: string; atasNama: string };
 };
 
+/** Status verifikasi akun, dari yang sudah selesai sampai belum dikirim. */
+export type VStatus = "ok" | "menunggu" | "revisi" | "belum";
+export const vstatus = (p: Profil): VStatus => (p.approvedAt ? "ok" : p.submittedAt ? "menunggu" : p.revisionNote ? "revisi" : "belum");
+
 const key = (r: Role) => `kn-profil-v1-${r}`;
 const subs = new Set<() => void>();
 const cache = new Map<string, { raw: string | null; val: Profil | null }>();
