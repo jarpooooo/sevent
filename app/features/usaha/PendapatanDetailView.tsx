@@ -14,7 +14,6 @@ import { PrintActions } from "../bayar/print";
 import PabrikPage from "../pabrik/PabrikPage";
 import { useHydrated } from "../workshop/store";
 import { Missing } from "../workshop/ui";
-import UsahaNav from "./UsahaNav";
 import { useOwnerId } from "./useUsaha";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 
@@ -35,7 +34,6 @@ export default function PendapatanDetailView() {
 
   return (
     <PabrikPage
-      nav={<UsahaNav />}
       label="Detail pendapatan"
       title={p.title}
       desc={`${SALE_KIND_LABEL[kind]}, dibayar ${p.buyer.name}. Invoice di bawah adalah bukti pembayaran pembeli kepada usahamu.`}

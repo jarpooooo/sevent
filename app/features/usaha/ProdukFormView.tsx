@@ -11,7 +11,6 @@ import PabrikPage from "../pabrik/PabrikPage";
 import { productErrors, type ProductInput, saveProduct, useProducts } from "../produk/store";
 import { useHydrated } from "../workshop/store";
 import { Missing } from "../workshop/ui";
-import UsahaNav from "./UsahaNav";
 import { useOwnerId, useUmkmName } from "./useUsaha";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 
@@ -65,7 +64,6 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
 
   return (
     <PabrikPage
-      nav={<UsahaNav />}
       label={editId ? "Ubah produk" : "Tambah produk"}
       title={editId ? "Ubah produk" : "Tambah produk"}
       desc={`Produk tampil di halaman Produk untuk Pengguna atas nama ${seller}.`}

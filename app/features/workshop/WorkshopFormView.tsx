@@ -10,7 +10,6 @@ import { workshopErrors } from "../../lib/domain/workshop";
 import { Field, Grid, Section } from "../akun/FormParts";
 import { useSession } from "../auth/session";
 import PabrikPage from "../pabrik/PabrikPage";
-import UsahaNav from "../usaha/UsahaNav";
 import { useUmkmName } from "../usaha/useUsaha";
 import { DEMO_OWNER, saveWorkshop, todayISO, useHydrated, useWorkshops, type WorkshopInput } from "./store";
 import { Missing } from "./ui";
@@ -83,7 +82,6 @@ function Form({ editId, initial }: { editId: string | null; initial: WorkshopInp
 
   return (
     <PabrikPage
-      nav={<UsahaNav />}
       label={editId ? "Ubah workshop" : "Buat workshop"}
       title={editId ? "Ubah workshop" : "Buat workshop"}
       desc={`Workshop tampil di halaman Workshop untuk Pengguna atas nama ${organizer}.`}

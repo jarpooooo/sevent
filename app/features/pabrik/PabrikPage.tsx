@@ -16,7 +16,7 @@ export default function PabrikPage({
   action?: ReactNode;
   children: ReactNode;
   note: string;
-  /** sub-menu di atas judul, mis. UsahaNav */
+  /** sub-menu di atas judul*/
   nav?: ReactNode;
 }) {
   return (
