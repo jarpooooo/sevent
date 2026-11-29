@@ -439,7 +439,10 @@ export default function TambahLotView() {
 
             <div className={`relative mt-4 h-[250px] overflow-hidden rounded-[2px] ${thumbUrl ? "bg-inverse" : "border border-dashed border-border-strong bg-brand-soft/50"}`}>
               {thumbUrl ? (
-                <Image unoptimized src={thumbUrl} alt="Thumbnail lot di Katalog" fill sizes="430px" className="object-cover" />
+                <>
+                  <Image unoptimized src={thumbUrl} alt="Thumbnail lot di Katalog" fill sizes="430px" className="object-cover" />
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[2px] ring-1 ring-inset ring-black/10" />
+                </>
               ) : (
                 <div className="absolute inset-0 grid place-items-center">
                   <div className="flex flex-col items-center gap-2 text-text-muted">
@@ -449,20 +452,6 @@ export default function TambahLotView() {
                 </div>
               )}
               <span className="absolute left-0 top-0 flex h-7 w-[150px] items-center bg-panel px-3 text-[12px] font-medium">Belum tayang</span>
-              <motion.span
-                aria-hidden="true"
-                initial={{ y: -54 }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.7, ease: EASE, delay: 0.5 }}
-                className="absolute bottom-0 left-0 h-[54px] w-[76px] bg-panel"
-              />
-              <motion.span
-                aria-hidden="true"
-                initial={{ y: -54 }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.7, ease: EASE, delay: 0.62 }}
-                className="absolute bottom-0 left-[152px] h-[54px] w-[76px] bg-panel"
-              />
             </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-2">

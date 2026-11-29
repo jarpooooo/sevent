@@ -20,7 +20,7 @@ const sampleOf = (slug: string, id: string, qty: number, pickup: Order["pickup"]
 export const SAMPLES: Row[] = [
   sampleOf("offcut-denim-polos", "KN-0192", 25, "kirim", 3, "2026-11-24T08:00:00.000Z"),
   sampleOf("sisa-potongan-kaos-polos-non-branded", "KN-0188", 24, "ambil", 2, "2026-11-22T09:30:00.000Z"),
-  sampleOf("perca-satin-polos", "KN-0170", 10, "kirim", 5, "2026-11-12T10:00:00.000Z"),
+  sampleOf("sisa-gulungan-polyester", "KN-0170", 20, "kirim", 5, "2026-11-12T10:00:00.000Z"),
 ];
 
 export const when = (iso: string) =>

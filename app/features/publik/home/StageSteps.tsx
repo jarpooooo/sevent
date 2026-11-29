@@ -48,7 +48,7 @@ const STEPS: Step[] = [
         title: "Grade C, D, dan E",
         body: "Perca, potongan campuran, dan serpihan mikro disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik.",
         label: "Material Connect",
-        chart: [{ color: "ochre", heights: [64, 54, 44, 34, 26] }],
+        chart: [{ color: "ochre", heights: [24, 34, 44, 54, 64] }],
       },
     ],
   },

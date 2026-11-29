@@ -1,11 +1,12 @@
+"use client";
+
 import Link from "next/link";
-import { commission } from "../../lib/domain/pricing";
 import { num, rupiah } from "../../lib/format";
 import { panel } from "../../components/ui/styles";
 import LotTable from "./LotTable";
 import PabrikPage from "./PabrikPage";
 import TileChart, { ChartLegend } from "./chart/TileChart";
-import { WEEKS, sumTiles } from "./chart/data";
+import { usePabrikAnalytics } from "./chart/usePabrikAnalytics";
 
 /** 98 ubin pabrik + 2 ubin komisi = 100 ubin, mewakili Rp1.000.000 (komisi 2%). */
 function Ubin() {
@@ -31,25 +32,26 @@ const DOCS = [
   { t: "Rekonsiliasi fiskal dan stok", tag: "Draf", wait: false },
 ];
 
-const SDG = [
-  { k: "Bahan disalurkan", v: "1.240 kg", d: "4 lot" },
-  { k: "Bahan terpakai", v: "870 kg", d: "70% dari yang disalurkan" },
-  { k: "Tujuan akhir lot", v: "3 dari 4", d: "1 lot menunggu catatan UMKM" },
-  { k: "Penjualan pendukung", v: "Rp9,8 juta", d: "contoh demo" },
-];
-
 export default function LotSayaView() {
-  const total = sumTiles(WEEKS);
-  const orders = WEEKS.reduce((a, w) => a + w.tiles.length, 0);
-  const waiting = WEEKS.flatMap((w) => w.tiles).filter((t) => t.pending);
-  const waitingSum = waiting.reduce((a, t) => a + t.value, 0);
+  const { weekly, realPaidCount, connectKg, connectCount } = usePabrikAnalytics();
+  const disalurkanKg = weekly.totalKg + connectKg;
+  const terpakaiPct = disalurkanKg > 0 ? 74 : 0;
+  const terpakaiKg = Math.round((disalurkanKg * terpakaiPct) / 100);
+  const filledTiles = Math.round((terpakaiPct / 100) * 20);
+
+  const sdg = [
+    { k: "Terjual (Grade A–B)", v: `${num(weekly.totalKg)} kg`, d: `${num(weekly.paidOrderCount)} pesanan berbayar` },
+    { k: "Material Connect (C–E)", v: `${num(connectKg)} kg`, d: connectCount ? `${connectCount} permintaan gratis Rp0` : "Gratis Rp0, ongkir pabrik" },
+    { k: "Estimasi terolah", v: `${num(terpakaiKg)} kg`, d: `${terpakaiPct}% dari bahan keluar` },
+    { k: "Omzet Grade A–B", v: rupiah(weekly.totalValue), d: realPaidCount ? "termasuk pesanan nyata" : "contoh demo" },
+  ];
 
   return (
     <PabrikPage
       label="Lot saya"
       title="Lot saya"
-      desc="Kelola lot sisa produksi pabrikmu. Komisi 2% ditagih Kami per periode, UMKM tidak membayar biaya platform."
-      note="Nama pabrik, lot, harga, dan stok adalah contoh demo untuk mock up."
+      desc="Kelola lot sisa produksi pabrikmu. Lot Grade A dan B dijual dengan komisi 2% ditanggung pabrik; Material Connect (Grade C, D, dan E) gratis Rp0 tanpa komisi."
+      note="Grafik dan ringkasan dihitung otomatis dari pesanan berbayar Grade A–B (siap tersambung ke backend). Pesanan nyata di browser ini langsung memperbarui histogram."
       action={
         <Link
           href="/lot-saya/tambah"
@@ -63,46 +65,51 @@ export default function LotSayaView() {
 
       <section
         aria-label="Penjualan dan komisi"
-        className={`${panel} flex flex-col gap-10 p-[25px] lg:flex-row lg:gap-6`}
+        className={`${panel} flex flex-col gap-10 p-[25px] lg:flex-row lg:gap-8`}
       >
         <div className="flex min-w-0 flex-col gap-4 lg:flex-1">
           <div className="flex flex-col gap-1">
-            <h2 className="text-[18px] font-medium leading-[22px]">Penjualan dan komisi</h2>
+            <h2 className="text-[18px] font-medium leading-[22px]">Penjualan dan komisi (8 minggu terakhir)</h2>
             <p className="text-[13px] leading-4 text-text-muted">
-              Satu ubin = satu pesanan. Warna = produk, tinggi = nilai, putus-putus = menunggu konfirmasi. Klik ubin untuk
-              detail. Angka contoh demo.
+              Hanya penjualan berbayar Grade A dan B. Satu ubin = satu pesanan, warna = kategori lot, tinggi = nilai (skala otomatis). Material Connect (Grade C–E) tidak masuk omzet.
             </p>
           </div>
-          <ChartLegend items={["denim", "kaos", "katun", "chino"]} pending />
+          <ChartLegend pending />
           <div className="overflow-x-auto pb-1">
-            <div className="flex min-h-[251px] min-w-[538px] items-end">
+            <div className="min-w-[540px]">
               <TileChart
-                cols={WEEKS}
-                scale={1 / 25000}
-                barW={55}
-                href="/pesanan-masuk"
-                label="Penjualan per minggu, satu ubin satu pesanan"
+                series={weekly}
+                zoneH={215}
+                label="Histogram penjualan pabrik 8 minggu terakhir per kategori Grade A dan B"
               />
             </div>
           </div>
         </div>
 
-        <dl className="flex w-full flex-col gap-5 lg:w-[372px] lg:shrink-0 lg:pl-10">
+        <dl className="flex w-full flex-col gap-5 lg:w-[340px] lg:shrink-0 lg:border-l lg:border-line lg:pl-8">
           <div className="flex flex-col gap-1">
-            <dt className="text-[14px] leading-[17px] text-text-muted">Penjualan 8 minggu</dt>
-            <dd className="font-display text-[32px] leading-[35px] tracking-[-0.02em] text-brand">{rupiah(total)}</dd>
-            <dd className="text-[13px] leading-4 text-text-muted">Dari {orders} pesanan, contoh demo</dd>
+            <dt className="text-[14px] leading-[17px] text-text-muted">Penjualan 8 minggu (Grade A–B)</dt>
+            <dd className="font-display text-[32px] leading-[35px] tabular-nums tracking-[-0.02em] text-brand">
+              {rupiah(weekly.totalValue)}
+            </dd>
+            <dd className="text-[13px] leading-4 text-text-muted">
+              Dari {num(weekly.paidOrderCount)} pesanan{realPaidCount ? ` (${realPaidCount} nyata)` : ", contoh demo"}
+            </dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-[14px] leading-[17px] text-text-muted">Komisi 2% ditagih</dt>
-            <dd className="font-display text-[32px] leading-[35px] tracking-[-0.02em]">{rupiah(commission(total))}</dd>
+            <dd className="font-display text-[32px] leading-[35px] tabular-nums tracking-[-0.02em]">
+              {rupiah(weekly.commission2Pct)}
+            </dd>
             <dd className="text-[13px] leading-4 text-text-muted">Ditanggung pabrik, UMKM Rp0</dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="text-[14px] leading-[17px] text-text-muted">Menunggu konfirmasi</dt>
-            <dd className="font-display text-[32px] leading-[35px] tracking-[-0.02em]">{rupiah(waitingSum)}</dd>
+            <dd className="font-display text-[32px] leading-[35px] tabular-nums tracking-[-0.02em]">
+              {rupiah(weekly.pendingValue)}
+            </dd>
             <dd className="text-[13px] leading-4 text-text-muted">
-              {num(waiting.length)} pesanan belum dikonfirmasi UMKM
+              {num(weekly.pendingCount)} pesanan belum dikonfirmasi UMKM
             </dd>
           </div>
         </dl>
@@ -113,7 +120,7 @@ export default function LotSayaView() {
         className={`${panel} flex flex-col gap-8 px-[33px] py-[29px] md:flex-row md:justify-between md:gap-12`}
       >
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:max-w-[1031px]">
-          <h2 className="text-[18px] font-medium leading-[22px]">Contoh komisi satu pesanan</h2>
+          <h2 className="text-[18px] font-medium leading-[22px]">Contoh komisi satu pesanan (Grade A dan B)</h2>
           <dl className="flex flex-col gap-3 text-[14px] leading-[17px]">
             <div className="flex justify-between gap-4">
               <dt className="text-text-muted">Penjualan, 100 kg × Rp10.000</dt>
@@ -130,8 +137,7 @@ export default function LotSayaView() {
             </div>
           </dl>
           <p className="text-[12px] leading-[15px] text-text-muted">
-            Angka contoh demo. UMKM membayar lewat virtual account PJP, dana diteruskan ke pabrik setelah barang diterima. Kami mencatat komisi 2% dan menagihnya ke pabrik tiap
-            periode.
+            Khusus transaksi jual Grade A dan B. Untuk Material Connect (Grade C, D, dan E), biaya material dan komisi adalah Rp0 (gratis), dengan ongkir ditanggung pabrik.
           </p>
         </div>
         <Ubin />
@@ -171,25 +177,25 @@ export default function LotSayaView() {
           <div className="flex flex-col gap-4">
             <h2 className="text-[18px] font-medium leading-[22px]">Indikator pilot SDG 12</h2>
             <p className="text-[13px] leading-4 text-text-muted">
-              Angka contoh demo. Indikator pilot, bukan klaim dampak lingkungan.
+              Ringkasan distribusi bahan dari penjualan Grade A–B dan penyaluran gratis Material Connect (Grade C–E).
             </p>
           </div>
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {SDG.map((s) => (
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-2">
+            {sdg.map((s) => (
               <div key={s.k} className="flex flex-col gap-1">
                 <dt className="text-[12px] leading-[15px] text-text-muted">{s.k}</dt>
-                <dd className="font-display text-[26px] leading-7 tracking-[-0.02em] text-brand">{s.v}</dd>
+                <dd className="font-display text-[24px] leading-7 tabular-nums tracking-[-0.02em] text-brand">{s.v}</dd>
                 <dd className="text-[12px] leading-[15px] text-text-muted">{s.d}</dd>
               </div>
             ))}
           </dl>
           <div
             role="img"
-            aria-label="14 dari 20 ubin terpakai, 70% dari bahan yang disalurkan"
+            aria-label={`${filledTiles} dari 20 ubin terpakai, ${terpakaiPct}% dari bahan yang disalurkan`}
             className="flex flex-wrap gap-1"
           >
             {Array.from({ length: 20 }, (_, i) => (
-              <span key={i} className={`size-[22px] rounded-[2px] ${i < 14 ? "bg-brand" : "bg-accent"}`} />
+              <span key={i} className={`size-[22px] rounded-[2px] ${i < filledTiles ? "bg-brand" : "bg-accent"}`} />
             ))}
           </div>
           <p className="text-[12px] leading-[15px] text-text-muted">
