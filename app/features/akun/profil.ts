@@ -61,11 +61,13 @@ export type Profil = {
   /* ---- detail pabrik ---- */
   pabrik?: {
     sektor: SektorPabrik;
+    /** true = pabrik Kawasan Berikat (izin KB & kantor pabean wajib); false = bukan Kawasan Berikat (opsional) */
+    kawasanBerikat?: boolean;
     /** jenis sisa produksi utama, mis. perca cutting denim */
     jenisSisa: string;
-    /** nomor izin fasilitas Kawasan Berikat */
+    /** nomor izin fasilitas Kawasan Berikat (wajib jika kawasanBerikat true, opsional jika bukan) */
     nomorIzinKB: string;
-    /** kantor pabean pengawas */
+    /** kantor pabean pengawas (wajib jika kawasanBerikat true, opsional jika bukan) */
     kantorPabean: string;
     /** petugas lapangan yang menyerahkan barang */
     picNama: string;
@@ -131,6 +133,9 @@ export const phoneValid = (v: string) => /^(\+62|62|0)8\d{7,12}$/.test(v.replace
 export const emailValid = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 /** Nomor rekening: 6 sampai 20 digit. */
 export const rekeningValid = (v: string) => /^\d{6,20}$/.test(digits(v));
+/** Apakah pabrik berstatus Kawasan Berikat (wajib mengisi nomor izin KB dan kantor pabean). */
+export const isKawasanBerikat = (p?: { kawasanBerikat?: boolean; nomorIzinKB?: string }) =>
+  p?.kawasanBerikat ?? Boolean(p?.nomorIzinKB?.trim());
 
 /** Isian awal: profil tersimpan, atau data akun. NPWP, nomor izin, kantor pabean, dan rekening tidak pernah diisi bawaan. */
 /**
@@ -144,6 +149,7 @@ function demoExtra(a: Account): Partial<Profil> {
       npwp: "000000000000000",
       pabrik: {
         sektor: "hilir",
+        kawasanBerikat: true,
         jenisSisa: "perca cutting denim",
         nomorIzinKB: "CONTOH-KB-01",
         kantorPabean: "KPPBC contoh Yogyakarta",

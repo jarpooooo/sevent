@@ -54,7 +54,7 @@ Nilainya disusun di `app/lib/documents/context.ts`, diisi ke template oleh `app/
 | `nomor_laporan`, `tanggal_laporan`, `nomor_invoice`, `nomor_pesanan` | `LPK-` + id, tanggal unduh | selalu ada |
 | `pengusaha_nama/alamat` | Profil pabrik | Menunggu |
 | `pengusaha_npwp_nib` | Profil pabrik: `npwp`, `nib` | Menunggu per bagian |
-| `nomor_izin_kb`, `kantor_pabean` | Profil pabrik: `pabrik.nomorIzinKB`, `pabrik.kantorPabean` | Menunggu, diisi pabrik |
+| `nomor_izin_kb`, `kantor_pabean` | Profil pabrik: `pabrik.nomorIzinKB`, `pabrik.kantorPabean` | Menunggu, diisi pabrik (wajib KB); atau "Tidak berlaku (bukan Kawasan Berikat)" bila non-KB |
 | `penerima_nama/alamat/identitas` | `Order.buyer`, `Order.address` | Menunggu |
 | `uraian_kode_lot`, `jumlah_satuan`, `nilai_barang` | Lot, `Order` | selalu ada |
 | `kategori` | `Order.kategoriMaterial` (EXIM); tanpa itu, usulan dari kategori lot (Cutting offcuts, Perca = Perca pemotongan; Sisa gulungan = Sisa bahan baku) | Usulan: ..., menunggu konfirmasi EXIM |
@@ -96,7 +96,7 @@ Nilainya disusun di `app/lib/documents/context.ts`, diisi ke template oleh `app/
 
 | Data | Diisi | Tempat |
 |---|---|---|
-| NPWP, NIB, nomor izin KB, kantor pabean, rekening, jabatan | Pabrik | Profil |
+| NPWP, NIB, status Kawasan Berikat, nomor izin KB dan kantor pabean (wajib KB, opsional non-KB), rekening, jabatan | Pabrik | Profil |
 | NPWP (opsional), NIB, alamat kirim | UMKM | Profil |
 | Nama dan jabatan penanda tangan | Pabrik, EXIM, admin | Profil masing-masing |
 | HS Code, negara asal, asal bahan, kemasan, berat kotor, dokumen pemasukan | Pabrik, dikonfirmasi EXIM | Detail pesanan masuk, Panel EXIM |

@@ -7,7 +7,7 @@ const PERAN = [
   {
     nama: "Pabrik",
     tugas:
-      "Mencatat sisa produksi menurut kategori dan grade, menyalurkan Grade A dan B dengan harga terjangkau, menyambungkan Grade C ke bawah lewat Material Connect, dan melengkapi pemeriksaan EXIM sebelum barang keluar.",
+      "Mencatat sisa produksi menurut kategori dan grade, menyalurkan Grade A dan B dengan harga terjangkau, menyambungkan Grade C ke bawah lewat Material Connect, dan melengkapi dokumen keluar gudang (izin KB wajib bagi pabrik Kawasan Berikat, opsional bagi non-KB).",
   },
   {
     nama: "UMKM",

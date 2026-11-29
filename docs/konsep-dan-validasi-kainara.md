@@ -109,8 +109,8 @@ MVP Kainara dibangun sebagai aplikasi web responsif berbasis **Next.js (App Rout
 
 | Peran | Fitur Utama di MVP |
 |---|---|
-| **Publik / Tamu** | Beranda cerita hulu-ke-hilir, dokumentasi studi kasus lapangan Tukik Yogyakarta, simulasi kebutuhan kain UMKM, Alur Kerja interaktif, FAQ, Kontak, serta jelajah Katalog, Workshop, dan Produk. |
-| **Pabrik (+ EXIM)** | Manajemen **Lot Saya** & **Tambah Lot** (kategori, 12 bahan, Grade A–E, 4 foto bukti, data kepabeanan), **Pesanan Masuk**, **Pemeriksaan EXIM** (*Compliance Lock*), pratinjau & unduh **3 dokumen `.docx`/`.pdf`**, dan **Tagihan Komisi 2%** (grafik ubin penjualan 7 hari). |
+| **Publik / Tamu** | Beranda cerita hulu-ke-hilir, halaman **Tentang** (dokumentasi studi kasus lapangan Rumah Tukik Yogyakarta), simulasi kebutuhan kain UMKM, Alur Kerja interaktif 4 peran, FAQ, Kontak, serta halaman Masuk. |
+| **Pabrik (+ EXIM)** | Manajemen **Lot Saya** & **Tambah Lot** (kategori, 12 bahan, Grade A–E, 4 foto bukti, data kepabeanan), profil pabrik dengan status Kawasan Berikat (izin KB & kantor pabean wajib bagi pabrik KB, opsional bagi non-KB), **Pesanan Masuk**, **Pemeriksaan EXIM** (*Compliance Lock*), pratinjau & unduh **3 dokumen `.docx`/`.pdf`**, dan **Tagihan Komisi 2%** (grafik ubin penjualan 7 hari). |
 | **UMKM** | Belanja bahan di **Katalog** (tab Harga Tetap, Lelang Terbalik, dan **Material Connect**), Checkout & pelacakan **6 status pesanan**, unduh Invoice; plus menu **Usaha Saya**: **Kelola Workshop** (buat jadwal & cek peserta), **Produk Saya** (jual produk upcycling), serta **Dashboard Pendapatan** (filter Semua/Workshop/Produk, cetak invoice, Laporan Penghasilan komisi 5%). |
 | **Pengguna (Masyarakat Umum)** | Beranda *"Belajar dari sisa kain"*, verifikasi akun, daftar & bayar **Workshop** (nota + tiket otomatis), belanja **Produk UMKM**, riwayat **Pembelian**, dan notifikasi pembayaran berhasil. |
 | **Admin** | Dashboard terpisah (`/admin`) dengan sidebar: Ringkasan, verifikasi akun **UMKM** & **Pabrik**, serta pemantauan **Pesanan** & penerusan konfirmasi kurir. |

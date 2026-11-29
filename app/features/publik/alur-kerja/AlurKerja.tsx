@@ -39,7 +39,7 @@ const FLOWS: Record<
       {
         icon: BadgeCheck,
         t: "Verifikasi profil pabrik",
-        d: "Lengkapi data usaha, NPWP, dan izin Kawasan Berikat agar akun siap menayangkan lot sisa kain.",
+        d: "Lengkapi data usaha dan NPWP. Pabrik Kawasan Berikat wajib mengisi izin KB dan kantor pabean; pabrik non-KB bersifat opsional.",
         tag: "Verifikasi Admin",
       },
       {
@@ -51,7 +51,7 @@ const FLOWS: Record<
       {
         icon: ClipboardCheck,
         t: "Pemeriksaan EXIM dan 3 dokumen",
-        d: "Lakukan stock opname dan verifikasi kepabeanan sampai 3 dokumen keluar siap diunduh.",
+        d: "Lakukan stock opname dan kelengkapan dokumen keluar (termasuk kepabeanan bagi pabrik Kawasan Berikat) sebelum dikirim.",
         tag: "Compliance Lock",
       },
       {

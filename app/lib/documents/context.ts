@@ -26,7 +26,7 @@ export type PartyProfile = {
   npwp?: string;
   kota?: string;
   provinsi?: string;
-  pabrik?: { nomorIzinKB: string; kantorPabean: string; eximNama?: string; eximJabatan?: string };
+  pabrik?: { kawasanBerikat?: boolean; nomorIzinKB: string; kantorPabean: string; eximNama?: string; eximJabatan?: string };
 };
 
 export type DocInput = {
@@ -181,6 +181,7 @@ export function laporanContext(i: DocInput) {
   const idPenerima = [b.npwp && `NPWP ${b.npwp}`, b.nib && `NIB ${b.nib}`].filter(Boolean).join(", ");
   const kemasan = [filled(c.kemasanJenis), filled(c.kemasanJumlah)].filter(Boolean).join(", ");
   const asal = c.asalBahan ? (c.asalBahan === "impor" ? "impor" : "domestik") : "";
+  const isKb = s.pabrik?.kawasanBerikat ?? Boolean(filled(s.pabrik?.nomorIzinKB));
   return {
     nomor_laporan: laporanNo(o),
     tanggal_laporan: tanggal(i.now),
@@ -190,8 +191,8 @@ export function laporanContext(i: DocInput) {
     pengusaha_nama: filled(s.business) || P("nama pabrik"),
     pengusaha_alamat: joinAlamat(s) || P("alamat pabrik"),
     pengusaha_npwp_nib: `${filled(s.npwp) ? `NPWP ${filled(s.npwp)}` : P("NPWP pabrik")} / ${filled(s.nib) ? `NIB ${filled(s.nib)}` : P("NIB pabrik")}`,
-    nomor_izin_kb: filled(s.pabrik?.nomorIzinKB) || P("nomor izin Kawasan Berikat, diisi pabrik"),
-    kantor_pabean: filled(s.pabrik?.kantorPabean) || P("kantor pabean pengawas, diisi pabrik"),
+    nomor_izin_kb: filled(s.pabrik?.nomorIzinKB) || (isKb ? P("nomor izin Kawasan Berikat, diisi pabrik") : "Tidak berlaku (bukan Kawasan Berikat)"),
+    kantor_pabean: filled(s.pabrik?.kantorPabean) || (isKb ? P("kantor pabean pengawas, diisi pabrik") : "Tidak berlaku (bukan Kawasan Berikat)"),
     penerima_nama: b.nama || b.person || P("nama penerima"),
     penerima_alamat: kirim ? filled(o.address) || b.alamatUsaha || P("alamat penerima") : "Diambil sendiri di lokasi pabrik",
     penerima_identitas: idPenerima || "Tidak dipersyaratkan atau belum diisi",

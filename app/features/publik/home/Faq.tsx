@@ -27,8 +27,8 @@ const ITEMS = [
     a: "Untuk transaksi lot pabrik (Grade A dan B), komisi 2% ditanggung pabrik dan UMKM tidak kena biaya platform. Untuk penjualan kelas workshop dan produk jadi, komisi 5% dihitung otomatis pada laporan penghasilan UMKM; pembeli umum tidak membayar biaya tambahan.",
   },
   {
-    q: "Bagaimana pemeriksaan dokumen pabrik sebelum barang dikirim?",
-    a: "Pabrik (termasuk Kawasan Berikat) melengkapi data kepabeanan dan pemeriksaan EXIM sebelum tombol kirim aktif. Sistem membantu menyusun 3 dokumen internal: Invoice Komersial, Laporan Pendukung Kepabeanan, dan Rekonsiliasi Fiskal dan Stok.",
+    q: "Bagaimana aturan izin Kawasan Berikat dan dokumen pabrik?",
+    a: "Pabrik berstatus Kawasan Berikat wajib mengisi izin KB, kantor pabean, dan menyelesaikan pemeriksaan EXIM sebelum barang dikirim. Untuk pabrik di luar Kawasan Berikat, kolom izin KB bersifat opsional. Sistem membantu menyusun 3 dokumen internal: Invoice Komersial, Laporan Pendukung Kepabeanan, dan Rekonsiliasi Fiskal dan Stok.",
   },
   {
     q: "Siapa saja yang bisa masuk ke Kainara?",

@@ -46,11 +46,11 @@ const SAMPLE_UMKM: Akun[] = [
   { id: "u-batik-gk", kind: "umkm", sample: true, joined: at("2026-11-22"), p: base({ business: "Batik Gunungkidul", person: "Maria Ulfa", kota: "Gunungkidul", needs: { fabric: "katun primisima", minSize: "", monthlyKg: "40", budget: "" }, docs: ["nib.pdf"], submittedAt: at("2026-11-27") }) },
 ];
 
-const KOSONG_PABRIK = { sektor: "" as const, jenisSisa: "", nomorIzinKB: "", kantorPabean: "", picNama: "", picTelepon: "", jamAmbil: "" };
+const KOSONG_PABRIK = { sektor: "" as const, kawasanBerikat: false, jenisSisa: "", nomorIzinKB: "", kantorPabean: "", picNama: "", picTelepon: "", jamAmbil: "" };
 const SAMPLE_PABRIK: Akun[] = [
-  { id: "f-garmen-kota", kind: "pabrik", sample: true, joined: at("2026-10-28"), p: base({ business: "PT Garmen Kota Contoh", person: "Hendra Wijaya", kota: "Kota Yogyakarta", jabatan: "Manajer produksi", pabrik: { ...KOSONG_PABRIK, sektor: "hilir", jenisSisa: "perca cutting denim", nomorIzinKB: "CONTOH-KB-02", kantorPabean: "KPPBC contoh", picNama: "Joko", picTelepon: "0813 xxxx xxxx", jamAmbil: "Senin sampai Jumat, 08.00 sampai 15.00" }, ...ok("2026-10-30") }) },
-  { id: "f-kain-sleman", kind: "pabrik", sample: true, joined: at("2026-11-10"), p: base({ business: "CV Kain Sleman Contoh", person: "Lina Marlina", kota: "Sleman", jabatan: "Direktur", pabrik: { ...KOSONG_PABRIK, sektor: "antara", jenisSisa: "sisa gulungan katun", nomorIzinKB: "CONTOH-KB-03", kantorPabean: "KPPBC contoh" }, submittedAt: at("2026-11-25") }) },
-  { id: "f-perca-bantul", kind: "pabrik", sample: true, joined: at("2026-11-20"), p: base({ business: "Pabrik Perca Bantul Contoh", person: "Yoga Saputra", kota: "Bantul", jabatan: "Kepala gudang", pabrik: { ...KOSONG_PABRIK, sektor: "hilir" }, revisionNote: "Lengkapi nomor izin Kawasan Berikat." }) },
+  { id: "f-garmen-kota", kind: "pabrik", sample: true, joined: at("2026-10-28"), p: base({ business: "PT Garmen Kota Contoh", person: "Hendra Wijaya", kota: "Kota Yogyakarta", jabatan: "Manajer produksi", pabrik: { ...KOSONG_PABRIK, sektor: "hilir", kawasanBerikat: true, jenisSisa: "perca cutting denim", nomorIzinKB: "CONTOH-KB-02", kantorPabean: "KPPBC contoh", picNama: "Joko", picTelepon: "0813 xxxx xxxx", jamAmbil: "Senin sampai Jumat, 08.00 sampai 15.00" }, ...ok("2026-10-30") }) },
+  { id: "f-kain-sleman", kind: "pabrik", sample: true, joined: at("2026-11-10"), p: base({ business: "CV Kain Sleman Contoh", person: "Lina Marlina", kota: "Sleman", jabatan: "Direktur", pabrik: { ...KOSONG_PABRIK, sektor: "antara", kawasanBerikat: false, jenisSisa: "sisa gulungan katun" }, submittedAt: at("2026-11-25") }) },
+  { id: "f-perca-bantul", kind: "pabrik", sample: true, joined: at("2026-11-20"), p: base({ business: "Pabrik Perca Bantul Contoh", person: "Yoga Saputra", kota: "Bantul", jabatan: "Kepala gudang", pabrik: { ...KOSONG_PABRIK, sektor: "hilir", kawasanBerikat: true }, revisionNote: "Pabrik Kawasan Berikat wajib melengkapi nomor izin KB dan kantor pabean." }) },
 ];
 
 /** Akun demo milik browser ini (profil tersimpan, atau data bawaan akun demo bila belum disimpan). */

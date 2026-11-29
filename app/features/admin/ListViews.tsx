@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { StatusPill } from "../../components/ui/table";
-import { SEKTOR_LABEL } from "../akun/profil";
+import { isKawasanBerikat, SEKTOR_LABEL } from "../akun/profil";
 import { num, rupiah } from "../../lib/format";
 import { ORDER_STEPS } from "../umkm/pesanan/orders";
 import { type Akun, V_LABEL, V_TONE, type Kind, kotaOf, tgl, useAkun, usePesanan, vstatus, type VStatus } from "./data";
@@ -62,7 +62,17 @@ export function ListAkun({ kind }: { kind: Kind }) {
           name,
           kotaOf(a.p),
           a.p.pabrik?.sektor ? `${SEKTOR_LABEL[a.p.pabrik.sektor].split(",")[0]}${a.p.pabrik.jenisSisa ? `, ${a.p.pabrik.jenisSisa}` : ""}` : <span className="text-text-muted">Belum diisi</span>,
-          a.p.pabrik?.nomorIzinKB ? "Terisi" : <span className="text-text-muted">Menunggu</span>,
+          isKawasanBerikat(a.p.pabrik) ? (
+            a.p.pabrik?.nomorIzinKB ? (
+              "KB (Terisi)"
+            ) : (
+              <span className="text-text-muted">KB (Menunggu)</span>
+            )
+          ) : a.p.pabrik?.nomorIzinKB ? (
+            "Non-KB (Terisi)"
+          ) : (
+            <span className="text-text-muted">Non-KB (Opsional)</span>
+          ),
           status,
           tgl(a.joined),
         ];

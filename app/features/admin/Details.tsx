@@ -9,7 +9,7 @@ import { inputBox } from "../../components/ui/styles";
 import { LOTS } from "../../lib/data/seed/lots";
 import { PENGELUARAN_LABEL } from "../../lib/domain/types";
 import { num, rupiah } from "../../lib/format";
-import { saveProfil, SEKTOR_LABEL } from "../akun/profil";
+import { isKawasanBerikat, saveProfil, SEKTOR_LABEL } from "../akun/profil";
 import DokumenMenu from "../dokumen/DokumenMenu";
 import { LockTiles, LotThumb } from "../pabrik/tiles";
 import { advanceOrder, ORDER_STEPS } from "../umkm/pesanan/orders";
@@ -82,8 +82,18 @@ export function DetailAkun({ kind }: { kind: Kind }) {
                 <>
                   <Kv k="Kegiatan usaha" v={p.pabrik?.sektor ? SEKTOR_LABEL[p.pabrik.sektor] : ""} />
                   <Kv k="Jenis sisa utama" v={p.pabrik?.jenisSisa} />
-                  <Kv k="Izin Kawasan Berikat" v={p.pabrik?.nomorIzinKB} />
-                  <Kv k="Kantor pabean" v={p.pabrik?.kantorPabean} />
+                  <Kv
+                    k="Status Kawasan Berikat"
+                    v={isKawasanBerikat(p.pabrik) ? "Kawasan Berikat (izin KB wajib)" : "Bukan Kawasan Berikat (izin KB opsional)"}
+                  />
+                  <Kv
+                    k="Izin Kawasan Berikat"
+                    v={p.pabrik?.nomorIzinKB || (isKawasanBerikat(p.pabrik) ? "" : "Opsional (bukan Kawasan Berikat)")}
+                  />
+                  <Kv
+                    k="Kantor pabean"
+                    v={p.pabrik?.kantorPabean || (isKawasanBerikat(p.pabrik) ? "" : "Opsional (bukan Kawasan Berikat)")}
+                  />
                   <Kv k="Petugas lapangan" v={[p.pabrik?.picNama, p.pabrik?.picTelepon].filter(Boolean).join(", ")} />
                   <Kv k="Jam serah terima" v={p.pabrik?.jamAmbil} />
                 </>

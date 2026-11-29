@@ -13,6 +13,7 @@ import SectionNav, { type NavItem } from "./SectionNav";
 import {
   emailValid,
   initialProfil,
+  isKawasanBerikat,
   nibValid,
   npwpValid,
   phoneValid,
@@ -70,10 +71,11 @@ function check(f: Profil, verify: boolean, kind: Kind): Errs {
     if (!/^\d+$/.test((f.needs?.monthlyKg ?? "").trim())) e.monthlyKg = "Isi kapasitas beli per bulan dalam kg (angka).";
   }
   if (verify && kind === "pabrik") {
+    const kb = isKawasanBerikat(f.pabrik);
     if (!(f.npwp ?? "").trim()) e.npwp = "Isi NPWP pabrik. Dipakai di invoice.";
     if (!f.pabrik?.sektor) e.sektor = "Pilih kegiatan usaha pabrik.";
-    if (!(f.pabrik?.nomorIzinKB ?? "").trim()) e.izin = "Isi nomor izin fasilitas Kawasan Berikat.";
-    if (!(f.pabrik?.kantorPabean ?? "").trim()) e.kantor = "Isi kantor pabean pengawas.";
+    if (kb && !(f.pabrik?.nomorIzinKB ?? "").trim()) e.izin = "Wajib diisi untuk pabrik Kawasan Berikat.";
+    if (kb && !(f.pabrik?.kantorPabean ?? "").trim()) e.kantor = "Wajib diisi untuk pabrik Kawasan Berikat.";
     if (!(f.rekening?.bank ?? "").trim()) e.bank = "Isi nama bank.";
     if (!(f.rekening?.nomor ?? "").trim()) e.rekNo = "Isi nomor rekening.";
     if (!(f.rekening?.atasNama ?? "").trim()) e.rekNama = "Isi nama pemilik rekening.";
@@ -85,12 +87,17 @@ function check(f: Profil, verify: boolean, kind: Kind): Errs {
 function readiness(f: Profil, kind: Kind) {
   const ok = (v?: string) => !!v?.trim();
   if (kind === "pabrik") {
+    const kb = isKawasanBerikat(f.pabrik);
     return [
       ["Nama, alamat, dan telepon pabrik", ok(f.business) && ok(f.address) && ok(f.phone)],
       ["NPWP", ok(f.npwp)],
       ["NIB", ok(f.nib)],
-      ["Nomor izin fasilitas Kawasan Berikat", ok(f.pabrik?.nomorIzinKB)],
-      ["Kantor pabean pengawas", ok(f.pabrik?.kantorPabean)],
+      ...(kb
+        ? ([
+            ["Nomor izin fasilitas Kawasan Berikat (wajib KB)", ok(f.pabrik?.nomorIzinKB)],
+            ["Kantor pabean pengawas (wajib KB)", ok(f.pabrik?.kantorPabean)],
+          ] as [string, boolean][])
+        : ([["Izin Kawasan Berikat dan kantor pabean (opsional, non-KB)", true]] as [string, boolean][])),
       ["Jabatan penanda tangan", ok(f.jabatan)],
       ["Rekening pencairan dana", ok(f.rekening?.nomor) && ok(f.rekening?.bank) && ok(f.rekening?.atasNama)],
     ] as [string, boolean][];
@@ -134,9 +141,16 @@ export default function ProfilForm({
   const setPabrik = (k: "sektor" | "jenisSisa" | "nomorIzinKB" | "kantorPabean" | "picNama" | "picTelepon" | "jamAmbil" | "eximNama" | "eximJabatan", v: string, ...also: string[]) => {
     setF((p) => ({
       ...p,
-      pabrik: { sektor: "", jenisSisa: "", nomorIzinKB: "", kantorPabean: "", picNama: "", picTelepon: "", jamAmbil: "", ...p.pabrik, [k]: v } as NonNullable<Profil["pabrik"]>,
+      pabrik: { sektor: "", kawasanBerikat: isKawasanBerikat(p.pabrik), jenisSisa: "", nomorIzinKB: "", kantorPabean: "", picNama: "", picTelepon: "", jamAmbil: "", ...p.pabrik, [k]: v } as NonNullable<Profil["pabrik"]>,
     }));
     clear(...also);
+  };
+  const setKawasanBerikat = (v: boolean) => {
+    setF((p) => ({
+      ...p,
+      pabrik: { sektor: "", jenisSisa: "", nomorIzinKB: "", kantorPabean: "", picNama: "", picTelepon: "", jamAmbil: "", ...p.pabrik, kawasanBerikat: v } as NonNullable<Profil["pabrik"]>,
+    }));
+    if (!v) clear("izin", "kantor");
   };
   const setRek = (k: "bank" | "nomor" | "atasNama", v: string, ...also: string[]) => {
     setF((p) => ({ ...p, rekening: { bank: "", nomor: "", atasNama: "", ...p.rekening, [k]: v } }));
@@ -153,8 +167,11 @@ export default function ProfilForm({
   const base = check(f, false, kind);
   const idOk = !base.person && !base.business && !base.phone && !base.address && !base.email;
   const proofOk = nibValid(f.nib) || f.docs.length > 0;
+  const kb = isKawasanBerikat(f.pabrik);
   const legalOk =
-    npwpValid(f.npwp ?? "") && !!f.pabrik?.nomorIzinKB.trim() && !!f.pabrik?.kantorPabean.trim() && !!f.pabrik?.sektor;
+    npwpValid(f.npwp ?? "") &&
+    !!f.pabrik?.sektor &&
+    (!kb || (!!f.pabrik?.nomorIzinKB.trim() && !!f.pabrik?.kantorPabean.trim()));
   const needsOk = !!f.needs?.fabric.trim() && /^\d+$/.test((f.needs?.monthlyKg ?? "").trim());
   const STEPS = isPabrik ? STEPS_PABRIK : STEPS_UMKM;
   const flags = isPabrik
@@ -200,7 +217,13 @@ export default function ProfilForm({
   const cUsaha = count([okv(f.usaha?.jenis), okv(f.usaha?.produk), okv(f.usaha?.lamaTahun), okv(f.usaha?.pekerja), okv(f.usaha?.akun)]);
   const cPabrik = count([!!f.pabrik?.sektor, okv(f.pabrik?.jenisSisa), okv(f.pabrik?.picNama), okv(f.pabrik?.picTelepon), okv(f.pabrik?.jamAmbil), okv(f.pabrik?.eximNama), okv(f.pabrik?.eximJabatan)]);
   const cAlamat = count([okv(f.address), okv(f.kota), okv(f.provinsi), ...(kind === "umkm" ? [sameAddr || okv(f.alamatKirim)] : [])]);
-  const cPajak = count(isPabrik ? [npwpValid(f.npwp ?? ""), okv(f.pabrik?.nomorIzinKB), okv(f.pabrik?.kantorPabean)] : [npwpValid(f.npwp ?? "")]);
+  const cPajak = count(
+    isPabrik
+      ? kb
+        ? [npwpValid(f.npwp ?? ""), okv(f.pabrik?.nomorIzinKB), okv(f.pabrik?.kantorPabean)]
+        : [npwpValid(f.npwp ?? "")]
+      : [npwpValid(f.npwp ?? "")],
+  );
   const cRek = count([okv(f.rekening?.bank), rekeningValid(f.rekening?.nomor ?? ""), okv(f.rekening?.atasNama)]);
   const cVerif = count(kind === "umkm" ? [proofOk, okv(f.needs?.fabric), /^\d+$/.test((f.needs?.monthlyKg ?? "").trim())] : [proofOk]);
   const navItems: NavItem[] = [
@@ -409,21 +432,70 @@ export default function ProfilForm({
           title={isPabrik ? "Perpajakan dan izin" : "Identitas perpajakan"}
           desc={
             isPabrik
-              ? "Dipakai di invoice dan laporan pendukung kepabeanan. Tidak ada isian bawaan: kosong berarti dokumen menandainya \"menunggu\"."
+              ? "NPWP dipakai di invoice. Izin Kawasan Berikat dan kantor pabean wajib diisi bila pabrik berstatus Kawasan Berikat, opsional untuk pabrik non-KB."
               : "Opsional. Hanya tercetak di invoice bila kamu mengisinya."
           }
         >
+          {isPabrik && (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-[14px] font-medium">Status Kawasan Berikat</legend>
+              <div role="radiogroup" aria-label="Status Kawasan Berikat" className="grid gap-2.5 sm:grid-cols-2">
+                {(
+                  [
+                    {
+                      v: true,
+                      t: "Pabrik Kawasan Berikat",
+                      d: "Izin Kawasan Berikat dan kantor pabean wajib diisi.",
+                    },
+                    {
+                      v: false,
+                      t: "Bukan Kawasan Berikat",
+                      d: "Izin Kawasan Berikat dan kantor pabean bersifat opsional.",
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={String(opt.v)}
+                    type="button"
+                    role="radio"
+                    aria-checked={kb === opt.v}
+                    disabled={lock}
+                    onClick={() => setKawasanBerikat(opt.v)}
+                    className={`flex flex-col items-start gap-0.5 rounded-[2px] px-3.5 py-3 text-left transition-colors disabled:opacity-60 ${
+                      kb === opt.v
+                        ? "border-2 border-brand bg-brand-soft"
+                        : "border border-border bg-card hover:bg-brand-soft/50"
+                    }`}
+                  >
+                    <span className="text-[14px] font-medium text-text">{opt.t}</span>
+                    <span className="text-[12px] leading-4 text-text-muted">{opt.d}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <Grid>
             <Field label={isPabrik ? "NPWP" : "NPWP, opsional"} error={errs.npwp} hint="15 atau 16 angka. Titik dan strip boleh." htmlFor={fid("npwp")}>
               <input id={fid("npwp")} className={`${inputBox} tabular-nums`} inputMode="numeric" value={f.npwp ?? ""} disabled={lock} onChange={(e) => set("npwp", e.target.value)} aria-invalid={!!errs.npwp} />
             </Field>
             {isPabrik && (
-              <Field label="Nomor izin fasilitas Kawasan Berikat" error={errs.izin} htmlFor={fid("izin")}>
+              <Field
+                label={kb ? "Nomor izin fasilitas Kawasan Berikat" : "Nomor izin fasilitas Kawasan Berikat, opsional"}
+                error={errs.izin}
+                hint={kb ? "Wajib untuk pabrik Kawasan Berikat." : "Opsional untuk pabrik di luar Kawasan Berikat. Boleh dikosongkan."}
+                htmlFor={fid("izin")}
+              >
                 <input id={fid("izin")} className={inputBox} value={f.pabrik?.nomorIzinKB ?? ""} disabled={lock} onChange={(e) => setPabrik("nomorIzinKB", e.target.value, "izin")} aria-invalid={!!errs.izin} />
               </Field>
             )}
             {isPabrik && (
-              <Field label="Kantor pabean pengawas" error={errs.kantor} hint="Kantor Bea Cukai yang mengawasi pabrikmu." htmlFor={fid("kantor")} className="sm:col-span-2">
+              <Field
+                label={kb ? "Kantor pabean pengawas" : "Kantor pabean pengawas, opsional"}
+                error={errs.kantor}
+                hint={kb ? "Kantor Bea Cukai yang mengawasi pabrik Kawasan Berikat." : "Opsional bila pabrik bukan Kawasan Berikat."}
+                htmlFor={fid("kantor")}
+                className="sm:col-span-2"
+              >
                 <input id={fid("kantor")} className={inputBox} value={f.pabrik?.kantorPabean ?? ""} disabled={lock} onChange={(e) => setPabrik("kantorPabean", e.target.value, "kantor")} aria-invalid={!!errs.kantor} />
               </Field>
             )}

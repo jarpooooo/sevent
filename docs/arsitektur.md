@@ -53,7 +53,7 @@ Pesanan dibuat, Pembayaran berhasil, Barang dipersiapkan, Dikirim atau siap diam
 ## Verifikasi akun
 
 UMKM: identitas, bukti usaha (NIB opsional; boleh foto tempat produksi atau katalog), kebutuhan material, pemeriksaan admin.
-Pabrik: identitas, bukti usaha, pemeriksaan admin. Admin menyetujui atau meminta revisi dengan catatan.
+Pabrik: identitas, bukti usaha, NPWP, status Kawasan Berikat (izin KB & kantor pabean wajib jika Kawasan Berikat, opsional jika non-KB), pemeriksaan admin. Admin menyetujui atau meminta revisi dengan catatan.
 
 ## Compliance Lock dan dokumen
 
