@@ -17,6 +17,7 @@ export type PenggunaAkun = {
   hash: string;
   createdAt: string;
   verifiedAt?: string;
+  provider?: "google" | "email";
 };
 
 const KEY = "kn-pengguna-v1";
@@ -79,6 +80,39 @@ export async function checkCredentials(id: string, email: string, password: stri
 
 export function markVerified(id: string) {
   write(read().map((a) => (a.id === id && !a.verifiedAt ? { ...a, verifiedAt: new Date().toISOString() } : a)));
+}
+
+/**
+ * Sinkronkan akun Pengguna yang masuk lewat Google Firebase Auth ke daftar lokal.
+ * Email Google sudah terverifikasi oleh penyedia OAuth, sehingga `verifiedAt` otomatis terisi.
+ */
+export function ensureGooglePengguna(p: { uid: string; name: string; email: string }): PenggunaAkun {
+  const list = read();
+  const now = new Date().toISOString();
+  const email = norm(p.email);
+  const existing = list.find((a) => a.id === p.uid);
+  if (existing) {
+    const next: PenggunaAkun = {
+      ...existing,
+      name: p.name.trim() || existing.name,
+      email: email || existing.email,
+      provider: "google",
+      verifiedAt: existing.verifiedAt ?? now,
+    };
+    write(list.map((a) => (a.id === p.uid ? next : a)));
+    return next;
+  }
+  const account: PenggunaAkun = {
+    id: p.uid,
+    name: p.name.trim() || email || "Pengguna",
+    email,
+    hash: "",
+    createdAt: now,
+    verifiedAt: now,
+    provider: "google",
+  };
+  write([...list, account]);
+  return account;
 }
 
 /** Dibaca langsung dari daftar akun, bukan dari sesi, supaya status tidak bisa dipalsukan lewat sesi. */

@@ -9,7 +9,7 @@ import { KainaraWordmark } from "../../components/brand/KainaraLogo";
 import MosaicLoop from "../../components/mosaic/MosaicLoop";
 import { Icon } from "../../components/ui/icons";
 import { PENDING_ROLE_KEY } from "./google-auth-keys";
-import { type AuthResult, DEMO_PENGGUNA, registerPengguna, signInDemoPengguna, signInPengguna } from "./pengguna";
+import { type AuthResult, DEMO_PENGGUNA, ensureGooglePengguna, registerPengguna, signInDemoPengguna, signInPengguna } from "./pengguna";
 import { HOME_OF, login, type Role, ROLE_LABEL, useAccount } from "./session";
 
 const EASE = [0.2, 0, 0, 1] as const;
@@ -47,6 +47,9 @@ export default function MasukView() {
         const r = await completeGoogleRedirect();
         if (!active) return;
         if (r) {
+          if (r.role === "pengguna") {
+            ensureGooglePengguna({ uid: r.uid, name: r.name, email: r.email });
+          }
           login(r.role, {
             uid: r.uid,
             name: r.name,
@@ -120,6 +123,9 @@ export default function MasukView() {
       if (!r) {
         setNote("Mengalihkan ke halaman masuk Google...");
         return;
+      }
+      if (r.role === "pengguna") {
+        ensureGooglePengguna({ uid: r.uid, name: r.name, email: r.email });
       }
       login(r.role, {
         uid: r.uid,
@@ -240,8 +246,8 @@ export default function MasukView() {
                   ? "Panel pengatur Kainara untuk memverifikasi akun UMKM dan pabrik serta meneruskan konfirmasi kurir."
                   : isPengguna
                     ? tab === "masuk"
-                      ? "Masuk dengan email dan kata sandi untuk mendaftar workshop dan membeli produk UMKM."
-                      : "Daftar sebagai masyarakat umum. Verifikasi akun sebelum mendaftar workshop atau membeli produk."
+                      ? "Masuk dengan akun Google atau email untuk mendaftar workshop dan membeli produk UMKM."
+                      : "Daftar sebagai masyarakat umum lewat Google (langsung terverifikasi) atau email dan kata sandi."
                     : tab === "masuk"
                       ? "Pilih peran usahamu, lalu masuk dengan akun Google atau coba akun demo."
                       : "Pilih peran usahamu dulu, lalu lanjutkan pendaftaran dengan Google."}
@@ -296,53 +302,82 @@ export default function MasukView() {
               </motion.button>
             </div>
           ) : isPengguna ? (
-            <form className="flex flex-col gap-4 md:gap-[clamp(8px,1.7svh,16px)]" onSubmit={submitPengguna}>
-              {tab === "daftar" && (
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="p-nama" className="text-[14px] font-medium">
-                    Nama lengkap
-                  </label>
-                  <input id="p-nama" autoComplete="name" disabled={busy} value={nama} onChange={(e) => setNama(e.target.value)} className={field} />
-                </div>
-              )}
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="p-email" className="text-[14px] font-medium">
-                  Email
-                </label>
-                <input id="p-email" type="email" autoComplete="email" disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" className={field} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="p-pw" className="text-[14px] font-medium">
-                  Kata sandi
-                </label>
-                <input
-                  id="p-pw"
-                  type="password"
-                  autoComplete={tab === "masuk" ? "current-password" : "new-password"}
+            <>
+              <div className="flex flex-col gap-2">
+                <motion.button
+                  type="button"
+                  whileTap={busy ? undefined : { scale: 0.96 }}
+                  className={googleBtn}
                   disabled={busy}
-                  value={pw}
-                  onChange={(e) => setPw(e.target.value)}
-                  placeholder={tab === "daftar" ? "Minimal 8 karakter" : undefined}
-                  className={field}
-                />
+                  aria-busy={busy}
+                  onClick={signInGoogle}
+                >
+                  <Icon name="google" size={20} />
+                  <span>
+                    {busy
+                      ? "Menghubungkan ke Google..."
+                      : tab === "masuk"
+                        ? "Lanjut dengan Google"
+                        : "Daftar dengan Google"}
+                  </span>
+                </motion.button>
+                <p className="text-[12px] leading-[1.45] text-text-muted">
+                  Akun Google langsung terverifikasi untuk mendaftar workshop dan membeli produk UMKM.
+                </p>
               </div>
-              <motion.button
-                type="submit"
-                disabled={busy}
-                whileTap={busy ? undefined : { scale: 0.96 }}
-                className="h-[50px] rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60 md:h-[clamp(42px,5.6svh,50px)]"
-              >
-                {busy ? "Memproses..." : tab === "masuk" ? "Masuk" : "Daftar sebagai Pengguna"}
-              </motion.button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={demoPengguna}
-                className="w-fit text-left text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
-              >
-                Masuk dengan akun demo ({DEMO_PENGGUNA.email}, kata sandi {DEMO_PENGGUNA.password})
-              </button>
-            </form>
+              <div className="flex items-center gap-3.5 text-[13px] text-text-muted">
+                <span className="h-px flex-1 bg-border-strong" />
+                atau dengan email dan kata sandi
+                <span className="h-px flex-1 bg-border-strong" />
+              </div>
+              <form className="flex flex-col gap-4 md:gap-[clamp(8px,1.7svh,16px)]" onSubmit={submitPengguna}>
+                {tab === "daftar" && (
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="p-nama" className="text-[14px] font-medium">
+                      Nama lengkap
+                    </label>
+                    <input id="p-nama" autoComplete="name" disabled={busy} value={nama} onChange={(e) => setNama(e.target.value)} className={field} />
+                  </div>
+                )}
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="p-email" className="text-[14px] font-medium">
+                    Email
+                  </label>
+                  <input id="p-email" type="email" autoComplete="email" disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" className={field} />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="p-pw" className="text-[14px] font-medium">
+                    Kata sandi
+                  </label>
+                  <input
+                    id="p-pw"
+                    type="password"
+                    autoComplete={tab === "masuk" ? "current-password" : "new-password"}
+                    disabled={busy}
+                    value={pw}
+                    onChange={(e) => setPw(e.target.value)}
+                    placeholder={tab === "daftar" ? "Minimal 8 karakter" : undefined}
+                    className={field}
+                  />
+                </div>
+                <motion.button
+                  type="submit"
+                  disabled={busy}
+                  whileTap={busy ? undefined : { scale: 0.96 }}
+                  className="h-[50px] rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60 md:h-[clamp(42px,5.6svh,50px)]"
+                >
+                  {busy ? "Memproses..." : tab === "masuk" ? "Masuk" : "Daftar sebagai Pengguna"}
+                </motion.button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={demoPengguna}
+                  className="w-fit text-left text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
+                >
+                  Masuk dengan akun demo ({DEMO_PENGGUNA.email}, kata sandi {DEMO_PENGGUNA.password})
+                </button>
+              </form>
+            </>
           ) : (
           <>
           <div className="flex flex-col gap-2">

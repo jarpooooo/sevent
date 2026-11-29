@@ -34,8 +34,18 @@ export function ProductCard({ p, orders, index = 0, aboveFold = false }: { p: Pr
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-20 rounded-[2px] border-2 border-transparent transition-colors duration-300 group-hover:border-brand group-focus-visible:border-brand"
       />
-      <div className="relative h-[190px] overflow-hidden rounded-[2px] bg-inverse">
-        <Image src={p.image} alt="" fill loading={aboveFold ? "eager" : "lazy"} fetchPriority={aboveFold && index === 0 ? "high" : "auto"} sizes="(min-width: 1280px) 22vw, (min-width: 640px) 46vw, 92vw" className="object-cover" />
+      <div className="relative h-[200px] overflow-hidden rounded-[2px] bg-inverse">
+        <Image
+          src={p.image}
+          alt={p.name}
+          fill
+          loading={aboveFold ? "eager" : "lazy"}
+          fetchPriority={aboveFold && index === 0 ? "high" : "auto"}
+          sizes="(min-width: 1280px) 22vw, (min-width: 640px) 46vw, 92vw"
+          unoptimized={p.image.startsWith("data:")}
+          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
+        />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ring-black/10" />
         <MosaicCover cols={4} rows={3} hidden seed={index + 21} trigger="inView" startDelay={0.05 + (index % 4) * 0.08} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
         <span
           aria-hidden="true"

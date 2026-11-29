@@ -99,7 +99,7 @@ const FLOWS: Record<
       {
         icon: UserCheck,
         t: "Buat dan verifikasi akun",
-        d: "Daftar sebagai masyarakat umum dengan email dan kata sandi, lalu selesaikan verifikasi singkat.",
+        d: "Masuk sebagai masyarakat umum lewat akun Google (langsung terverifikasi) atau daftar dengan email dan kata sandi.",
         tag: "Masyarakat umum",
       },
       {

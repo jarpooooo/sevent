@@ -31,7 +31,7 @@ const SEED: Product[] = [
     seller: "Sari Jahit Rumahan",
     name: "Tote bag perca denim",
     description: "Tote bag dari potongan denim sisa produksi, dijahit tangan ganda. Ukuran 38 x 40 cm, tali 60 cm. Tiap tas punya susunan tambal yang berbeda.",
-    image: "/images/umkm.webp",
+    image: "/images/produk/tote-denim.webp",
     price: 85000,
     stock: 20,
     unit: "pcs",
@@ -44,7 +44,7 @@ const SEED: Product[] = [
     seller: "Sari Jahit Rumahan",
     name: "Pouch patchwork katun",
     description: "Pouch serbaguna 20 x 14 cm dari perca katun motif, ritsleting logam dan lapisan dalam polos.",
-    image: "/images/stage-1.webp",
+    image: "/images/produk/pouch-patchwork.webp",
     price: 35000,
     stock: 40,
     unit: "pcs",
@@ -57,7 +57,7 @@ const SEED: Product[] = [
     seller: "Kriya B",
     name: "Keset anyam majun",
     description: "Keset 40 x 60 cm dianyam dari perca majun. Tebal, menyerap air, bisa dicuci mesin.",
-    image: "/images/handoff.webp",
+    image: "/images/produk/keset-majun.webp",
     price: 45000,
     stock: 15,
     unit: "pcs",
@@ -71,7 +71,18 @@ const SEED_ORDERS: ProductOrder[] = [
   { id: "PR-DEMO02", productId: "pr-pouch-patchwork", sellerId: DEMO_OWNER, buyerId: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", title: "Pouch patchwork katun", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 3, price: 35000, amount: 105000, address: "Jl. Contoh No. 9, Kota Yogyakarta", note: "", status: "lunas", va: vaNumber(() => 0.7), createdAt: isoDaysAgo(1, 15), paidAt: isoDaysAgo(1, 15) },
 ];
 
-const pr = makeStore<Product>("kn-products-v1", SEED);
+const LEGACY_PRODUCT_IMAGES: Record<string, [string, string]> = {
+  "pr-tote-denim": ["/images/umkm.webp", "/images/produk/tote-denim.webp"],
+  "pr-pouch-patchwork": ["/images/stage-1.webp", "/images/produk/pouch-patchwork.webp"],
+  "pr-keset-majun": ["/images/handoff.webp", "/images/produk/keset-majun.webp"],
+};
+
+const pr = makeStore<Product>("kn-products-v1", SEED, (items) =>
+  items.map((p) => {
+    const pair = LEGACY_PRODUCT_IMAGES[p.id];
+    return pair && p.image === pair[0] ? { ...p, image: pair[1] } : p;
+  }),
+);
 const po = makeStore<ProductOrder>("kn-product-orders-v1", SEED_ORDERS);
 
 // Snapshot server = data contoh: katalog produk ikut dirender ke HTML statis, lalu diganti data browser setelah hidrasi.

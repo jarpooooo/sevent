@@ -73,7 +73,8 @@ export default function ProdukDetailView() {
         <div className="mt-7 grid grid-cols-[minmax(0,1fr)] items-start gap-x-[60px] gap-y-10 lg:grid-cols-[minmax(0,1fr)_480px]">
           <div className="flex min-w-0 flex-col gap-10">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[2px] bg-inverse">
-              <Image src={p.image} alt={`Foto produk ${p.name}`} fill loading="eager" sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />
+              <Image src={p.image} alt={`Foto produk ${p.name}`} fill loading="eager" sizes="(min-width: 1024px) 60vw, 100vw" unoptimized={p.image.startsWith("data:")} className="object-cover" />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ring-black/10" />
               <MosaicCover cols={8} rows={6} hidden seed={23} trigger="mount" startDelay={0.1} origin={{ x: 0.3, y: 0.3 }} className="absolute inset-0" />
             </div>
             <div>

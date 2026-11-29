@@ -32,6 +32,10 @@ function makeProvider() {
   return provider;
 }
 
+function parseGoogleRole(v: unknown, fallback: Role): Role {
+  return v === "pabrik" || v === "pengguna" || v === "umkm" ? v : fallback;
+}
+
 async function hydrateProfile(u: User, chosen: Role): Promise<GoogleLogin> {
   const name = u.displayName || u.email || "Pengguna";
   const email = u.email ?? "";
@@ -44,7 +48,7 @@ async function hydrateProfile(u: User, chosen: Role): Promise<GoogleLogin> {
       const stored = snap.data().role;
       return {
         uid: u.uid,
-        role: stored === "pabrik" ? "pabrik" : "umkm",
+        role: parseGoogleRole(stored, chosen),
         name,
         email,
         photoURL,
@@ -93,7 +97,7 @@ export async function completeGoogleRedirect(): Promise<GoogleLogin | null> {
   if (!cred) return null;
   const saved = window.sessionStorage.getItem(PENDING_ROLE_KEY);
   window.sessionStorage.removeItem(PENDING_ROLE_KEY);
-  const chosen: Role = saved === "pabrik" ? "pabrik" : "umkm";
+  const chosen = parseGoogleRole(saved, "umkm");
   return hydrateProfile(cred.user, chosen);
 }
 

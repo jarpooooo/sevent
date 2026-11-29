@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { Icon } from "../../components/ui/icons";
-import ImagePicker, { IMAGE_PRESETS } from "../../components/ui/ImagePicker";
+import ImagePicker, { WORKSHOP_PRESETS } from "../../components/ui/ImagePicker";
 import { inputBox } from "../../components/ui/styles";
 import { workshopErrors } from "../../lib/domain/workshop";
 import { Field, Grid, Section } from "../akun/FormParts";
@@ -20,7 +20,7 @@ import { PageSkeleton } from "../../components/ui/Skeleton";
 const EMPTY: WorkshopInput = {
   title: "",
   description: "",
-  image: IMAGE_PRESETS[0]!,
+  image: WORKSHOP_PRESETS[0]!,
   date: "",
   start: "09:00",
   end: "12:00",
@@ -103,7 +103,7 @@ function Form({ editId, initial }: { editId: string | null; initial: WorkshopInp
           <Field label="Deskripsi" error={errs.description} hint="Apa yang dipelajari, apa yang disediakan, dan apa yang perlu dibawa." htmlFor={fid("description")}>
             <textarea id={fid("description")} rows={5} className={`${inputBox} h-auto resize-y py-3 leading-6`} value={f.description} onChange={(e) => set("description", e.target.value)} aria-invalid={!!errs.description} />
           </Field>
-          <ImagePicker label="Gambar banner" value={f.image} onChange={(src) => set("image", src)} onError={setNote} />
+          <ImagePicker label="Gambar banner" value={f.image} onChange={(src) => set("image", src)} onError={setNote} folder="workshops" presets={WORKSHOP_PRESETS} />
         </Section>
 
         <Section title="Jadwal dan lokasi" desc="Workshop berlangsung offline di tempat yang kamu tulis di sini.">

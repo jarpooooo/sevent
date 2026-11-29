@@ -89,8 +89,18 @@ export function WorkshopCard({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-20 rounded-[2px] border-2 border-transparent transition-colors duration-300 group-hover:border-brand group-focus-visible:border-brand"
       />
-      <div className="relative h-[190px] overflow-hidden rounded-[2px] bg-inverse">
-        <Image src={w.image} alt="" fill loading={aboveFold ? "eager" : "lazy"} fetchPriority={aboveFold && index === 0 ? "high" : "auto"} sizes="(min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw" className="object-cover" unoptimized={w.image.startsWith("data:")} />
+      <div className="relative h-[200px] overflow-hidden rounded-[2px] bg-inverse">
+        <Image
+          src={w.image}
+          alt={w.title}
+          fill
+          loading={aboveFold ? "eager" : "lazy"}
+          fetchPriority={aboveFold && index === 0 ? "high" : "auto"}
+          sizes="(min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw"
+          unoptimized={w.image.startsWith("data:")}
+          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
+        />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ring-black/10" />
         <MosaicCover cols={4} rows={3} hidden seed={index + 11} trigger="inView" startDelay={0.05 + (index % 3) * 0.08} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
         <span className="absolute left-0 top-0 z-10">
           <DateTile date={w.date} muted={closed} />
@@ -134,7 +144,7 @@ export function VerifyBanner({ className = "" }: { className?: string }) {
       <p className="flex items-start gap-2.5 text-[14px] leading-5">
         <ShieldAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} />
         <span>
-          <strong className="font-semibold">Akunmu belum terverifikasi.</strong> Verifikasi email dan kata sandi dulu untuk membeli tiket workshop.
+          <strong className="font-semibold">Akunmu belum terverifikasi.</strong> Verifikasi akun dulu untuk mendaftar workshop atau membeli produk UMKM.
         </span>
       </p>
       <Link

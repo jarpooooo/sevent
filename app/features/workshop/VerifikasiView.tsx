@@ -90,11 +90,16 @@ export default function VerifikasiView() {
                 </span>
                 <h2 className="font-display text-[30px] leading-[1.1] tracking-[-0.03em]">Akun terverifikasi</h2>
                 <p className="text-[15px] leading-6 text-text-muted">
-                  {me.email}, sejak {fmtStamp(me.verifiedAt)}. Kamu sudah bisa membeli tiket workshop.
+                  {me.email}, sejak {fmtStamp(me.verifiedAt)}. Kamu sudah bisa mendaftar workshop dan membeli produk UMKM.
                 </p>
-                <Link href="/workshop" className="mt-2 rounded-[2px] bg-brand px-6 py-3.5 text-[14px] font-medium text-on-dark hover:bg-brand-hover">
-                  Lihat workshop
-                </Link>
+                <div className="mt-2 flex flex-wrap gap-3">
+                  <Link href="/workshop" className="rounded-[2px] bg-brand px-6 py-3.5 text-[14px] font-medium text-on-dark hover:bg-brand-hover">
+                    Lihat workshop
+                  </Link>
+                  <Link href="/produk" className="rounded-[2px] border border-border-strong px-6 py-3.5 text-[14px] font-medium hover:bg-brand-soft">
+                    Lihat produk
+                  </Link>
+                </div>
               </motion.div>
             ) : step === 1 ? (
               <motion.form key="s1" noValidate onSubmit={check} className="flex flex-col gap-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>

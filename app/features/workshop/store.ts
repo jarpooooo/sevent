@@ -58,7 +58,7 @@ const seedWorkshops = (base: number): Workshop[] => {
     title: "Menjahit tote bag dari perca denim",
     description:
       "Dari potongan denim sisa produksi jadi tote bag yang kuat. Kita belajar memilah perca, menyusun pola tambal, dan menjahit dengan mesin rumahan. Bahan dan mesin disediakan; bawa gunting sendiri bila punya.",
-    image: "/images/umkm.webp",
+    image: "/images/workshop/ws-tote-denim.webp",
     date: day(9),
     start: "09:00",
     end: "13:00",
@@ -76,7 +76,7 @@ const seedWorkshops = (base: number): Workshop[] => {
     title: "Patchwork dasar untuk pemula",
     description:
       "Mengenal teknik patchwork dari perca katun: memotong presisi, menyambung blok, dan menyelesaikan tepi. Cocok untuk yang baru mulai menjahit. Peserta membawa pulang satu taplak kecil.",
-    image: "/images/stage-1.webp",
+    image: "/images/workshop/ws-patchwork-dasar.webp",
     date: day(16),
     start: "13:00",
     end: "16:00",
@@ -94,7 +94,7 @@ const seedWorkshops = (base: number): Workshop[] => {
     title: "Kerajinan dari perca majun",
     description:
       "Mengolah perca kecil dan majun jadi keset, isian bantal, dan hiasan dinding. Belajar memilah warna dan teknik anyam sederhana tanpa mesin.",
-    image: "/images/handoff.webp",
+    image: "/images/workshop/ws-majun-kerajinan.webp",
     date: day(23),
     start: "10:00",
     end: "12:30",
@@ -118,7 +118,18 @@ const SEED_TICKETS: WorkshopTicket[] = [
   { code: "WS-DEMO-H8TN", workshopId: "ws-patchwork-dasar", userId: "demo-ayu", name: "Ayu Contoh", email: "ayu@contoh.id", qty: 1, amount: 0, note: "", status: "terdaftar", createdAt: isoDaysAgo(2), paidAt: isoDaysAgo(2) },
 ];
 
-const ws = makeStore<Workshop>(WS_KEY, SEED);
+const LEGACY_WS_IMAGES: Record<string, [string, string]> = {
+  "ws-tote-denim": ["/images/umkm.webp", "/images/workshop/ws-tote-denim.webp"],
+  "ws-patchwork-dasar": ["/images/stage-1.webp", "/images/workshop/ws-patchwork-dasar.webp"],
+  "ws-majun-kerajinan": ["/images/handoff.webp", "/images/workshop/ws-majun-kerajinan.webp"],
+};
+
+const ws = makeStore<Workshop>(WS_KEY, SEED, (items) =>
+  items.map((w) => {
+    const pair = LEGACY_WS_IMAGES[w.id];
+    return pair && w.image === pair[0] ? { ...w, image: pair[1] } : w;
+  }),
+);
 const tk = makeStore<WorkshopTicket>(TK_KEY, SEED_TICKETS);
 
 // Snapshot server = data contoh bertanggal build: daftar ikut dirender ke HTML statis (LCP tidak menunggu JS),

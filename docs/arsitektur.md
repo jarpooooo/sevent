@@ -32,7 +32,7 @@ Route group `(publik)`, `(umkm)`, `(pabrik)`, `(peserta)`, `(admin)`, `(akun)` t
 ## Peran
 
 - **UMKM** dan **Pabrik**: bisa masuk dengan Google (peran disimpan di Firestore `users/{uid}`) atau akun demo.
-- **Pengguna (Masyarakat Umum)**: daftar dan masuk dengan email dan kata sandi (atau akun demo) untuk mendaftar workshop dan membeli produk UMKM.
+- **Pengguna (Masyarakat Umum)**: masuk dengan Google (langsung terverifikasi, peran disimpan di Firestore `users/{uid}`), email dan kata sandi, atau akun demo untuk mendaftar workshop dan membeli produk UMKM.
 - **Admin**: akun demo di halaman Masuk. Memverifikasi akun UMKM/pabrik dan meneruskan konfirmasi kurir.
 - **EXIM** bukan akun terpisah: petugas EXIM adalah staf pabrik. Menu "Pemeriksaan EXIM" ada di navbar pabrik (`/pemeriksaan-exim`), nama dan jabatan
   petugas diisi di profil pabrik dan tercetak sebagai pemeriksa di dokumen. Batasan demo: satu orang bisa menyiapkan dan menyatakan terpenuhi.

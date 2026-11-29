@@ -5,8 +5,24 @@ import Image from "next/image";
 import { useState } from "react";
 import { type MediaFolder, uploadMediaImage } from "../../lib/supabase-storage";
 
-/** Foto contoh yang bisa dipilih tanpa mengunggah (workshop dan produk UMKM). */
-export const IMAGE_PRESETS = ["/images/umkm.webp", "/images/stage-1.webp", "/images/handoff.webp", "/images/stage-2.webp"];
+/** Foto contoh khusus produk olahan UMKM. */
+export const PRODUCT_PRESETS = [
+  "/images/produk/tote-denim.webp",
+  "/images/produk/pouch-patchwork.webp",
+  "/images/produk/keset-majun.webp",
+  "/images/lapangan/tas-kriya.webp",
+];
+
+/** Foto contoh khusus kegiatan workshop UMKM. */
+export const WORKSHOP_PRESETS = [
+  "/images/workshop/ws-tote-denim.webp",
+  "/images/workshop/ws-patchwork-dasar.webp",
+  "/images/workshop/ws-majun-kerajinan.webp",
+  "/images/lapangan/karya-perca.webp",
+];
+
+/** Foto contoh bawaan yang bisa dipilih tanpa mengunggah. */
+export const IMAGE_PRESETS = PRODUCT_PRESETS;
 const MAX_KB = 900; // batas data URL bila jatuh kembali ke localStorage
 
 /** Pilih foto contoh atau unggah gambar sendiri (Supabase Storage dengan fallback data URL lokal). */
@@ -16,12 +32,14 @@ export default function ImagePicker({
   onChange,
   onError,
   folder = "products",
+  presets = IMAGE_PRESETS,
 }: {
   label: string;
   value: string;
   onChange: (src: string) => void;
   onError: (msg: string) => void;
   folder?: MediaFolder;
+  presets?: string[];
 }) {
   const [uploading, setUploading] = useState(false);
 
@@ -40,7 +58,7 @@ export default function ImagePicker({
     <fieldset>
       <legend className="text-[14px] font-medium">{label}</legend>
       <div className="mt-2 flex flex-wrap items-center gap-2.5">
-        {[...IMAGE_PRESETS, ...(IMAGE_PRESETS.includes(value) ? [] : [value])].map((src, i) => (
+        {[...presets, ...(presets.includes(value) ? [] : [value])].map((src, i) => (
           <button
             key={i}
             type="button"

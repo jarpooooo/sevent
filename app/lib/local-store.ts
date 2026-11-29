@@ -2,7 +2,7 @@
  * Daftar tersimpan di localStorage dengan snapshot stabil untuk useSyncExternalStore.
  * Dipakai store demo (workshop, tiket, produk, pesanan produk). `seed` dipakai sampai daftar pertama kali ditulis.
  */
-export function makeStore<T>(key: string, seed: T[]) {
+export function makeStore<T>(key: string, seed: T[], migrate?: (items: T[]) => T[]) {
   let raw: string | null | undefined;
   let list: T[] = seed;
   const subs = new Set<() => void>();
@@ -12,7 +12,8 @@ export function makeStore<T>(key: string, seed: T[]) {
     if (r === raw) return list;
     raw = r;
     try {
-      list = r ? (JSON.parse(r) as T[]) : seed;
+      const parsed = r ? (JSON.parse(r) as T[]) : seed;
+      list = r && migrate ? migrate(parsed) : parsed;
     } catch {
       list = seed;
     }

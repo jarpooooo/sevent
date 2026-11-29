@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { PENDING_ROLE_KEY } from "./google-auth-keys";
+import { ensureGooglePengguna } from "./pengguna";
 import { login, logout, readSession } from "./session";
 
 /**
@@ -26,6 +27,9 @@ export default function AuthSync() {
         if (hasPendingRedirect) {
           const redirected = await mod.completeGoogleRedirect();
           if (active && redirected) {
+            if (redirected.role === "pengguna") {
+              ensureGooglePengguna({ uid: redirected.uid, name: redirected.name, email: redirected.email });
+            }
             login(redirected.role, {
               uid: redirected.uid,
               name: redirected.name,
@@ -40,6 +44,9 @@ export default function AuthSync() {
           existing?.role ?? "umkm",
           (profile) => {
             if (!active) return;
+            if (profile.role === "pengguna") {
+              ensureGooglePengguna({ uid: profile.uid, name: profile.name, email: profile.email });
+            }
             login(profile.role, {
               uid: profile.uid,
               name: profile.name,

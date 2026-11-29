@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { Icon } from "../../components/ui/icons";
-import ImagePicker, { IMAGE_PRESETS } from "../../components/ui/ImagePicker";
+import ImagePicker, { PRODUCT_PRESETS } from "../../components/ui/ImagePicker";
 import { inputBox } from "../../components/ui/styles";
 import { Field, Grid, Section } from "../akun/FormParts";
 import PabrikPage from "../pabrik/PabrikPage";
@@ -16,7 +16,7 @@ import { useOwnerId, useUmkmName } from "./useUsaha";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 
 
-const EMPTY: ProductInput = { name: "", description: "", image: IMAGE_PRESETS[0]!, price: 0, stock: 10, unit: "pcs", status: "aktif" };
+const EMPTY: ProductInput = { name: "", description: "", image: PRODUCT_PRESETS[0]!, price: 0, stock: 10, unit: "pcs", status: "aktif" };
 
 /** Formulir tambah atau ubah produk (?id= untuk ubah). Validasi sama dengan store. */
 export default function ProdukFormView() {
@@ -85,7 +85,7 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
           <Field label="Deskripsi" error={errs.description} hint="Ukuran, bahan, dan cara perawatan." htmlFor={fid("description")}>
             <textarea id={fid("description")} rows={4} className={`${inputBox} h-auto resize-y py-3 leading-6`} value={f.description} onChange={(e) => set("description", e.target.value)} aria-invalid={!!errs.description} />
           </Field>
-          <ImagePicker label="Foto produk" value={f.image} onChange={(src) => set("image", src)} onError={setNote} />
+          <ImagePicker label="Foto produk" value={f.image} onChange={(src) => set("image", src)} onError={setNote} folder="products" presets={PRODUCT_PRESETS} />
         </Section>
 
         <Section title="Harga dan stok" desc="Stok berkurang saat pesanan dibuat dan kembali bila pesanan dibatalkan.">
