@@ -2,6 +2,7 @@
 
 import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { KainaraWordmark } from "../../../components/brand/KainaraLogo";
 import { Icon } from "../../../components/ui/icons";
@@ -27,7 +28,7 @@ export default function CtaFooter() {
           </div>
 
           <h2 className="font-display mt-10 text-[clamp(38px,5.2vw,60px)] leading-[1.04] tracking-[-0.035em] text-on-dark md:mt-14">
-            {["Cari bahan?", "Mulai dari satu lot."].map((line, i) => (
+            {["Siap bergabung?", "Mulai sesuai peranmu."].map((line, i) => (
               <span key={line} className="block overflow-hidden pb-[0.08em]">
                 <motion.span
                   className="block"
@@ -41,8 +42,9 @@ export default function CtaFooter() {
               </span>
             ))}
           </h2>
-          <p className="mt-5 max-w-[480px] text-[16px] leading-6 text-on-dark-soft">
-            Tinggalkan emailmu dan kami kabari saat lot pertama di daerahmu terbuka.
+          <p className="mt-5 max-w-[500px] text-[16px] leading-6 text-on-dark-soft">
+            Tinggalkan email atau WhatsApp untuk kabar pembukaan wilayah pilot, atau langsung coba empat peran di
+            halaman Masuk.
           </p>
 
           <form
@@ -92,9 +94,22 @@ export default function CtaFooter() {
           </p>
 
           {/* Baris penutup terkunci rapi di dalam panel dengan garis pemisah tipis */}
-          <div className="mt-8 flex flex-col justify-between gap-2 border-t border-on-dark/15 pt-5 text-[14px] text-on-dark-soft sm:flex-row sm:items-center md:mt-10">
+          <div className="mt-8 flex flex-col justify-between gap-4 border-t border-on-dark/15 pt-5 text-[14px] text-on-dark-soft sm:flex-row sm:items-center md:mt-10">
             <p>© 2026 Kainara</p>
-            <p>Pasar B2B sisa produksi tekstil untuk UMKM dan pabrik</p>
+            <nav aria-label="Tautan kaki" className="flex flex-wrap gap-x-6 gap-y-2">
+              <Link href="/tentang" className="transition-opacity hover:opacity-75">
+                Tentang
+              </Link>
+              <Link href="/alur-kerja" className="transition-opacity hover:opacity-75">
+                Alur kerja
+              </Link>
+              <Link href="/kontak" className="transition-opacity hover:opacity-75">
+                Kontak
+              </Link>
+              <Link href="/masuk" className="font-medium text-on-dark underline underline-offset-4 transition-opacity hover:opacity-75">
+                Masuk
+              </Link>
+            </nav>
           </div>
         </div>
       </div>

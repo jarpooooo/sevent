@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import RoleGuard from "../../features/auth/RoleGuard";
 
-/** Area peserta: beranda dan katalog workshop. Terbuka untuk tamu dan Pengguna; peran lain dialihkan ke halaman kerjanya. */
+/** Area Pengguna (masyarakat umum): beranda pengguna, katalog workshop, dan produk UMKM. Khusus setelah masuk sebagai Pengguna. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <RoleGuard mode="tamu-pengguna">{children}</RoleGuard>;
+  return <RoleGuard mode="pengguna">{children}</RoleGuard>;
 }

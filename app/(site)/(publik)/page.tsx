@@ -14,16 +14,16 @@ const Faq = dynamic(() => import("../../features/publik/home/Faq"));
 const CtaFooter = dynamic(() => import("../../features/publik/home/CtaFooter"));
 
 const STORY = [
-  "Sisa produksi pabrik terlalu sering berakhir di pengepul dengan harga murah.",
-  "UMKM penjahit lalu membeli bahan yang sama dengan harga yang jauh lebih tinggi.",
-  "Kainara mempertemukan keduanya langsung, di harga yang adil bagi dua sisi.",
-  "Satu lot dicatat, dijual regional, dilelang nasional, lalu sampai ke penjahit.",
+  "Sisa kain pabrik sering berakhir menumpuk atau dibakar.",
+  "Di sisi lain, pengrajin UMKM butuh bahan yang jelas asalnya.",
+  "Kainara menyambungkan pabrik dan UMKM sesuai grade kainnya.",
+  "Dari bahan sisa, tumbuh kelas menjahit dan produk siap jual.",
 ];
 
 export const metadata: Metadata = pageMeta(
   "/",
-  "Kainara | Bahan yang adil. Jahitan yang jalan.",
-  "Marketplace B2B sisa tekstil yang menghubungkan pabrik dengan UMKM penjahit terverifikasi.",
+  "Kainara | Sisa kain pabrik. Karya baru UMKM.",
+  "Platform ekonomi sirkular sisa tekstil dari hulu ke hilir: pabrik menyalurkan kain terpilah (Grade A dan B serta Material Connect), UMKM membuka workshop dan memasarkan produk olahan.",
 );
 
 export default function Home() {
@@ -35,10 +35,10 @@ export default function Home() {
           introTitle="Kainara"
           image="/images/hero.webp"
           finale={{
-            title: ["Bahan yang adil.", "Jahitan yang jalan."],
-            body: "Pasar B2B untuk sisa tekstil. Pabrik menjual langsung ke UMKM yang sudah kami verifikasi.",
-            primary: { label: "Daftar sebagai UMKM", href: "#demo-umkm" },
-            secondary: { label: "Jual surplus pabrik", href: "#mulai" },
+            title: ["Sisa kain pabrik.", "Karya baru UMKM."],
+            body: "Satu platform dari hulu ke hilir. Pabrik menyalurkan kain sisa terpilah, UMKM mengolahnya menjadi kelas workshop dan produk siap jual.",
+            primary: { label: "Masuk atau daftar", href: "/masuk" },
+            secondary: { label: "Baca kisah kami", href: "/tentang" },
           }}
         />
         <Pernyataan />

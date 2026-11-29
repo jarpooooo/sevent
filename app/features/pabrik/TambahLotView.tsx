@@ -13,6 +13,7 @@ import {
   type LotType, type Material, MATERIALS,
 } from "../../lib/domain/types";
 import { num, rupiah } from "../../lib/format";
+import { uploadMediaImage } from "../../lib/supabase-storage";
 import { customsComplete, EMPTY_CUSTOMS, saveLotCustoms } from "./lotdoc";
 import FotoSlot from "./FotoSlot";
 import KanalJual, { KANAL_AWAL, type Kanal, kanalErrors, kanalHarga, kanalLabel } from "./KanalJual";
@@ -116,24 +117,21 @@ export default function TambahLotView() {
 
   const toggleCheck = (i: number) => setChecks((c) => c.map((v, k) => (k === i ? !v : v)));
 
-  /** Terima satu berkas gambar: cek tipe dan ukuran, lalu pakai sebagai alamat sementara di browser. */
-  const toUrl = (file: File | undefined): string | null => {
+  /** Terima satu berkas gambar: coba simpan ke Supabase Storage, fallback ke alamat sementara di browser. */
+  const uploadFoto = async (file: File | undefined): Promise<string | null> => {
     if (!file) return null;
-    if (!file.type.startsWith("image/")) {
-      setFotoErr("Berkas harus gambar (JPG, PNG, atau WebP).");
-      return null;
-    }
-    if (file.size > MAX_MB * 1024 * 1024) {
-      setFotoErr(`Ukuran foto maksimal ${MAX_MB} MB.`);
+    setFotoErr("Mengunggah foto...");
+    const res = await uploadMediaImage(file, "lots", { maxMb: MAX_MB, localFallback: "object-url" });
+    if (!res.ok) {
+      setFotoErr(res.error);
       return null;
     }
     setFotoErr("");
-    const u = URL.createObjectURL(file);
-    urls.current.push(u);
-    return u;
+    if (res.via === "local" && res.url.startsWith("blob:")) urls.current.push(res.url);
+    return res.url;
   };
-  const setFoto = (i: number, file: File | undefined) => {
-    const u = toUrl(file);
+  const setFoto = async (i: number, file: File | undefined) => {
+    const u = await uploadFoto(file);
     if (!u) return;
     setFotos((f) => f.map((v, k) => (k === i ? u : v)));
     setChecks((c) => c.map((v, k) => (k === i ? true : v))); // slot terisi = butir checklist yang sesuai tercentang
@@ -482,8 +480,8 @@ export default function TambahLotView() {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <ThumbButton
                 url={thumb}
-                onFile={(f) => {
-                  const u = toUrl(f);
+                onFile={async (f) => {
+                  const u = await uploadFoto(f);
                   if (u) setThumb(u);
                 }}
               />

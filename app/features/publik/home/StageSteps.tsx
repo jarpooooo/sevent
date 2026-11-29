@@ -33,83 +33,66 @@ type Step = {
 
 const STEPS: Step[] = [
   {
-    stepper: "Masuk",
-    word: "Masuk",
-    note: "Daftar atau masuk, lalu lanjut mencari bahan.",
-    image: "/images/stage-1.webp",
-    cta: { label: "Masuk sekarang", href: "/masuk" },
-    cards: [
-      {
-        title: "Masuk dulu.",
-        body: "Tim kami memverifikasi identitas dan lokasi penerima, supaya yang membeli memang penjahit atau pengrajin.",
-        label: "Identitas dan lokasi penerima",
-      },
-    ],
-  },
-  {
-    stepper: "Cari & bandingkan",
-    word: "Cari",
-    note: "Pabrik asal terlihat di setiap lot.",
+    stepper: "Pilah di pabrik",
+    word: "Pilah",
+    note: "Sisa produksi dikelompokkan jelas dari awal.",
     image: "/images/stage-2.webp",
-    cta: { label: "Buka katalog", href: "/katalog" },
     cards: [
       {
-        title: "Isi kebutuhanmu.",
-        body: "Jenis kain, ukuran, jumlah, dan budget. Hasilnya menampilkan pabrik asal, stok, dan total biaya: harga jual ditambah ongkir.",
-        label: "Bandingkan sebelum memilih",
-      },
-    ],
-  },
-  {
-    stepper: "Pilih model beli",
-    word: "Pilih",
-    note: "Dua model beli. Kamu yang memilih.",
-    image: "/images/stage-3.webp",
-    cards: [
-      {
-        title: "Harga tetap regional",
-        body: "Harga tetap, bisa langsung checkout jika stok tersedia.",
-        label: "Fixed price regional",
+        title: "Grade A dan B",
+        body: "Kain mendekati baru atau cacat minor dijual murah lewat harga tetap regional atau lelang terbalik.",
+        label: "Katalog bahan pabrik",
         chart: [{ color: "teal", heights: [40, 40, 40, 40, 40] }],
       },
       {
-        title: "Lelang nasional",
-        body: "Harga turun otomatis. Terima saat harga aktif cocok untukmu.",
-        label: "Dutch auction nasional",
+        title: "Grade C ke bawah",
+        body: "Perca dan potongan campuran disambungkan lewat Material Connect agar tetap terserap pengrajin.",
+        label: "Material Connect",
         chart: [{ color: "ochre", heights: [64, 54, 44, 34, 26] }],
       },
     ],
   },
   {
-    stepper: "Jumlah & kirim",
-    word: "Kirim",
-    note: "Kg atau budget tidak cocok? Ubah kg atau pilih listing di kanal lain.",
+    stepper: "Salurkan ke UMKM",
+    word: "Salurkan",
+    note: "Beli sebagian lot sesuai kapasitas produksi, dengan pemeriksaan EXIM sebelum barang keluar.",
     image: "/images/stage-4.webp",
+    cta: { label: "Lihat alur kerja", href: "/alur-kerja" },
     cards: [
       {
-        title: "Ambil sendiri",
-        body: "Datang ke lokasi pabrik setelah barang siap. Ongkir platform Rp0.",
-        label: "Total = harga barang",
-        chart: [{ color: "teal", heights: [40] }],
-      },
-      {
-        title: "Diantar ke alamat",
-        body: "Platform menghitung ongkir dari berat, tujuan, dan kurir yang dipilih.",
-        label: "Total = harga barang + ongkir",
-        chart: [
-          { color: "teal", heights: [40] },
-          { color: "ochre", heights: [18] },
-        ],
+        title: "Asal dan dokumen terjaga.",
+        body: "Pabrik menyiapkan bukti foto, catatan stok, serta pemeriksaan EXIM dan 3 dokumen keluar gudang.",
+        label: "Kepatuhan dan transparansi",
       },
     ],
   },
   {
-    stepper: "Terima",
-    word: "Terima",
-    note: "Bukti pengiriman dan konfirmasi terima tercatat di pesananmu.",
+    stepper: "Olah lewat workshop",
+    word: "Olah",
+    note: "UMKM membuka kelas menjahit dan patchwork agar bahan terolah bersama masyarakat.",
+    image: "/images/stage-1.webp",
+    cta: { label: "Baca kisah Tukik", href: "/tentang" },
+    cards: [
+      {
+        title: "Kelas mengolah limbah.",
+        body: "Peserta umum mendaftar workshop offline, membayar lewat virtual account, dan langsung mendapat tiket digital.",
+        label: "Jadwal, tiket, dan peserta",
+      },
+    ],
+  },
+  {
+    stepper: "Pasarkan karya",
+    word: "Pasarkan",
+    note: "Produk olahan limbah dijual langsung ke masyarakat, dengan laporan penghasilan UMKM.",
     image: "/images/stage-5.webp",
-    cta: { label: "Lihat pesanan saya", href: "/pesanan-saya" },
-    cards: [],
+    cta: { label: "Masuk atau daftar", href: "/masuk" },
+    cards: [
+      {
+        title: "Etalase dan rekap omzet.",
+        body: "Pendapatan kelas workshop dan produk tercatat dalam satu dashboard, lengkap dengan invoice dan laporan penghasilan.",
+        label: "Hulu ke hilir tuntas",
+      },
+    ],
   },
 ];
 
@@ -281,7 +264,7 @@ export default function StageSteps() {
   return (
     <section
       ref={wrapRef}
-      aria-label="Tahap pembeli"
+      aria-label="Alur Kainara dari hulu ke hilir"
       className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-16 md:gap-8 md:px-10 md:py-24"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -289,7 +272,7 @@ export default function StageSteps() {
       onBlur={() => setFocusIn(false)}
     >
       <h2 className="font-display text-center text-[clamp(26px,3.4vw,44px)] leading-[1.1] tracking-[-0.025em]">
-        Dari cari bahan sampai bahan tiba.
+        Dari sisa pabrik sampai jadi karya.
       </h2>
 
       {/* Gambar tahap */}

@@ -11,31 +11,24 @@ import { HOME_OF, logout, ROLE_LABEL, useAccount, useRole } from "../../features
 import { KainaraWordmark } from "../brand/KainaraLogo";
 import UserAvatar from "../ui/UserAvatar";
 
-// Menu mengikuti peran. Tamu melihat menu UMKM plus Workshop; pabrik dan Pengguna mendapat menunya sendiri.
+// Menu mengikuti peran. Tamu hanya melihat halaman publik; tiap peran hanya melihat ruang kerjanya.
 type NavLink = { href: string; label: string; /** awalan lain yang ikut menandai menu ini aktif */ also?: string[] };
 
-const UMKM_LINKS: NavLink[] = [
+const GUEST_LINKS: NavLink[] = [
   { href: "/", label: "Beranda" },
-  { href: "/katalog", label: "Katalog" },
-  { href: "/pesanan-saya", label: "Pesanan saya" },
-  { href: "/pendapatan", label: "Usaha saya", also: ["/kelola-workshop", "/produk-saya"] },
+  { href: "/tentang", label: "Tentang" },
   { href: "/alur-kerja", label: "Alur kerja" },
   { href: "/kontak", label: "Kontak" },
 ];
-const GUEST_LINKS: NavLink[] = [
-  { href: "/", label: "Beranda" },
+const UMKM_LINKS: NavLink[] = [
   { href: "/katalog", label: "Katalog" },
   { href: "/pesanan-saya", label: "Pesanan saya" },
-  { href: "/workshop", label: "Workshop" },
-  { href: "/produk", label: "Produk" },
-  { href: "/alur-kerja", label: "Alur kerja" },
-  { href: "/kontak", label: "Kontak" },
+  { href: "/pendapatan", label: "Usaha saya", also: ["/kelola-workshop", "/produk-saya"] },
 ];
 const PENGGUNA_LINKS: NavLink[] = [
   { href: "/beranda", label: "Beranda" },
   { href: "/workshop", label: "Workshop" },
   { href: "/produk", label: "Produk" },
-  { href: "/kontak", label: "Kontak" },
 ];
 const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 const PABRIK_LINKS: NavLink[] = [
@@ -43,12 +36,10 @@ const PABRIK_LINKS: NavLink[] = [
   { href: "/pesanan-masuk", label: "Pesanan masuk" },
   { href: "/pemeriksaan-exim", label: "Pemeriksaan EXIM" },
   { href: "/tagihan-komisi", label: "Tagihan komisi" },
-  { href: "/kontak", label: "Kontak" },
 ];
 
 const ADMIN_LINKS: NavLink[] = [
   { href: "/admin", label: "Panel admin" },
-  { href: "/kontak", label: "Kontak" },
 ];
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -74,7 +65,7 @@ export default function Navbar() {
         aria-label="Navigasi utama"
         className="mx-auto grid h-[72px] max-w-[1440px] grid-cols-[1fr_auto] items-center px-4 md:px-10 lg:grid-cols-[1fr_auto_1fr]"
       >
-        <Link href={role === "pengguna" ? HOME_OF.pengguna : "/"} className="flex w-fit items-center py-1" aria-label="Kainara, ke beranda">
+        <Link href={role ? HOME_OF[role] : "/"} className="flex w-fit items-center py-1" aria-label={role ? `Kainara, ke halaman utama ${ROLE_LABEL[role]}` : "Kainara, ke beranda"}>
           <KainaraWordmark className="h-[26px] w-auto" />
         </Link>
 
@@ -163,7 +154,7 @@ export default function Navbar() {
               </span>
             </Link>
           ) : null}
-          {account && role === "pengguna" ? (
+          {account ? (
             <button
               type="button"
               onClick={signOut}
@@ -171,7 +162,7 @@ export default function Navbar() {
             >
               Keluar
             </button>
-          ) : account ? null : (
+          ) : (
             <motion.div whileTap={{ scale: 0.96 }}>
               <Link
                 href="/masuk"
@@ -235,16 +226,21 @@ export default function Navbar() {
                   </motion.li>
                 ))}
               </ul>
-              {role === "pengguna" && (
+              {account && (
                 <div className="flex flex-wrap gap-2 pt-4">
-                  <Link href="/pembelian" onClick={() => setOpen(false)} className="rounded-[2px] bg-brand-soft px-4 py-2.5 text-[14px] font-medium text-brand">
-                    Pembelian saya
-                  </Link>
-                  {pengguna && !pengguna.verifiedAt && (
+                  {role === "pengguna" && (
+                    <Link href="/pembelian" onClick={() => setOpen(false)} className="rounded-[2px] bg-brand-soft px-4 py-2.5 text-[14px] font-medium text-brand">
+                      Pembelian saya
+                    </Link>
+                  )}
+                  {role === "pengguna" && pengguna && !pengguna.verifiedAt && (
                     <Link href="/verifikasi" onClick={() => setOpen(false)} className="rounded-[2px] bg-warn-soft px-4 py-2.5 text-[14px] font-medium">
                       Verifikasi akun
                     </Link>
                   )}
+                  <Link href="/profil" onClick={() => setOpen(false)} className="rounded-[2px] bg-brand-soft px-4 py-2.5 text-[14px] font-medium text-brand">
+                    Profil
+                  </Link>
                   <button
                     type="button"
                     onClick={() => {
