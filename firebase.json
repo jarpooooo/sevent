@@ -14,15 +14,30 @@
     "headers": [
       {
         "source": "/images/**",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000, stale-while-revalidate=86400" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=2592000, stale-while-revalidate=86400"
+          }
+        ]
       },
       {
         "source": "/templates/**",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400"
+          }
+        ]
       },
       {
         "source": "**/*.@(html|txt)",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate"
+          }
+        ]
       },
       {
         "source": "/_next/static/**",
@@ -32,6 +47,48 @@
             "value": "public, max-age=31536000, immutable"
           }
         ]
+      }
+    ],
+    "redirects": [
+      {
+        "source": "/images/alur-umkm.webp",
+        "destination": "/images/umkm.webp",
+        "type": 301
+      },
+      {
+        "source": "/images/masuk.webp",
+        "destination": "/images/umkm.webp",
+        "type": 301
+      },
+      {
+        "source": "/images/alur-pabrik.webp",
+        "destination": "/images/gudang.webp",
+        "type": 301
+      },
+      {
+        "source": "/images/chip-2.webp",
+        "destination": "/images/stage-1.webp",
+        "type": 301
+      },
+      {
+        "source": "/images/kontak.webp",
+        "destination": "/images/hero.webp",
+        "type": 301
+      },
+      {
+        "source": "/images/chip-3.webp",
+        "destination": "/images/stage-3.webp",
+        "type": 301
+      },
+      {
+        "source": "/images/chip-1.webp",
+        "destination": "/images/stage-2.webp",
+        "type": 301
+      },
+      {
+        "source": "/images/cta.webp",
+        "destination": "/images/stage-2.webp",
+        "type": 301
       }
     ]
   }

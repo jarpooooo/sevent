@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { makeStore } from "../../lib/local-store";
 
 /**
  * Lot milik pabrik (demo, di localStorage browser). Empat lot contoh mengikuti Figma "Lot saya";
@@ -31,43 +32,14 @@ export const SEED_LOTS: PabrikLot[] = [
 
 const KEY = "kn-lot-pabrik-v1";
 const EMPTY: PabrikLot[] = [];
-let raw: string | null | undefined;
-let added: PabrikLot[] = EMPTY;
-const subs = new Set<() => void>();
-
-function read(): PabrikLot[] {
-  if (typeof window === "undefined") return EMPTY;
-  const r = window.localStorage.getItem(KEY);
-  if (r === raw) return added;
-  raw = r;
-  try {
-    added = r ? (JSON.parse(r) as PabrikLot[]) : EMPTY;
-  } catch {
-    added = EMPTY;
-  }
-  return added;
-}
-
-function subscribe(cb: () => void) {
-  subs.add(cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    subs.delete(cb);
-    window.removeEventListener("storage", cb);
-  };
-}
+const { read, write, subscribe } = makeStore<PabrikLot>(KEY, EMPTY);
 
 /** Lot yang ditambahkan pengguna (tanpa lot contoh). */
 export const useAddedLots = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 
 export function addLot(lot: Omit<PabrikLot, "id" | "added" | "status">): PabrikLot {
   const l: PabrikLot = { ...lot, id: `baru-${Date.now().toString(36)}`, status: "Menunggu pemeriksaan", added: true };
-  window.localStorage.setItem(KEY, JSON.stringify([l, ...read()]));
-  subs.forEach((f) => f());
+  write([l, ...read()]);
   return l;
 }
 
-export function clearAddedLots() {
-  window.localStorage.removeItem(KEY);
-  subs.forEach((f) => f());
-}

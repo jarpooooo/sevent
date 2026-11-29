@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import LotDetail from "../../../../features/umkm/katalog/LotDetail";
 import { getLot, getLots } from "../../../../lib/data/lots";
 import { relatedLots } from "../../../../lib/domain/lots";
+import { pageMeta, SITE } from "../../../../lib/seo";
 
 type Params = Promise<{ slug: string }>;
 
@@ -15,17 +16,32 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const lot = await getLot(slug);
   if (!lot) return { title: "Lot tidak ditemukan | Kainara" };
-  return {
-    title: `${lot.title} | Katalog Kainara`,
-    description: `${lot.notes} Contoh demo.`,
-  };
+  return pageMeta(`/katalog/${lot.slug}`, `${lot.title} | Katalog Kainara`, `${lot.notes} Contoh demo.`, { url: lot.photo, alt: lot.alt });
 }
 
 async function Lot({ params }: { params: Params }) {
   const { slug } = await params;
   const lot = await getLot(slug);
   if (!lot) notFound();
-  return <LotDetail lot={lot} related={relatedLots(await getLots(), lot)} />;
+  // Data terstruktur Product; harga hanya untuk harga tetap (harga lelang turun tiap 6 jam)
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: lot.title,
+    description: lot.notes,
+    image: `${SITE}${lot.photo}`,
+    sku: lot.code,
+    category: `${lot.category}, ${lot.material}`,
+    ...(lot.price
+      ? { offers: { "@type": "Offer", price: lot.price, priceCurrency: "IDR", availability: lot.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", url: `${SITE}/katalog/${lot.slug}` } }
+      : {}),
+  }).replace(/</g, "\\u003c");
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      <LotDetail lot={lot} related={relatedLots(await getLots(), lot)} />
+    </>
+  );
 }
 
 export default function LotPage({ params }: { params: Params }) {

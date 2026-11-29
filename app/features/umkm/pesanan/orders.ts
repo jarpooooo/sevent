@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
  * simulasi meniru webhook itu. Dana ditahan PJP sampai barang diterima. Komisi 2% ditanggung pabrik. Enam status mengikuti keputusan produk.
  */
 import type { Courier, Order, OrderStatus, Pickup } from "../../../lib/domain/types";
+import { makeStore } from "../../../lib/local-store";
 
 export type { Courier, Order, OrderStatus, Pickup };
 
@@ -38,36 +39,7 @@ export const ORDER_STEPS = (pickup: Pickup) => [
 const KEY = "kn-orders-v2";
 const EMPTY: Order[] = [];
 
-let raw: string | null | undefined;
-let list: Order[] = EMPTY;
-const subs = new Set<() => void>();
-
-function read(): Order[] {
-  if (typeof window === "undefined") return EMPTY;
-  const r = window.localStorage.getItem(KEY);
-  if (r === raw) return list;
-  raw = r;
-  try {
-    list = r ? (JSON.parse(r) as Order[]) : EMPTY;
-  } catch {
-    list = EMPTY;
-  }
-  return list;
-}
-
-function write(next: Order[]) {
-  window.localStorage.setItem(KEY, JSON.stringify(next));
-  subs.forEach((f) => f());
-}
-
-function subscribe(cb: () => void) {
-  subs.add(cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    subs.delete(cb);
-    window.removeEventListener("storage", cb);
-  };
-}
+const { read, write, subscribe } = makeStore<Order>(KEY, EMPTY);
 
 export const useOrders = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 

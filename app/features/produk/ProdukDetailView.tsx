@@ -16,6 +16,7 @@ import { useHydrated } from "../workshop/store";
 import { Missing, VerifyBanner } from "../workshop/ui";
 import { ProductStock } from "./ProdukView";
 import { createOrder, useProductOrders, useProducts } from "./store";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
 const step = "grid size-11 place-items-center rounded-[2px] border border-border-strong transition-colors hover:bg-brand-soft disabled:opacity-40";
 
@@ -35,7 +36,7 @@ export default function ProdukDetailView() {
   const [tried, setTried] = useState(false);
   const [err, setErr] = useState("");
 
-  if (!hydrated) return <div className="min-h-svh" aria-hidden="true" />;
+  if (!hydrated) return <PageSkeleton />;
   if (!p || p.status !== "aktif") return <Missing title="Produk tidak ditemukan" text="Produk ini sudah tidak dijual." href="/produk" cta="Lihat produk lain" />;
 
   const left = stockLeft(p, orders);

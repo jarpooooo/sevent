@@ -16,6 +16,7 @@ import { umkmCommission } from "../../lib/domain/commerce";
 import { useMessages } from "../publik/kontak/messages";
 import { confirmAttendance, DEMO_OWNER, useHydrated, useTickets, useWorkshops } from "./store";
 import { fmtDate, fmtStamp, fmtTime, Missing } from "./ui";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
 const W = "190px minmax(0,1fr) minmax(0,1fr) 170px 170px 170px";
 const HEAD = ["Kode receipt", "Nama", "Email", "Waktu daftar", "Status", ""];
@@ -33,7 +34,7 @@ export default function PesertaView() {
   const [found, setFound] = useState<WorkshopTicket | null | "none">(null);
   const [err, setErr] = useState("");
 
-  if (!hydrated || s === undefined) return <div className="min-h-svh" aria-hidden="true" />;
+  if (!hydrated || s === undefined) return <PageSkeleton />;
   if (!w || w.ownerId !== (s?.uid ?? DEMO_OWNER)) {
     return <Missing title="Workshop tidak ditemukan" text="Workshop ini sudah dihapus atau bukan milikmu." href="/kelola-workshop" cta="Ke daftar workshop" />;
   }

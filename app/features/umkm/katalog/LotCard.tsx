@@ -109,7 +109,7 @@ function Origin({ lot }: { lot: Lot }) {
 }
 
 /** Kartu lot (tampilan Kotak). Ubin "+" di pojok foto mengikuti motif mosaik dan menyala saat disorot. */
-export function LotCard({ lot, index = 0 }: { lot: Lot; index?: number }) {
+export function LotCard({ lot, index = 0, aboveFold = false }: { lot: Lot; index?: number; aboveFold?: boolean }) {
   return (
     <Link
       href={`/katalog/${lot.slug}`}
@@ -125,6 +125,9 @@ export function LotCard({ lot, index = 0 }: { lot: Lot; index?: number }) {
           alt={lot.alt}
           fill
           sizes="(min-width: 1280px) 22vw, (min-width: 640px) 46vw, 92vw"
+          // kartu di layar pertama: gambar pertama biasanya elemen LCP katalog
+          loading={aboveFold ? "eager" : "lazy"}
+          fetchPriority={aboveFold && index === 0 ? "high" : "auto"}
           className="object-cover"
           style={{ objectPosition: lot.focus }}
         />

@@ -13,7 +13,7 @@ import {
   type ProductOrderStatus,
   vaNumber,
 } from "../../lib/domain/commerce";
-import { rupiah } from "../../lib/format";
+import { isoDaysAgo, rupiah } from "../../lib/format";
 import { makeStore } from "../../lib/local-store";
 
 /**
@@ -21,12 +21,6 @@ import { makeStore } from "../../lib/local-store";
  * Fungsi tulis membaca ulang sesi dan data tersimpan: hanya UMKM pemilik yang mengubah produk,
  * hanya Pengguna terverifikasi yang membeli, dan stok dicek lagi sebelum pesanan dibuat.
  */
-const ago = (days: number, hour = 10) => {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  d.setHours(hour, 0, 0, 0);
-  return d.toISOString();
-};
 
 /** Contoh demo: produk olahan perca dari UMKM. Harga dan stok rekaan. */
 const SEED: Product[] = [
@@ -41,7 +35,7 @@ const SEED: Product[] = [
     stock: 20,
     unit: "pcs",
     status: "aktif",
-    createdAt: ago(30),
+    createdAt: isoDaysAgo(30),
   },
   {
     id: "pr-pouch-patchwork",
@@ -49,12 +43,12 @@ const SEED: Product[] = [
     seller: "Sari Jahit Rumahan",
     name: "Pouch patchwork katun",
     description: "Pouch serbaguna 20 x 14 cm dari perca katun motif, ritsleting logam dan lapisan dalam polos.",
-    image: "/images/alur-umkm.webp",
+    image: "/images/stage-1.webp",
     price: 35000,
     stock: 40,
     unit: "pcs",
     status: "aktif",
-    createdAt: ago(25),
+    createdAt: isoDaysAgo(25),
   },
   {
     id: "pr-keset-majun",
@@ -67,23 +61,21 @@ const SEED: Product[] = [
     stock: 15,
     unit: "pcs",
     status: "aktif",
-    createdAt: ago(20),
+    createdAt: isoDaysAgo(20),
   },
 ];
 
 const SEED_ORDERS: ProductOrder[] = [
-  { id: "PR-DEMO01", productId: "pr-tote-denim", sellerId: DEMO_OWNER, buyerId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", title: "Tote bag perca denim", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 2, price: 85000, amount: 170000, address: "Jl. Contoh No. 4, Sleman", note: "", status: "dikirim", va: vaNumber(() => 0.2), createdAt: ago(9), paidAt: ago(9) },
-  { id: "PR-DEMO02", productId: "pr-pouch-patchwork", sellerId: DEMO_OWNER, buyerId: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", title: "Pouch patchwork katun", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 3, price: 35000, amount: 105000, address: "Jl. Contoh No. 9, Kota Yogyakarta", note: "", status: "lunas", va: vaNumber(() => 0.7), createdAt: ago(1, 15), paidAt: ago(1, 15) },
+  { id: "PR-DEMO01", productId: "pr-tote-denim", sellerId: DEMO_OWNER, buyerId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", title: "Tote bag perca denim", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 2, price: 85000, amount: 170000, address: "Jl. Contoh No. 4, Sleman", note: "", status: "dikirim", va: vaNumber(() => 0.2), createdAt: isoDaysAgo(9), paidAt: isoDaysAgo(9) },
+  { id: "PR-DEMO02", productId: "pr-pouch-patchwork", sellerId: DEMO_OWNER, buyerId: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", title: "Pouch patchwork katun", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 3, price: 35000, amount: 105000, address: "Jl. Contoh No. 9, Kota Yogyakarta", note: "", status: "lunas", va: vaNumber(() => 0.7), createdAt: isoDaysAgo(1, 15), paidAt: isoDaysAgo(1, 15) },
 ];
 
 const pr = makeStore<Product>("kn-products-v1", SEED);
 const po = makeStore<ProductOrder>("kn-product-orders-v1", SEED_ORDERS);
 
-// Snapshot server kosong, sama seperti workshop: hindari render data yang tanggalnya dihitung di build.
-const NO_PR: Product[] = [];
-const NO_PO: ProductOrder[] = [];
-export const useProducts = () => useSyncExternalStore(pr.subscribe, pr.read, () => NO_PR);
-export const useProductOrders = () => useSyncExternalStore(po.subscribe, po.read, () => NO_PO);
+// Snapshot server = data contoh: katalog produk ikut dirender ke HTML statis, lalu diganti data browser setelah hidrasi.
+export const useProducts = () => useSyncExternalStore(pr.subscribe, pr.read, () => SEED);
+export const useProductOrders = () => useSyncExternalStore(po.subscribe, po.read, () => SEED_ORDERS);
 
 export type ProductInput = Pick<Product, "name" | "description" | "image" | "price" | "stock" | "unit" | "status">;
 

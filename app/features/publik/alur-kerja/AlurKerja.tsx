@@ -144,7 +144,7 @@ const RISE = {
 const TILE = 112;
 const PIECES = [
   {
-    src: "/images/alur-umkm.webp",
+    src: "/images/umkm.webp",
     side: "left",
     top: "12%",
     rows: 3,
@@ -152,7 +152,7 @@ const PIECES = [
     pos: "50% 40%",
   },
   {
-    src: "/images/chip-2.webp",
+    src: "/images/stage-1.webp",
     side: "right",
     top: "26%",
     rows: 2,
@@ -160,7 +160,7 @@ const PIECES = [
     pos: "50% 50%",
   },
   {
-    src: "/images/alur-pabrik.webp",
+    src: "/images/gudang.webp",
     side: "left",
     top: "56%",
     rows: 2,
@@ -168,7 +168,7 @@ const PIECES = [
     pos: "40% 50%",
   },
   {
-    src: "/images/chip-3.webp",
+    src: "/images/stage-3.webp",
     side: "right",
     top: "66%",
     rows: 3,

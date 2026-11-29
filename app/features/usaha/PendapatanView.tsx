@@ -14,6 +14,7 @@ import { useHydrated } from "../workshop/store";
 import { fmtStamp } from "../workshop/ui";
 import UsahaNav from "./UsahaNav";
 import { useMySales } from "./useUsaha";
+import { Bone, StatsSkeleton, TableSkeleton } from "../../components/ui/Skeleton";
 
 export type Sumber = "semua" | SaleKind;
 export const SUMBER: [Sumber, string][] = [
@@ -193,7 +194,13 @@ export default function PendapatanView() {
         ))}
       </div>
 
-      {!hydrated ? null : (
+      {!hydrated ? (
+        <>
+          <StatsSkeleton />
+          <Bone className="h-[330px] w-full" />
+          <TableSkeleton label="Memuat transaksi" />
+        </>
+      ) : (
         <>
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {stats.map((s) => (

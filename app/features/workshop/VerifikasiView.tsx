@@ -8,6 +8,7 @@ import { inputBox, panel } from "../../components/ui/styles";
 import { Field } from "../akun/FormParts";
 import { checkCredentials, markVerified, usePengguna } from "../auth/pengguna";
 import { EASE, fmtStamp } from "./ui";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
 const code6 = () => String(Math.floor(100000 + Math.random() * 900000));
 
@@ -26,7 +27,7 @@ export default function VerifikasiView() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (me === undefined) return <div className="min-h-svh" aria-hidden="true" />;
+  if (me === undefined) return <PageSkeleton />;
   if (!me) return null; // dijaga RoleGuard
 
   const check = async (e: React.FormEvent) => {

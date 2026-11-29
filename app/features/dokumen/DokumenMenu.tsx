@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { panel } from "../../components/ui/styles";
 import { buildContext, type DocInput, fileNameOf, type PartyProfile } from "../../lib/documents/context";
-import { renderDocx, saveBlob } from "../../lib/documents/render";
+import { renderDocx } from "../../lib/documents/render";
+import { docxToPdf } from "./pdf";
 import { DOC_SPECS, docsFor } from "../../lib/documents/specs";
 import { LOTS } from "../../lib/data/seed/lots";
 import type { Order, Role } from "../../lib/domain/types";
@@ -63,7 +64,7 @@ const btn =
   "inline-flex h-10 items-center gap-1.5 rounded-[2px] border border-brand px-4 text-[13px] font-semibold text-brand transition-colors hover:bg-brand-soft disabled:opacity-50";
 
 /**
- * Unduh dokumen pesanan (.docx) sesuai peran. Dokumen dihasilkan dari satu sumber data transaksi.
+ * Unduh dokumen pesanan (PDF) sesuai peran; DOCX tetap tersedia di halaman pratinjau. Dokumen dihasilkan dari satu sumber data transaksi.
  * Isian yang belum ada tertulis "Menunggu: ..." atau "Belum diverifikasi", tidak pernah angka karangan.
  */
 export default function DokumenMenu({ order, role, title = "Dokumen" }: { order: Order; role: Role; title?: string }) {
@@ -84,7 +85,7 @@ export default function DokumenMenu({ order, role, title = "Dokumen" }: { order:
     setErr("");
     try {
       const data = buildContext(kind, { ...input, now: new Date() });
-      saveBlob(await renderDocx(kind, data), fileNameOf(DOC_SPECS[kind].prefix, order));
+      await docxToPdf(await renderDocx(kind, data), fileNameOf(DOC_SPECS[kind].prefix, order).replace(/\.docx$/, ".pdf"));
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Dokumen gagal dibuat.");
     } finally {
@@ -120,7 +121,7 @@ export default function DokumenMenu({ order, role, title = "Dokumen" }: { order:
                 </Link>
                 <motion.button type="button" whileTap={{ scale: 0.97 }} disabled={busy !== null} onClick={() => download(k)} className={btn}>
                   <Download aria-hidden="true" className="size-4" strokeWidth={1.9} />
-                  {busy === k ? "Menyiapkan..." : "Unduh .docx"}
+                  {busy === k ? "Menyiapkan PDF..." : "Unduh PDF"}
                 </motion.button>
               </div>
             </li>

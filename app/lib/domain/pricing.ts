@@ -84,11 +84,13 @@ export type Quote =
     }
   | { ok: false; errors: string[] };
 
-/** Menghitung dan memvalidasi pesanan: jumlah utuh, minimal MOQ (dibatasi stok), tidak melebihi stok. */
+/** Menghitung dan memvalidasi pesanan: jumlah utuh, stok ada, minimal MOQ (dibatasi stok), tidak melebihi stok. */
 export function quote(lot: Lot, qty: number, pickup: Pickup, sinceLoadS = 0): Quote {
   const errors: string[] = [];
-  const min = Math.min(lot.moq, lot.stock);
+  // stok tersisa di bawah MOQ: boleh beli sisanya, tapi minimal 1
+  const min = Math.max(1, Math.min(lot.moq, lot.stock));
   if (!Number.isInteger(qty)) errors.push("Jumlah harus bilangan bulat.");
+  else if (lot.stock <= 0) errors.push("Stok habis.");
   else {
     if (qty < min) errors.push(`Jumlah minimal ${min} ${lot.unit}.`);
     if (qty > lot.stock) errors.push(`Stok hanya ${lot.stock} ${lot.unit}.`);

@@ -13,6 +13,7 @@ import { usePengguna } from "../auth/pengguna";
 import { useSession } from "../auth/session";
 import { bookTicket, todayISO, useHydrated, useTickets, useWorkshops } from "./store";
 import { DateTile, fmtDate, fmtTime, Missing, priceLabel, SeatsBar, VerifyBanner } from "./ui";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
 /** Detail workshop dan panel beli tiket. Syarat beli dicek di sini untuk tombol, dan dicek ulang di store. */
 export default function WorkshopDetailView() {
@@ -28,7 +29,7 @@ export default function WorkshopDetailView() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (!hydrated) return <div className="min-h-svh" aria-hidden="true" />;
+  if (!hydrated) return <PageSkeleton />;
   if (!w) return <Missing title="Workshop tidak ditemukan" text="Workshop ini mungkin sudah dihapus penyelenggara." href="/workshop" cta="Lihat workshop lain" />;
 
   const today = todayISO();

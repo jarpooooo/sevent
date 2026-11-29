@@ -13,6 +13,7 @@ import { cancelOrder, payOrder } from "../produk/store";
 import { cancelTicket, payTicket, useHydrated } from "../workshop/store";
 import { Missing } from "../workshop/ui";
 import { kindParam, payParam, usePayable } from "./payable";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
 const grouped = (v: string) => v.replace(/(\d{4})(?=\d)/g, "$1 ");
 
@@ -34,7 +35,7 @@ export default function PembayaranView() {
   const [copied, setCopied] = useState(false);
   const [err, setErr] = useState("");
 
-  if (!hydrated || session === undefined) return <div className="min-h-svh" aria-hidden="true" />;
+  if (!hydrated || session === undefined) return <PageSkeleton />;
   if (!p || !kind || p.buyerId !== session?.uid) {
     return <Missing title="Tagihan tidak ditemukan" text="Tagihan hanya bisa dibuka pembelinya, di browser tempat pesanan dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
   }

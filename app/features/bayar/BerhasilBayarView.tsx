@@ -12,6 +12,7 @@ import { EASE, Missing } from "../workshop/ui";
 import InvoiceSheet from "./InvoiceSheet";
 import { kindParam, payParam, usePayable } from "./payable";
 import { PrintActions } from "./print";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
 /** Pembayaran berhasil: notifikasi singkat, nota pembayaran (cetak/PDF), dan tiket bila workshop. */
 export default function BerhasilBayarView() {
@@ -27,7 +28,7 @@ export default function BerhasilBayarView() {
     return () => clearTimeout(t);
   }, []);
 
-  if (!hydrated || session === undefined) return <div className="min-h-svh" aria-hidden="true" />;
+  if (!hydrated || session === undefined) return <PageSkeleton />;
   if (!p || !kind || p.buyerId !== session?.uid) {
     return <Missing title="Nota tidak ditemukan" text="Nota hanya bisa dibuka pembelinya, di browser tempat pesanan dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
   }

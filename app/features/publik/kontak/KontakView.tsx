@@ -205,7 +205,7 @@ export default function KontakView() {
           </div>
 
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] bg-thumb-empty lg:aspect-auto lg:min-h-[420px]">
-            <Image src="/images/kontak.webp" alt="" fill priority sizes="(min-width:1024px) 440px, 100vw" className="object-cover" />
+            <Image src="/images/hero.webp" alt="" fill priority sizes="(min-width:1024px) 440px, 100vw" className="object-cover" />
             <MosaicCover cols={7} rows={6} hidden seed={5} trigger="mount" startDelay={0.3} origin={{ x: 0.5, y: 0.2 }} className="absolute inset-0" />
             <MosaicLoop cols={7} rows={6} seed={6} line={1} slow={1.4} className="absolute inset-0" />
           </div>

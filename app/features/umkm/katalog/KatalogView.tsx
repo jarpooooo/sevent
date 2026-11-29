@@ -308,7 +308,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
                     animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } }}
                     exit={{ opacity: 0, transition: { duration: 0.15 } }}
                   >
-                    {view === "kotak" ? <LotCard lot={lot} index={i} /> : <LotRow lot={lot} index={i} />}
+                    {view === "kotak" ? <LotCard lot={lot} index={i} aboveFold={i < 2} /> : <LotRow lot={lot} index={i} />}
                   </motion.li>
                 ))}
               </AnimatePresence>
@@ -336,7 +336,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
           className="relative mt-12 h-[110px] overflow-hidden rounded-[2px] bg-inverse md:h-[150px]"
         >
           <Image
-            src="/images/chip-1.webp"
+            src="/images/stage-2.webp"
             alt=""
             fill
             sizes="(min-width: 1440px) 1312px, 100vw"

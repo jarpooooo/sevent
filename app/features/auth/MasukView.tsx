@@ -156,7 +156,7 @@ export default function MasukView() {
 
       {/* Foto + mosaik */}
       <div className="relative hidden bg-inverse md:block">
-        <Image src="/images/masuk.webp" alt="" fill priority sizes="50vw" className="object-cover" />
+        <Image src="/images/umkm.webp" alt="" fill priority sizes="50vw" className="object-cover" />
         <MosaicLoop cols={6} rows={8} seed={7} line={1} slow={1.2} keeps={KEEPS} className="absolute inset-0" />
         <p className="font-display absolute bottom-[14%] left-[60px] max-w-[480px] text-[clamp(26px,2.4vw,34px)] leading-[1.12] tracking-[-0.03em]">
           Bahan jelas asalnya. Harga jelas. Status terlihat.

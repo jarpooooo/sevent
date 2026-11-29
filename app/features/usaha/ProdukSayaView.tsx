@@ -13,6 +13,7 @@ import { useHydrated } from "../workshop/store";
 import { fmtStamp } from "../workshop/ui";
 import UsahaNav from "./UsahaNav";
 import { useOwnerId } from "./useUsaha";
+import { TableSkeleton } from "../../components/ui/Skeleton";
 
 const W = "minmax(0,1fr) 120px 170px 100px 100px 240px";
 const HEAD = ["Produk", "Harga", "Stok", "Terjual", "Status", ""];
@@ -47,7 +48,9 @@ export default function ProdukSayaView() {
         </Link>
       }
     >
-      {!hydrated ? null : (
+      {!hydrated ? (
+        <TableSkeleton label="Memuat produk" />
+      ) : (
         <>
           {mine.length === 0 ? (
             <div className={`${panel} flex flex-col items-start gap-3 p-7`}>

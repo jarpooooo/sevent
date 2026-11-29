@@ -1,11 +1,10 @@
 "use client";
 
-import { ImagePlus } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { Icon } from "../../components/ui/icons";
+import ImagePicker, { IMAGE_PRESETS } from "../../components/ui/ImagePicker";
 import { inputBox } from "../../components/ui/styles";
 import { workshopErrors } from "../../lib/domain/workshop";
 import { Field, Grid, Section } from "../akun/FormParts";
@@ -15,14 +14,13 @@ import UsahaNav from "../usaha/UsahaNav";
 import { useUmkmName } from "../usaha/useUsaha";
 import { DEMO_OWNER, saveWorkshop, todayISO, useHydrated, useWorkshops, type WorkshopInput } from "./store";
 import { Missing } from "./ui";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
-const PRESETS = ["/images/umkm.webp", "/images/stage-1.webp", "/images/handoff.webp", "/images/alur-umkm.webp"];
-const MAX_KB = 900; // data URL disimpan di localStorage; batasi supaya kuota browser tidak habis
 
 const EMPTY: WorkshopInput = {
   title: "",
   description: "",
-  image: PRESETS[0]!,
+  image: IMAGE_PRESETS[0]!,
   date: "",
   start: "09:00",
   end: "12:00",
@@ -39,7 +37,7 @@ export default function WorkshopFormView() {
   const hydrated = useHydrated();
   const existing = useWorkshops().find((w) => w.id === editId);
   const s = useSession();
-  if (!hydrated || s === undefined) return <div className="min-h-svh" aria-hidden="true" />;
+  if (!hydrated || s === undefined) return <PageSkeleton />;
   if (editId && (!existing || existing.ownerId !== (s?.uid ?? DEMO_OWNER))) {
     return <Missing title="Workshop tidak ditemukan" text="Workshop ini sudah dihapus atau bukan milikmu." href="/kelola-workshop" cta="Ke daftar workshop" />;
   }
@@ -69,18 +67,6 @@ function Form({ editId, initial }: { editId: string | null; initial: WorkshopInp
   const [note, setNote] = useState("");
   const set = <K extends keyof WorkshopInput>(k: K, v: WorkshopInput[K]) => setF((p) => ({ ...p, [k]: v }));
   const errs = tried ? workshopErrors(f) : {};
-
-  const upload = (file: File | undefined) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) return setNote("Berkas harus gambar (JPG, PNG, atau WebP).");
-    if (file.size > MAX_KB * 1024) return setNote(`Ukuran gambar maksimal ${MAX_KB} KB.`);
-    const r = new FileReader();
-    r.onload = () => {
-      set("image", String(r.result));
-      setNote("");
-    };
-    r.readAsDataURL(file);
-  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,31 +103,7 @@ function Form({ editId, initial }: { editId: string | null; initial: WorkshopInp
           <Field label="Deskripsi" error={errs.description} hint="Apa yang dipelajari, apa yang disediakan, dan apa yang perlu dibawa." htmlFor={fid("description")}>
             <textarea id={fid("description")} rows={5} className={`${inputBox} h-auto resize-y py-3 leading-6`} value={f.description} onChange={(e) => set("description", e.target.value)} aria-invalid={!!errs.description} />
           </Field>
-          <fieldset>
-            <legend className="text-[14px] font-medium">Gambar banner</legend>
-            <div className="mt-2 flex flex-wrap items-center gap-2.5">
-              {[...PRESETS, ...(PRESETS.includes(f.image) ? [] : [f.image])].map((src) => (
-                <button
-                  key={src.slice(0, 64)}
-                  type="button"
-                  aria-pressed={f.image === src}
-                  aria-label={src.startsWith("data:") ? "Gambar unggahanmu" : `Gambar contoh ${PRESETS.indexOf(src) + 1}`}
-                  onClick={() => set("image", src)}
-                  className={`relative h-16 w-24 overflow-hidden rounded-[2px] ${f.image === src ? "outline outline-2 outline-offset-2 outline-brand" : "opacity-80 hover:opacity-100"}`}
-                >
-                  <Image src={src} alt="" fill sizes="96px" className="object-cover" />
-                </button>
-              ))}
-              <label className="inline-flex h-16 cursor-pointer items-center gap-1.5 rounded-[2px] border border-dashed border-border-strong px-4 text-[13px] font-medium text-brand hover:bg-brand-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand">
-                <ImagePlus aria-hidden="true" className="size-4" strokeWidth={1.9} />
-                Unggah gambar
-                <input type="file" accept="image/*" className="sr-only" onChange={(e) => {
-                    upload(e.target.files?.[0]);
-                    e.target.value = "";
-                  }} />
-              </label>
-            </div>
-          </fieldset>
+          <ImagePicker label="Gambar banner" value={f.image} onChange={(src) => set("image", src)} onError={setNote} />
         </Section>
 
         <Section title="Jadwal dan lokasi" desc="Workshop berlangsung offline di tempat yang kamu tulis di sini.">

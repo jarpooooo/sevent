@@ -16,6 +16,7 @@ import { useHydrated } from "../workshop/store";
 import { Missing } from "../workshop/ui";
 import UsahaNav from "./UsahaNav";
 import { useOwnerId } from "./useUsaha";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
 /** Detail satu transaksi untuk UMKM: rincian omzet, komisi 5%, pendapatan bersih, dan invoice yang bisa dicetak. */
 export default function PendapatanDetailView() {
@@ -26,7 +27,7 @@ export default function PendapatanDetailView() {
   const p = usePayable(kind, q.get("id"));
   const sheet = useRef<HTMLDivElement>(null);
 
-  if (!hydrated) return <div className="min-h-svh" aria-hidden="true" />;
+  if (!hydrated) return <PageSkeleton />;
   if (!p || !kind || p.sellerId !== owner || !p.paid || p.total === 0) {
     return <Missing title="Transaksi tidak ditemukan" text="Transaksi ini belum dibayar, bukan milik usahamu, atau sudah dihapus." href="/pendapatan" cta="Ke Pendapatan" />;
   }

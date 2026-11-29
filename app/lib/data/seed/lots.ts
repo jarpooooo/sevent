@@ -24,7 +24,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 12000,
-    photo: "/images/cta.webp",
+    photo: "/images/stage-2.webp",
     focus: "50% 75%",
     alt: "Tumpukan bal kain dan gulungan di dalam gudang pabrik",
     spec: {

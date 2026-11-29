@@ -9,6 +9,7 @@ import PabrikPage from "../pabrik/PabrikPage";
 import UsahaNav from "../usaha/UsahaNav";
 import { DEMO_OWNER, deleteWorkshop, setWorkshopStatus, todayISO, useHydrated, useTickets, useWorkshops } from "./store";
 import { DateTile, fmtDate, fmtTime, priceLabel } from "./ui";
+import { TableSkeleton } from "../../components/ui/Skeleton";
 
 const W = "minmax(0,1fr) 120px 170px 110px 260px";
 const HEAD = ["Workshop", "Harga", "Terisi", "Status", ""];
@@ -44,7 +45,9 @@ export default function KelolaWorkshopView() {
         </Link>
       }
     >
-      {!hydrated ? null : mine.length === 0 ? (
+      {!hydrated ? (
+        <TableSkeleton label="Memuat workshop" />
+      ) : mine.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-[2px] border border-line bg-panel p-7">
           <h2 className="font-display text-[26px] tracking-[-0.02em]">Belum ada workshop.</h2>
           <p className="max-w-[460px] text-[15px] leading-6 text-text-muted">Ajak orang belajar langsung di tempatmu. Isi jadwal, lokasi, kuota, dan harga tiket.</p>

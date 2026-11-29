@@ -9,6 +9,7 @@ import { Icon } from "../../../components/ui/icons";
 import { inputBox, panel } from "../../../components/ui/styles";
 import { useAuction } from "../katalog/auction";
 import Counter from "../../../components/ui/Counter";
+import { quote } from "../../../lib/domain/pricing";
 import type { Lot } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
 import { useProfil, phoneValid, type Profil } from "../../akun/profil";
@@ -38,6 +39,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
   const [phone, setPhone] = useState(saved?.phone || account?.whatsapp || "");
   const [address, setAddress] = useState(saved?.alamatKirim || saved?.address || account?.address || "");
   const [tried, setTried] = useState(false);
+  const [blocked, setBlocked] = useState("");
 
   const subtotal = qty * price;
   const needAddress = pickup === "kirim" && address.trim().length < 10;
@@ -62,6 +64,10 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
       el?.focus({ preventScroll: true });
       return;
     }
+    // jumlah dari URL bisa apa saja: periksa terhadap stok tersedia sebelum pesanan dibuat
+    const q = quote({ ...lot, stock }, qty, pickup);
+    if (!q.ok) return setBlocked(q.errors.join(" "));
+    setBlocked("");
     const order = addOrder({
       slug: lot.slug,
       code: lot.code,
@@ -313,6 +319,11 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
         {tried && (needPerson || needBusiness || needPhone || needAddress) && (
           <p role="alert" className="mt-6 rounded-[2px] bg-warn-soft px-3.5 py-3 text-[13px] leading-[1.45] text-text">
             Pesanan belum bisa dibuat. Lengkapi isian yang ditandai: {[needPerson && "nama lengkap", needBusiness && "nama usaha", needPhone && "nomor telepon", needAddress && "alamat pengiriman"].filter(Boolean).join(", ")}.
+          </p>
+        )}
+        {blocked && (
+          <p role="alert" className="mt-6 rounded-[2px] bg-warn-soft px-3.5 py-3 text-[13px] leading-[1.45] text-text">
+            Pesanan belum bisa dibuat. {blocked}
           </p>
         )}
         <motion.button

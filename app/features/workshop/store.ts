@@ -6,7 +6,7 @@ import { readSession } from "../auth/session";
 import { notify } from "../notif/store";
 import { vaNumber } from "../../lib/domain/commerce";
 import { makeStore } from "../../lib/local-store";
-import { rupiah } from "../../lib/format";
+import { isoDaysAgo, rupiah } from "../../lib/format";
 import {
   bookingBlock,
   BLOCK_LABEL,
@@ -28,16 +28,28 @@ const TK_KEY = "kn-workshop-tickets-v1";
 /** Pemilik workshop untuk akun UMKM demo (tidak punya uid Firebase). */
 export const DEMO_OWNER = "umkm-demo";
 
-const day = (offset: number) => {
-  const d = new Date();
+/** Waktu build (next.config env). Tanpa nilai itu (mis. uji), jatuh ke saat modul dimuat. */
+const BUILD_TIME = Number(process.env.BUILD_TIME) || Date.now();
+
+const dayFrom = (base: number, offset: number) => {
+  const d = new Date(base);
   d.setDate(d.getDate() + offset);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-export const todayISO = () => day(0);
+export const todayISO = () => dayFrom(Date.now(), 0);
+const BUILD_TODAY = dayFrom(BUILD_TIME, 0);
+const noSubscribe = () => () => {};
+/**
+ * Hari ini: tanggal build selama render statis dan hidrasi (supaya HTML cocok), lalu tanggal sebenarnya.
+ * Pakai ini, bukan todayISO(), di komponen yang dirender ke HTML statis.
+ */
+export const useToday = () => useSyncExternalStore(noSubscribe, todayISO, () => BUILD_TODAY);
 
-/** Contoh demo supaya katalog workshop tidak kosong saat pertama dibuka. Tanggal mengikuti hari ini. */
-const SEED: Workshop[] = [
+/** Contoh demo supaya katalog workshop tidak kosong saat pertama dibuka. Tanggal dihitung dari `base`. */
+const seedWorkshops = (base: number): Workshop[] => {
+  const day = (offset: number) => dayFrom(base, offset);
+  return [
   {
     id: "ws-tote-denim",
     ownerId: DEMO_OWNER,
@@ -93,30 +105,25 @@ const SEED: Workshop[] = [
     createdAt: new Date(2026, 10, 24).toISOString(),
   },
 ];
-
-/** Waktu ISO `days` hari lalu (contoh transaksi demo). */
-const ago = (days: number, hour = 10) => {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  d.setHours(hour, 0, 0, 0);
-  return d.toISOString();
 };
+// klien: tanggal mengikuti hari ini; HTML statis: tanggal mengikuti hari build
+const SEED = seedWorkshops(Date.now());
+const SEED_SSR = seedWorkshops(BUILD_TIME);
 
 /** Contoh tiket terbayar, supaya Pendapatan UMKM demo tidak kosong. Pembeli rekaan. */
 const SEED_TICKETS: WorkshopTicket[] = [
-  { code: "WS-DEMO-A7K2", workshopId: "ws-tote-denim", userId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: ago(12), paidAt: ago(12), va: vaNumber(() => 0.3) },
-  { code: "WS-DEMO-M3QP", workshopId: "ws-tote-denim", userId: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: ago(5, 14), paidAt: ago(5, 14), va: vaNumber(() => 0.6) },
-  { code: "WS-DEMO-H8TN", workshopId: "ws-patchwork-dasar", userId: "demo-ayu", name: "Ayu Contoh", email: "ayu@contoh.id", qty: 1, amount: 0, note: "", status: "terdaftar", createdAt: ago(2), paidAt: ago(2) },
+  { code: "WS-DEMO-A7K2", workshopId: "ws-tote-denim", userId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(12), paidAt: isoDaysAgo(12), va: vaNumber(() => 0.3) },
+  { code: "WS-DEMO-M3QP", workshopId: "ws-tote-denim", userId: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(5, 14), paidAt: isoDaysAgo(5, 14), va: vaNumber(() => 0.6) },
+  { code: "WS-DEMO-H8TN", workshopId: "ws-patchwork-dasar", userId: "demo-ayu", name: "Ayu Contoh", email: "ayu@contoh.id", qty: 1, amount: 0, note: "", status: "terdaftar", createdAt: isoDaysAgo(2), paidAt: isoDaysAgo(2) },
 ];
 
 const ws = makeStore<Workshop>(WS_KEY, SEED);
 const tk = makeStore<WorkshopTicket>(TK_KEY, SEED_TICKETS);
 
-// Snapshot server kosong: tanggal contoh dihitung dari hari ini, jadi hasil build statis tidak boleh ikut dirender.
-const NO_WS: Workshop[] = [];
-const NO_TK: WorkshopTicket[] = [];
-export const useWorkshops = () => useSyncExternalStore(ws.subscribe, ws.read, () => NO_WS);
-export const useTickets = () => useSyncExternalStore(tk.subscribe, tk.read, () => NO_TK);
+// Snapshot server = data contoh bertanggal build: daftar ikut dirender ke HTML statis (LCP tidak menunggu JS),
+// lalu setelah hidrasi diganti data browser (localStorage) atau contoh bertanggal hari ini.
+export const useWorkshops = () => useSyncExternalStore(ws.subscribe, ws.read, () => SEED_SSR);
+export const useTickets = () => useSyncExternalStore(tk.subscribe, tk.read, () => SEED_TICKETS);
 /** false selama render server dan hidrasi: halaman menunggu sebelum menyimpulkan "tidak ditemukan". */
 export const useHydrated = () => useSyncExternalStore(ws.subscribe, () => true, () => false);
 

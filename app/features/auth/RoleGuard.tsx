@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { HOME_OF, type Role, takeLogoutFlag, useRole } from "./session";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
 /**
  * Pembatas akses untuk demo (bukan keamanan sungguhan; aturan data ada di store dan firestore.rules).
@@ -36,6 +37,6 @@ export default function RoleGuard({ mode, children }: { mode: Mode; children: Re
 
   // Halaman terbuka tampil langsung (isi dirender server); halaman berperan menunggu peran diketahui
   const wait = open ? false : role === undefined;
-  if (to || wait) return <div className="min-h-svh" aria-hidden="true" />;
+  if (to || wait) return <PageSkeleton />;
   return <>{children}</>;
 }

@@ -17,7 +17,7 @@ export default function CtaFooter() {
       id="mulai"
       className="relative flex min-h-[640px] flex-col overflow-hidden bg-inverse lg:min-h-[calc(100svh-72px)]"
     >
-      <Image src="/images/cta.webp" alt="" fill sizes="100vw" className="object-cover" />
+      <Image src="/images/stage-2.webp" alt="" fill sizes="100vw" className="object-cover" />
 
       {/* Panel kaca: tinggi mengikuti konten (tidak pernah meluber) agar baris penutup tetap rapi di dalam panel */}
       <div className="relative flex flex-col bg-glass backdrop-blur-[14px]">

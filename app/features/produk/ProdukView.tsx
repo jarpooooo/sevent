@@ -9,7 +9,6 @@ import { Icon } from "../../components/ui/icons";
 import { type Product, type ProductOrder, stockLeft } from "../../lib/domain/commerce";
 import { num, rupiah } from "../../lib/format";
 import { usePengguna } from "../auth/pengguna";
-import { useHydrated } from "../workshop/store";
 import { EASE, VerifyBanner } from "../workshop/ui";
 import { useProductOrders, useProducts } from "./store";
 
@@ -28,7 +27,7 @@ export function ProductStock({ p, orders, className = "" }: { p: Product; orders
 }
 
 /** Kartu produk, sepola dengan kartu lot dan workshop. */
-export function ProductCard({ p, orders, index = 0 }: { p: Product; orders: ProductOrder[]; index?: number }) {
+export function ProductCard({ p, orders, index = 0, aboveFold = false }: { p: Product; orders: ProductOrder[]; index?: number; aboveFold?: boolean }) {
   return (
     <Link href={`/produk/detail?id=${p.id}`} className="group relative flex h-full flex-col overflow-hidden rounded-[2px] border border-border bg-panel">
       <span
@@ -36,7 +35,7 @@ export function ProductCard({ p, orders, index = 0 }: { p: Product; orders: Prod
         className="pointer-events-none absolute inset-0 z-20 rounded-[2px] border-2 border-transparent transition-colors duration-300 group-hover:border-brand group-focus-visible:border-brand"
       />
       <div className="relative h-[190px] overflow-hidden rounded-[2px] bg-inverse">
-        <Image src={p.image} alt="" fill sizes="(min-width: 1280px) 22vw, (min-width: 640px) 46vw, 92vw" className="object-cover" />
+        <Image src={p.image} alt="" fill loading={aboveFold ? "eager" : "lazy"} fetchPriority={aboveFold && index === 0 ? "high" : "auto"} sizes="(min-width: 1280px) 22vw, (min-width: 640px) 46vw, 92vw" className="object-cover" />
         <MosaicCover cols={4} rows={3} hidden seed={index + 21} trigger="inView" startDelay={0.05 + (index % 4) * 0.08} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
         <span
           aria-hidden="true"
@@ -64,7 +63,6 @@ const box = "border border-border bg-card/60";
 export default function ProdukView() {
   const products = useProducts();
   const orders = useProductOrders();
-  const hydrated = useHydrated();
   const me = usePengguna();
   const [q, setQ] = useState("");
 
@@ -100,15 +98,15 @@ export default function ProdukView() {
         {me && !me.verifiedAt && <VerifyBanner className="mt-6" />}
 
         <p role="status" className="pt-6 text-[12px] tabular-nums text-text-muted">
-          {hydrated ? `${list.length} produk` : "Memuat produk..."}
+          {list.length} produk
         </p>
         <div className="pt-4">
-          {!hydrated ? null : list.length > 0 ? (
+          {list.length > 0 ? (
             <motion.ul layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               <AnimatePresence mode="popLayout" initial={false}>
                 {list.map((p, i) => (
                   <motion.li key={p.id} layout="position" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
-                    <ProductCard p={p} orders={orders} index={i} />
+                    <ProductCard p={p} orders={orders} index={i} aboveFold={i < 2} />
                   </motion.li>
                 ))}
               </AnimatePresence>

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { type SessionData, useSession } from "../auth/session";
+import { makeStore } from "../../lib/local-store";
 
 /**
  * Notifikasi transaksi (mis. "Pembayaran berhasil"), disimpan di localStorage per akun.
@@ -11,47 +12,20 @@ export type Notif = { id: string; to: string; t: string; d: string; href?: strin
 
 const KEY = "kn-notif-v1";
 const EMPTY: Notif[] = [];
-let raw: string | null | undefined;
-let list: Notif[] = EMPTY;
-const subs = new Set<() => void>();
-
-function read(): Notif[] {
-  if (typeof window === "undefined") return EMPTY;
-  const r = window.localStorage.getItem(KEY);
-  if (r === raw) return list;
-  raw = r;
-  try {
-    list = r ? (JSON.parse(r) as Notif[]) : EMPTY;
-  } catch {
-    list = EMPTY;
-  }
-  return list;
-}
-
-function write(next: Notif[]) {
-  window.localStorage.setItem(KEY, JSON.stringify(next.slice(0, 100)));
-  subs.forEach((f) => f());
-}
-
-function subscribe(cb: () => void) {
-  subs.add(cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    subs.delete(cb);
-    window.removeEventListener("storage", cb);
-  };
-}
+const { read, write, subscribe } = makeStore<Notif>(KEY, EMPTY);
+// notifikasi lama dipangkas supaya localStorage tidak tumbuh tanpa batas
+const save = (next: Notif[]) => write(next.slice(0, 100));
 
 export const accountKey = (s: SessionData | null | undefined) =>
   !s ? null : s.uid ?? (s.role === "umkm" ? "umkm-demo" : s.role);
 
 export function notify(to: string, t: string, d: string, href?: string) {
-  write([{ id: `nt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, to, t, d, href, at: new Date().toISOString() }, ...read()]);
+  save([{ id: `nt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, to, t, d, href, at: new Date().toISOString() }, ...read()]);
 }
 
 export function markAllRead(to: string) {
   if (!read().some((n) => n.to === to && !n.read)) return;
-  write(read().map((n) => (n.to === to ? { ...n, read: true } : n)));
+  save(read().map((n) => (n.to === to ? { ...n, read: true } : n)));
 }
 
 /** Notifikasi untuk akun yang sedang masuk, terbaru dulu. */

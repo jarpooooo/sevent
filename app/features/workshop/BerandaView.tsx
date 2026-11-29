@@ -9,7 +9,7 @@ import { panel } from "../../components/ui/styles";
 import { usePengguna } from "../auth/pengguna";
 import { ProductCard } from "../produk/ProdukView";
 import { useProductOrders, useProducts } from "../produk/store";
-import { todayISO, useHydrated, useTickets, useWorkshops } from "./store";
+import { useTickets, useToday, useWorkshops } from "./store";
 import { EASE, VerifyBanner, WorkshopCard } from "./ui";
 
 const STEPS = [
@@ -22,11 +22,10 @@ const STEPS = [
 export default function BerandaView() {
   const reduce = useSafeReducedMotion();
   const me = usePengguna();
-  const hydrated = useHydrated();
   const tickets = useTickets();
   const orders = useProductOrders();
   const products = useProducts().filter((p) => p.status === "aktif").slice(0, 4);
-  const today = todayISO();
+  const today = useToday();
   const next = useWorkshops()
     .filter((w) => w.status === "buka" && w.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date))
@@ -79,21 +78,19 @@ export default function BerandaView() {
             Semua workshop
           </Link>
         </div>
-        {hydrated && (
-          next.length > 0 ? (
-            <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {next.map((w, i) => (
-                <li key={w.id}>
-                  <WorkshopCard w={w} tickets={tickets} index={i} today={today} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-6 text-[15px] text-text-muted">Belum ada workshop yang buka. Cek lagi minggu depan.</p>
-          )
+        {next.length > 0 ? (
+          <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {next.map((w, i) => (
+              <li key={w.id}>
+                <WorkshopCard w={w} tickets={tickets} index={i} today={today} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-6 text-[15px] text-text-muted">Belum ada workshop yang buka. Cek lagi minggu depan.</p>
         )}
 
-        {hydrated && products.length > 0 && (
+        {products.length > 0 && (
           <>
             <div className="mt-16 flex items-end justify-between gap-4">
               <h2 className="font-display text-[clamp(26px,3vw,36px)] leading-[1.1] tracking-[-0.03em]">Produk dari UMKM</h2>

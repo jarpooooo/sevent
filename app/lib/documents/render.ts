@@ -4,11 +4,15 @@ import { DOC_SPECS, type DocKind } from "./specs";
  * Mengisi template .docx di browser dan mengembalikan berkas. Paket pembuat dokumen dimuat saat dipakai
  * supaya tidak masuk ke bundel halaman. Tanda placeholder memakai {{ }} dan perulangan {{#items}} ... {{/items}}.
  */
-export async function renderDocx(kind: DocKind, data: Record<string, unknown>): Promise<Blob> {
-  const spec = DOC_SPECS[kind];
+export function renderDocx(kind: DocKind, data: Record<string, unknown>): Promise<Blob> {
+  return renderTemplate(DOC_SPECS[kind].template, data);
+}
+
+/** Isi template .docx mana pun di public/templates (dokumen pesanan dan laporan penghasilan UMKM). */
+export async function renderTemplate(template: string, data: Record<string, unknown>): Promise<Blob> {
   const [{ default: PizZip }, { default: Docxtemplater }] = await Promise.all([import("pizzip"), import("docxtemplater")]);
-  const res = await fetch(`/templates/${spec.template}`);
-  if (!res.ok) throw new Error(`Template ${spec.template} tidak bisa dimuat (${res.status}).`);
+  const res = await fetch(`/templates/${template}`);
+  if (!res.ok) throw new Error(`Template ${template} tidak bisa dimuat (${res.status}).`);
   const zip = new PizZip(await res.arrayBuffer());
   const doc = new Docxtemplater(zip, {
     delimiters: { start: "{{", end: "}}" },

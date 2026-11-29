@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import dynamic from "next/dynamic";
+import { pageMeta } from "../../lib/seo";
 import MaterialStrip from "../../features/publik/home/MaterialStrip";
 import StickyScrollStory from "../../features/publik/home/StickyScrollStory";
 
@@ -17,6 +19,12 @@ const STORY = [
   "Kainara mempertemukan keduanya langsung, di harga yang adil bagi dua sisi.",
   "Satu lot dicatat, dijual regional, dilelang nasional, lalu sampai ke penjahit.",
 ];
+
+export const metadata: Metadata = pageMeta(
+  "/",
+  "Kainara | Bahan yang adil. Jahitan yang jalan.",
+  "Marketplace B2B sisa tekstil yang menghubungkan pabrik dengan UMKM penjahit terverifikasi.",
+);
 
 export default function Home() {
   return (

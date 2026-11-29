@@ -13,6 +13,7 @@ import PabrikPage from "../pabrik/PabrikPage";
 import { cancelOrder, useProductOrders, useProducts } from "../produk/store";
 import { cancelTicket, useHydrated, useTickets, useWorkshops } from "../workshop/store";
 import { DateTile, fmtDate, fmtStamp, fmtTime, priceLabel, VerifyBanner } from "../workshop/ui";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
 type Tab = "workshop" | "produk";
 
@@ -29,7 +30,7 @@ export default function PembelianView({ initial = "workshop" }: { initial?: Tab 
   const [asking, setAsking] = useState<string | null>(null);
   const [err, setErr] = useState("");
 
-  if (!hydrated || me === undefined) return <div className="min-h-svh" aria-hidden="true" />;
+  if (!hydrated || me === undefined) return <PageSkeleton />;
 
   const confirmCancel = (id: string, run: () => { ok: boolean; error?: string }) =>
     asking === id ? (

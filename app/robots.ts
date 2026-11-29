@@ -1,11 +1,17 @@
 import type { MetadataRoute } from "next";
+import { SITE } from "./lib/seo";
 
 export const dynamic = "force-static";
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kainara-id.web.app";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/profil", "/lot-saya", "/pesanan-masuk", "/tagihan-komisi", "/admin", "/pemeriksaan-exim", "/checkout", "/pesanan-saya", "/dokumen", "/masuk"] },
+    rules: { userAgent: "*", allow: "/", disallow: [
+        // halaman akun, kerja, transaksi, dan detail berbasis ?id= (isinya hanya ada di browser pengguna)
+        "/profil", "/dokumen", "/masuk", "/verifikasi",
+        "/lot-saya", "/pesanan-masuk", "/tagihan-komisi", "/pemeriksaan-exim", "/admin",
+        "/checkout", "/pesanan-saya", "/pendapatan", "/kelola-workshop", "/produk-saya",
+        "/pembayaran", "/pembelian", "/workshop-saya", "/workshop/detail", "/produk/detail",
+      ] },
     sitemap: `${SITE}/sitemap.xml`,
   };
 }

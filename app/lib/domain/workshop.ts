@@ -51,9 +51,6 @@ export type WorkshopTicket = {
   paidAt?: string;
 };
 
-/** Tiket sah untuk masuk lokasi: gratis terdaftar, atau berbayar yang sudah lunas. */
-export const isTicketValid = (t: WorkshopTicket) => t.status === "terdaftar" || t.status === "lunas" || t.status === "dikonfirmasi";
-
 export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
   menunggu: "Menunggu pembayaran",
   terdaftar: "Terdaftar",

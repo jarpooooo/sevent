@@ -3,6 +3,7 @@ import { Archivo, Inter } from "next/font/google";
 import MotionProvider from "./components/motion/MotionProvider";
 import AuthSync from "./features/auth/AuthSync";
 import "./globals.css";
+import { OG_IMAGE, SITE } from "./lib/seo";
 
 const archivo = Archivo({
   variable: "--font-archivo",
@@ -17,7 +18,6 @@ const inter = Inter({
   display: "swap",
 });
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kainara-id.web.app";
 const DESC = "Marketplace B2B sisa tekstil yang menghubungkan pabrik dengan UMKM penjahit terverifikasi.";
 
 export const metadata: Metadata = {
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     siteName: "Kainara",
     title: "Kainara | Bahan yang adil. Jahitan yang jalan.",
     description: DESC,
-    images: [{ url: "/images/og.jpg", width: 1200, height: 630, alt: "Kainara, marketplace sisa tekstil" }],
+    images: [OG_IMAGE],
   },
   twitter: { card: "summary_large_image", title: "Kainara", description: DESC, images: ["/images/og.jpg"] },
 };

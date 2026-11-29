@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { login, useSession } from "./session";
+import { makeStore } from "../../lib/local-store";
 
 /**
  * Akun Pengguna (peserta workshop): daftar dan masuk dengan email + kata sandi.
@@ -22,36 +23,7 @@ const KEY = "kn-pengguna-v1";
 const EMPTY: PenggunaAkun[] = [];
 export const DEMO_PENGGUNA = { name: "Peserta Contoh", email: "peserta@contoh.id", password: "demo1234" };
 
-let raw: string | null | undefined;
-let list: PenggunaAkun[] = EMPTY;
-const subs = new Set<() => void>();
-
-function read(): PenggunaAkun[] {
-  if (typeof window === "undefined") return EMPTY;
-  const r = window.localStorage.getItem(KEY);
-  if (r === raw) return list;
-  raw = r;
-  try {
-    list = r ? (JSON.parse(r) as PenggunaAkun[]) : EMPTY;
-  } catch {
-    list = EMPTY;
-  }
-  return list;
-}
-
-function write(next: PenggunaAkun[]) {
-  window.localStorage.setItem(KEY, JSON.stringify(next));
-  subs.forEach((f) => f());
-}
-
-function subscribe(cb: () => void) {
-  subs.add(cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    subs.delete(cb);
-    window.removeEventListener("storage", cb);
-  };
-}
+const { read, write, subscribe } = makeStore<PenggunaAkun>(KEY, EMPTY);
 
 const norm = (email: string) => email.trim().toLowerCase();
 

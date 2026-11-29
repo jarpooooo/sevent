@@ -70,11 +70,14 @@ export function WorkshopCard({
   tickets,
   index = 0,
   today,
+  aboveFold = false,
 }: {
   w: Workshop;
   tickets: WorkshopTicket[];
   index?: number;
   today: string;
+  /** kartu di layar pertama: gambarnya dimuat segera (kandidat LCP) */
+  aboveFold?: boolean;
 }) {
   const closed = w.status !== "buka" || w.date < today;
   return (
@@ -87,7 +90,7 @@ export function WorkshopCard({
         className="pointer-events-none absolute inset-0 z-20 rounded-[2px] border-2 border-transparent transition-colors duration-300 group-hover:border-brand group-focus-visible:border-brand"
       />
       <div className="relative h-[190px] overflow-hidden rounded-[2px] bg-inverse">
-        <Image src={w.image} alt="" fill sizes="(min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw" className="object-cover" unoptimized={w.image.startsWith("data:")} />
+        <Image src={w.image} alt="" fill loading={aboveFold ? "eager" : "lazy"} fetchPriority={aboveFold && index === 0 ? "high" : "auto"} sizes="(min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw" className="object-cover" unoptimized={w.image.startsWith("data:")} />
         <MosaicCover cols={4} rows={3} hidden seed={index + 11} trigger="inView" startDelay={0.05 + (index % 3) * 0.08} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
         <span className="absolute left-0 top-0 z-10">
           <DateTile date={w.date} muted={closed} />

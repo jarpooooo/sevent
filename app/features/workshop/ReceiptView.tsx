@@ -13,6 +13,7 @@ import { KainaraWordmark } from "../../components/brand/KainaraLogo";
 import { useSession } from "../auth/session";
 import { useHydrated, useTickets, useWorkshops } from "./store";
 import { EASE, fmtDate, fmtStamp, fmtTime, Missing } from "./ui";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 
 const TONE: Record<TicketStatus, "ok" | "wait" | "idle"> = { menunggu: "wait", terdaftar: "ok", lunas: "ok", dikonfirmasi: "ok", dibatalkan: "idle" };
 
@@ -29,7 +30,7 @@ export default function ReceiptView() {
   const sheet = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!hydrated || session === undefined) return <div className="min-h-svh" aria-hidden="true" />;
+  if (!hydrated || session === undefined) return <PageSkeleton />;
   // Receipt hanya untuk pemilik tiket
   if (!t || t.userId !== session?.uid) {
     return <Missing title="Tiket tidak ditemukan" text="Tiket hanya bisa dibuka oleh pemiliknya, di browser tempat tiket dibeli." href="/pembelian" cta="Ke Pembelian saya" />;

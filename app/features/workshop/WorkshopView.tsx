@@ -4,7 +4,7 @@ import { AnimatePresence, m as motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { Icon } from "../../components/ui/icons";
 import { usePengguna } from "../auth/pengguna";
-import { todayISO, useHydrated, useTickets, useWorkshops } from "./store";
+import { useTickets, useToday, useWorkshops } from "./store";
 import { EASE, VerifyBanner, WorkshopCard } from "./ui";
 
 type Filter = "semua" | "buka" | "gratis";
@@ -20,11 +20,10 @@ const box = "border border-border bg-card/60";
 export default function WorkshopView() {
   const all = useWorkshops();
   const tickets = useTickets();
-  const hydrated = useHydrated();
   const me = usePengguna();
   const [filter, setFilter] = useState<Filter>("semua");
   const [q, setQ] = useState("");
-  const today = todayISO();
+  const today = useToday();
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -82,11 +81,11 @@ export default function WorkshopView() {
         </div>
 
         <p role="status" className="pt-5 text-[12px] tabular-nums text-text-muted">
-          {hydrated ? `${list.length} workshop` : "Memuat workshop..."}
+          {list.length} workshop
         </p>
 
         <div className="pt-4">
-          {!hydrated ? null : list.length > 0 ? (
+          {list.length > 0 ? (
             <motion.ul layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence mode="popLayout" initial={false}>
                 {list.map((w, i) => (
@@ -97,7 +96,7 @@ export default function WorkshopView() {
                     animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } }}
                     exit={{ opacity: 0, transition: { duration: 0.15 } }}
                   >
-                    <WorkshopCard w={w} tickets={tickets} index={i} today={today} />
+                    <WorkshopCard w={w} tickets={tickets} index={i} today={today} aboveFold={i < 2} />
                   </motion.li>
                 ))}
               </AnimatePresence>
