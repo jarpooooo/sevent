@@ -29,7 +29,7 @@ export function StockBar({ lot, className = "" }: { lot: Lot; className?: string
 
 /**
  * Ubin grade: kembaran ubin "+" di pojok foto. Teal muda untuk grade A/B (katalog),
- * oker untuk lot Material Connect (grade C ke bawah atau potongan campuran).
+ * oker untuk lot Material Connect (Grade C dan D atau potongan campuran).
  */
 export function GradeTile({ lot, size = "md" }: { lot: Lot; size?: "sm" | "md" }) {
   const connect = isMaterialConnect(lot);
@@ -59,6 +59,14 @@ export function GradeNote({ lot, className = "" }: { lot: Lot; className?: strin
 }
 
 function Price({ lot }: { lot: Lot }) {
+  if (isMaterialConnect(lot)) {
+    return (
+      <p className="flex items-baseline gap-1.5 whitespace-nowrap">
+        <span className="font-display text-[18px] tracking-[-0.01em] text-brand">Gratis</span>
+        <span className="text-[12px] text-text-muted">Rp0, ongkir pabrik</span>
+      </p>
+    );
+  }
   const price = lot.price ?? 0;
   return (
     <p className="flex items-end gap-1 whitespace-nowrap">
@@ -131,7 +139,7 @@ export function LotCard({ lot, index = 0, aboveFold = false }: { lot: Lot; index
         <Price lot={lot} />
         <h3 className="text-[15px] font-semibold leading-snug">{lot.title}</h3>
         <p className="text-[12px] text-text-muted">
-          {channelShort(lot)}, {lot.category}, {lot.material}, MOQ {num(lot.moq)} {lot.unit}
+          {channelShort(lot)}, {lot.category}, {lot.material}, {isMaterialConnect(lot) ? "Min. ambil" : "MOQ"} {num(lot.moq)} {lot.unit}
         </p>
         <GradeNote lot={lot} />
         <Origin lot={lot} />
@@ -182,7 +190,7 @@ export function LotRow({ lot, index = 0 }: { lot: Lot; index?: number }) {
         <div className="flex min-w-0 flex-col gap-1.5">
           <h3 className="text-[15px] font-semibold leading-snug">{lot.title}</h3>
           <p className="text-[12px] text-text-muted">
-            {channelShort(lot)}, {lot.category}, {lot.material}, MOQ {num(lot.moq)} {lot.unit}
+            {channelShort(lot)}, {lot.category}, {lot.material}, {isMaterialConnect(lot) ? "Min. ambil" : "MOQ"} {num(lot.moq)} {lot.unit}
           </p>
           <GradeNote lot={lot} />
           <Origin lot={lot} />

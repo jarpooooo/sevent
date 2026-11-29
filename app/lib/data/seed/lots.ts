@@ -137,7 +137,7 @@ export const LOTS: Lot[] = [
     origin: "Bantul",
     province: "DI Yogyakarta",
     model: "tetap",
-    price: 2500,
+    price: 0,
     photo: "/images/lot/perca-rayon.webp",
     focus: "50% 55%",
     alt: "Lipatan potongan perca kain rayon polos lembut warna krem, merah muda pastel, hijau sage, dan pasir di meja sortir",
@@ -150,7 +150,7 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Perca rayon polos dalam warna lembut. Jatuh dan adem; cocok untuk lapisan, aksesori rambut, dan kerajinan.",
+      "Perca rayon polos dalam warna lembut. Disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik; cocok untuk lapisan, aksesori rambut, dan kerajinan.",
   },
   {
     slug: "sisa-potongan-chino-non-branded",
@@ -197,7 +197,7 @@ export const LOTS: Lot[] = [
     origin: "Sleman",
     province: "DI Yogyakarta",
     model: "tetap",
-    price: 11000,
+    price: 0,
     photo: "/images/lot/perca-linen.webp",
     focus: "50% 55%",
     alt: "Kumpulan potongan perca kain linen natural warna krem mentah, beige, dan abu netral di atas meja kayu",
@@ -210,7 +210,7 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Perca linen dalam warna netral. Beli dari 1 kg, cocok untuk pembeli kecil yang ingin mencoba bahan sebelum mengambil lebih banyak.",
+      "Perca linen dalam warna netral. Disalurkan gratis (Rp0) lewat Material Connect mulai dari 1 kg dengan ongkir ditanggung pabrik, cocok untuk UMKM yang ingin menguji bahan lebih dulu.",
   },
   {
     slug: "perca-kemeja-flanel-polos",
@@ -257,7 +257,7 @@ export const LOTS: Lot[] = [
     origin: "Bantul",
     province: "DI Yogyakarta",
     model: "tetap",
-    price: 8200,
+    price: 0,
     photo: "/images/lot/perca-satin.webp",
     focus: "50% 55%",
     alt: "Potongan kain satin polos berkilau lembut warna krem sampanye, biru keabuan, hijau zamrud, dan marun di atas meja kerja",
@@ -270,7 +270,7 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Perca satin polos yang mengilap. Cocok untuk aksesori, bunga kain, dan hiasan; hindari untuk produk yang menuntut panjang kain.",
+      "Perca satin polos yang mengilap. Disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik; cocok untuk aksesori, bunga kain, dan hiasan.",
   },
 
   /* ───────── Lot tambahan regional & Material Connect ───────── */
@@ -348,7 +348,7 @@ export const LOTS: Lot[] = [
     origin: "Bantul",
     province: "DI Yogyakarta",
     model: "tetap",
-    price: 5500,
+    price: 0,
     photo: "/images/lot/perca-poliester-warna.webp",
     focus: "50% 55%",
     alt: "Karung terbuka berisi potongan perca poliester campur aneka warna kering dan bersih di lantai sortir pabrik",
@@ -360,7 +360,7 @@ export const LOTS: Lot[] = [
       kondisi: "Kering, belum terpilah per warna (estimasi)",
       kontaminasi: "Tidak diperiksa per karung",
     },
-    notes: "Perca poliester dalam banyak warna, belum dipilah. Disalurkan melalui Material Connect untuk kerajinan dan bahan isian.",
+    notes: "Perca poliester dalam banyak warna, belum dipilah. Disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik untuk kerajinan dan bahan isian.",
   },
   {
     slug: "offcut-katun-twill",

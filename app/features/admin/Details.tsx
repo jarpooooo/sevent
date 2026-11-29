@@ -105,7 +105,7 @@ export function DetailAkun({ kind }: { kind: Kind }) {
               <Kv k="Alamat" v={p.address} />
               <Kv k="Alamat kirim" v={p.alamatKirim || "Sama dengan alamat usaha"} />
               <Kv k="NPWP" v={p.npwp} />
-              <Kv k="NIB" v={p.nib} />
+              <Kv k={umkm ? "NIB (opsional)" : "NIB (wajib)"} v={p.nib} />
               {!umkm && <Kv k="Rekening pencairan" v={p.rekening?.nomor ? `${p.rekening.bank}, ${mask(p.rekening.nomor)}, a.n. ${p.rekening.atasNama}` : ""} />}
             </dl>
           </Card>

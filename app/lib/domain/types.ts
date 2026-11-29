@@ -4,8 +4,9 @@
  *
  * Fokus pilot: cutting offcuts terpilah, lalu sisa gulungan dan perca. Satuan kg. MOQ default 5 kg.
  * Dua jalur penyaluran:
- *  - Harga tetap regional (Grade A & B): satu harga per kg untuk UMKM dalam radius 50 km dari pabrik.
- *  - Material Connect (Grade C ke bawah & Mixed Textile Scraps): disambungkan langsung ke UMKM pengolah.
+ *  - Harga tetap regional (Grade A & B): satu harga per kg untuk UMKM dalam radius 50 km dari pabrik (komisi 2% pabrik).
+ *  - Material Connect (Grade C & D, serta Mixed Textile Scraps selain Grade E): gratis (Rp0), tanpa checkout, tanpa komisi, ongkir ditanggung pabrik.
+ *  - Grade E: ditolak dari katalog dan Material Connect (Residual Routing).
  * Angka MOQ di sini hanya contoh demo.
  */
 export type Category = "Cutting Offcuts" | "End-of-roll" | "Defective Fabric" | "Mixed Textile Scraps";
@@ -32,12 +33,12 @@ export const GRADE_HELP: Record<Grade, string> = {
   B: "Kain dengan keterbatasan panjang atau cacat minor",
   C: "Perca yang masih dapat dijahit secara langsung",
   D: "Perca yang membutuhkan pengolahan tambahan",
-  E: "Material tidak layak dijual",
+  E: "Material tidak layak salur (Residual Routing, tidak masuk katalog)",
 };
 
-/** Grade C ke bawah dan Mixed Textile Scraps masuk Material Connect: disambungkan langsung ke UMKM. */
+/** Grade C dan D serta Mixed Textile Scraps (selain Grade E) masuk Material Connect: gratis Rp0, tanpa checkout. */
 export const isMaterialConnect = (l: { category: Category; grade: Grade }) =>
-  l.category === "Mixed Textile Scraps" || l.grade >= "C";
+  l.grade !== "E" && (l.category === "Mixed Textile Scraps" || l.grade === "C" || l.grade === "D");
 
 /** Tipe lot: menentukan bukti yang dinilai (foto bukti dinilai per tipe). */
 export type LotType = "Homogen" | "Semi-campuran" | "Campuran penuh";

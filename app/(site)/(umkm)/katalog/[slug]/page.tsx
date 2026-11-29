@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import LotDetail from "../../../../features/umkm/katalog/LotDetail";
 import { getLot, getLots } from "../../../../lib/data/lots";
 import { relatedLots } from "../../../../lib/domain/lots";
+import { isMaterialConnect } from "../../../../lib/domain/types";
 import { pageMeta, SITE } from "../../../../lib/seo";
 
 type Params = Promise<{ slug: string }>;
@@ -23,7 +24,7 @@ async function Lot({ params }: { params: Params }) {
   const { slug } = await params;
   const lot = await getLot(slug);
   if (!lot) notFound();
-  // Data terstruktur Product untuk lot harga tetap regional dan Material Connect
+  // Data terstruktur Product hanya menyertakan Offer komersial untuk lot jual berbayar (Grade A dan B)
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Product",
@@ -32,7 +33,7 @@ async function Lot({ params }: { params: Params }) {
     image: `${SITE}${lot.photo}`,
     sku: lot.code,
     category: `${lot.category}, ${lot.material}`,
-    ...(lot.price
+    ...(!isMaterialConnect(lot) && lot.price
       ? { offers: { "@type": "Offer", price: lot.price, priceCurrency: "IDR", availability: lot.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", url: `${SITE}/katalog/${lot.slug}` } }
       : {}),
   }).replace(/</g, "\\u003c");

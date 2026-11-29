@@ -145,7 +145,7 @@ export default function TambahLotView() {
 
   const submit = () => {
     if (grade === "E") {
-      setGradeErr("Grade E tidak layak dijual. Pilih grade lain atau jangan daftarkan lot ini.");
+      setGradeErr("Grade E tidak layak dijual maupun masuk Material Connect (diarahkan ke Residual Routing). Pilih grade lain.");
       document.getElementById(`${id}-grade`)?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
@@ -300,7 +300,7 @@ export default function TambahLotView() {
               </div>
               <p className="-mt-2 text-[13px] text-text-muted">
                 Grade {grade}: {GRADE_HELP[grade]}.
-                {connect && grade !== "E" && " Lot ini masuk Material Connect dan disambungkan langsung ke UMKM."}
+                {connect && " Lot ini masuk Material Connect: gratis (Rp0), tanpa komisi, ongkir ditanggung pabrik."}
               </p>
               {gradeErr && (
                 <p role="alert" className="-mt-2 text-[13px] text-text-soft">
@@ -311,8 +311,8 @@ export default function TambahLotView() {
                 <Field label="Berat total">
                   <input className={inputBox} value={berat} onChange={(e) => setBerat(e.target.value)} aria-label="Berat total" inputMode="numeric" />
                 </Field>
-                <Field label="MOQ per pembelian">
-                  <input className={inputBox} value={moq} onChange={(e) => setMoq(e.target.value)} aria-label="MOQ per pembelian" inputMode="numeric" />
+                <Field label={connect ? "Minimal pengambilan" : "MOQ per pembelian"}>
+                  <input className={inputBox} value={moq} onChange={(e) => setMoq(e.target.value)} aria-label={connect ? "Minimal pengambilan" : "MOQ per pembelian"} inputMode="numeric" />
                 </Field>
                 <Field label="Lokasi pabrik">
                   <input className={inputBox} value={lokasi} onChange={(e) => setLokasi(e.target.value)} aria-label="Lokasi pabrik" />
@@ -500,17 +500,25 @@ export default function TambahLotView() {
             </p>
             <p className="font-display mt-4 text-[26px] leading-[28px] tracking-[-0.02em]">{bahan || "Nama bahan"}</p>
             <p className="mt-4 text-[13px] text-text-muted">
-              {connect ? "Material Connect" : "Harga tetap regional"}, {category}, {material}, grade {grade}, MOQ {num(moqKg)} kg
+              {connect ? "Material Connect" : "Harga tetap regional"}, {category}, {material}, grade {grade},{" "}
+              {connect ? "min. ambil" : "MOQ"} {num(moqKg)} kg
             </p>
-            <p className="mt-4 flex items-end gap-1.5">
-              <span className="font-display text-[32px] leading-[35px] tabular-nums tracking-[-0.02em] text-brand">
-                {digits(kanal.harga) ? rupiah(digits(kanal.harga)) : "Rp0"}
-              </span>
-              <span className="pb-0.5 text-[14px] text-text-muted">/ kg</span>
-            </p>
+            {connect ? (
+              <p className="mt-4 flex items-baseline gap-1.5">
+                <span className="font-display text-[32px] leading-[35px] tracking-[-0.02em] text-brand">Gratis</span>
+                <span className="text-[14px] text-text-muted">Rp0 / kg</span>
+              </p>
+            ) : (
+              <p className="mt-4 flex items-end gap-1.5">
+                <span className="font-display text-[32px] leading-[35px] tabular-nums tracking-[-0.02em] text-brand">
+                  {digits(kanal.harga) ? rupiah(digits(kanal.harga)) : "Rp0"}
+                </span>
+                <span className="pb-0.5 text-[14px] text-text-muted">/ kg</span>
+              </p>
+            )}
             <p className="mt-4 rounded-[2px] bg-brand-soft px-3 py-[8px] text-[12px] font-medium leading-[15px] text-brand">
               {connect
-                ? "Disambungkan langsung ke UMKM pengolah lewat Material Connect"
+                ? "Disalurkan gratis (Rp0) lewat Material Connect, tanpa komisi, ongkir ditanggung pabrik"
                 : "Pembelian kecil 5 sampai 25 kg dilayani lebih dulu"}
             </p>
 

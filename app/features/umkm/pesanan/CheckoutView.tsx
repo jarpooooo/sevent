@@ -9,7 +9,7 @@ import { Icon } from "../../../components/ui/icons";
 import { inputBox, panel } from "../../../components/ui/styles";
 import Counter from "../../../components/ui/Counter";
 import { quote } from "../../../lib/domain/pricing";
-import type { Lot } from "../../../lib/domain/types";
+import { isMaterialConnect, type Lot } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
 import { useProfil, phoneValid, type Profil } from "../../akun/profil";
 import { useAccount, useRole } from "../../auth/session";
@@ -366,7 +366,23 @@ export default function CheckoutView({ lots }: { lots: Lot[] }) {
         <h1 className="font-display mt-3 text-[clamp(32px,3.6vw,44px)] leading-[1.1] tracking-[-0.03em]">Checkout</h1>
 
         <div className="mt-8">
-          {lot ? (
+          {lot && isMaterialConnect(lot) ? (
+            <div className="max-w-[520px] rounded-[2px] border border-border bg-panel p-6 sm:p-7">
+              <h2 className="font-display text-[26px] leading-tight tracking-[-0.02em]">
+                Lot Material Connect tidak melalui checkout.
+              </h2>
+              <p className="mt-3 text-[15px] leading-6 text-text-muted">
+                Lot Grade C dan D ({lot.title}) disalurkan gratis (Rp0) tanpa pembayaran, tanpa komisi platform, dan
+                dengan ongkir ditanggung pabrik. Ajukan penerimaan langsung dari halaman lot.
+              </p>
+              <Link
+                href={`/katalog/${lot.slug}`}
+                className="mt-6 inline-block rounded-[2px] bg-brand px-5 py-3 text-[14px] font-medium text-on-dark transition-colors hover:bg-brand-hover"
+              >
+                Kembali ke halaman lot
+              </Link>
+            </div>
+          ) : lot ? (
             saved === undefined ? null : <Checkout key={lot.slug + qty} lot={lot} initialQty={qty} saved={saved} />
           ) : (
             <div className="max-w-[460px] py-6">

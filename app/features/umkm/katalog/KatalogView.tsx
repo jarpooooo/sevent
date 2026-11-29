@@ -7,7 +7,7 @@ import { Icon } from "../../../components/ui/icons";
 import { LotCard, LotRow } from "./LotCard";
 import { filterLots } from "../../../lib/domain/lots";
 import {
-  CATEGORIES, type Category, type Grade, GRADE_HELP, GRADES, isMaterialConnect, type Lot, LOT_TYPES, type LotType,
+  CATEGORIES, type Category, type Grade, GRADE_HELP, isMaterialConnect, type Lot, LOT_TYPES, type LotType,
   type Material, MATERIALS,
 } from "../../../lib/domain/types";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
@@ -25,13 +25,13 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   connect: {
     place: "DI Yogyakarta",
     title: "Material Connect",
-    text: "Perca grade C ke bawah dan potongan campuran, disambungkan langsung dari pabrik ke UMKM yang bisa mengolahnya.",
+    text: "Perca Grade C dan D serta potongan campuran, disalurkan gratis (Rp0) langsung dari pabrik ke UMKM pengolah. Tanpa checkout dan ongkir ditanggung pabrik.",
   },
 };
 
-/** Kategori dan grade yang tampil per tab: Mixed Textile Scraps dan grade C-E hanya di Material Connect. */
+/** Kategori dan grade yang tampil per tab: Mixed Textile Scraps dan Grade C-D hanya di Material Connect; Grade E tidak masuk katalog. */
 const catsOf = (t: Tab) => (t === "connect" ? CATEGORIES : CATEGORIES.filter((c) => c !== "Mixed Textile Scraps"));
-const gradesOf = (t: Tab) => GRADES.filter((g) => (t === "connect") === (g >= "C"));
+const gradesOf = (t: Tab) => (t === "connect" ? (["C", "D"] as Grade[]) : (["A", "B"] as Grade[]));
 
 const TYPES: { id: "semua" | LotType; label: string }[] = [
   { id: "semua", label: "Semua tipe" },

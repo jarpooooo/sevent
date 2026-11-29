@@ -39,13 +39,13 @@ const FLOWS: Record<
       {
         icon: BadgeCheck,
         t: "Verifikasi profil pabrik",
-        d: "Lengkapi data usaha dan NPWP. Pabrik Kawasan Berikat wajib mengisi izin KB dan kantor pabean; pabrik non-KB bersifat opsional.",
+        d: "Lengkapi data usaha, NIB 13 digit (wajib), dan NPWP. Pabrik Kawasan Berikat wajib mengisi izin KB dan kantor pabean; pabrik non-KB bersifat opsional.",
         tag: "Verifikasi Admin",
       },
       {
         icon: Layers,
         t: "Pilah lot sesuai grade",
-        d: "Unggah kategori kain, berat, dan grade: A dan B dijual terjangkau, C ke bawah disambungkan lewat Material Connect.",
+        d: "Unggah kategori kain, berat, dan grade: A dan B dijual terjangkau, C dan D disalurkan gratis (Rp0) lewat Material Connect dengan ongkir pabrik, sedangkan E masuk Residual Routing.",
         tag: "Grade A sampai E",
       },
       {
@@ -75,7 +75,7 @@ const FLOWS: Record<
       {
         icon: Search,
         t: "Ambil bahan sesuai kebutuhan",
-        d: "Pilih lot Grade A dan B lewat harga tetap regional, atau terima perca Grade C ke bawah lewat Material Connect.",
+        d: "Beli lot Grade A dan B lewat harga tetap regional, atau ajukan penerimaan gratis (Rp0) untuk perca Grade C dan D lewat Material Connect.",
         tag: "Katalog dan Material Connect",
       },
       {

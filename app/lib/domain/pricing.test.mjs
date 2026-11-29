@@ -1,9 +1,10 @@
 // Jalankan: node --experimental-strip-types --test app/lib/domain/pricing.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { quote } from "./pricing.ts";
+import { quote, unitPriceOf } from "./pricing.ts";
+import { isMaterialConnect } from "./types.ts";
 
-const lot = { model: "tetap", price: 4000, moq: 5, stock: 20, unit: "kg" };
+const lot = { category: "Cutting Offcuts", grade: "B", model: "tetap", price: 4000, moq: 5, stock: 20, unit: "kg" };
 
 test("quote memvalidasi jumlah terhadap MOQ dan stok", () => {
   assert.equal(quote(lot, 10, "ambil").ok, true);
@@ -15,4 +16,20 @@ test("quote memvalidasi jumlah terhadap MOQ dan stok", () => {
   // stok habis: qty 0 tidak boleh lolos
   assert.deepEqual(quote({ ...lot, stock: 0 }, 0, "ambil").errors, ["Stok habis."]);
   assert.equal(quote(lot, 10, "kirim").shipping, "dihitung-kemudian");
+});
+
+test("Material Connect hanya Grade C-D (bukan E), gratis Rp0, dan ditolak dari checkout berbayar", () => {
+  const gradeC = { ...lot, grade: "C", price: 2500 };
+  const gradeD = { ...lot, category: "Mixed Textile Scraps", grade: "D", price: 5500 };
+  const gradeE = { ...lot, category: "Mixed Textile Scraps", grade: "E", price: 0 };
+
+  assert.equal(isMaterialConnect(lot), false);
+  assert.equal(isMaterialConnect(gradeC), true);
+  assert.equal(isMaterialConnect(gradeD), true);
+  assert.equal(isMaterialConnect(gradeE), false);
+
+  assert.equal(unitPriceOf(gradeC), 0);
+  assert.equal(unitPriceOf(gradeD), 0);
+  assert.equal(quote(gradeC, 10, "ambil").ok, false);
+  assert.equal(quote(gradeD, 10, "kirim").ok, false);
 });

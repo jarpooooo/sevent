@@ -6,13 +6,18 @@ import type { Lot, Pickup } from "./types";
  * backend tidak bisa berbeda.
  */
 
-/** Komisi platform 2% dari nilai barang, ditanggung pabrik (bukan UMKM). */
+const isConnectLot = (lot: Partial<Pick<Lot, "category" | "grade">>) =>
+  lot.grade !== undefined &&
+  lot.grade !== "E" &&
+  (lot.category === "Mixed Textile Scraps" || lot.grade === "C" || lot.grade === "D");
+
+/** Komisi platform 2% dari nilai barang, ditanggung pabrik (bukan UMKM). Tidak berlaku untuk Material Connect (Rp0). */
 export const COMMISSION_RATE = 0.02;
 export const commission = (total: number) => Math.round(total * COMMISSION_RATE);
 export const factoryNet = (total: number) => total - commission(total);
 
-/** Harga satuan per kg untuk satu lot. */
-export const unitPriceOf = (lot: Lot) => lot.price ?? 0;
+/** Harga satuan per kg untuk satu lot. Lot Material Connect (Grade C dan D) selalu Rp0. */
+export const unitPriceOf = (lot: Lot) => (isConnectLot(lot) ? 0 : (lot.price ?? 0));
 
 /** Langkah ubah jumlah: 5 kg, atau 1 kg untuk lot ber-MOQ kecil. */
 export const stepOf = (lot: Lot) => (lot.moq < 5 ? 1 : 5);
@@ -35,8 +40,14 @@ export type Quote =
     }
   | { ok: false; errors: string[] };
 
-/** Menghitung dan memvalidasi pesanan: jumlah utuh, stok ada, minimal MOQ (dibatasi stok), tidak melebihi stok. */
+/** Menghitung dan memvalidasi pesanan berbayar (Grade A dan B). Lot Material Connect (Grade C dan D) tidak melalui checkout. */
 export function quote(lot: Lot, qty: number, pickup: Pickup): Quote {
+  if (isConnectLot(lot)) {
+    return {
+      ok: false,
+      errors: ["Lot Material Connect (Grade C dan D) disalurkan gratis (Rp0) tanpa checkout."],
+    };
+  }
   const errors: string[] = [];
   // stok tersisa di bawah MOQ: boleh beli sisanya, tapi minimal 1
   const min = Math.max(1, Math.min(lot.moq, lot.stock));

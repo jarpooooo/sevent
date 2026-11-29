@@ -7,7 +7,7 @@ const PERAN = [
   {
     nama: "Pabrik",
     tugas:
-      "Mencatat sisa produksi menurut kategori dan grade, menyalurkan Grade A dan B dengan harga terjangkau, menyambungkan Grade C ke bawah lewat Material Connect, dan melengkapi dokumen keluar gudang (izin KB wajib bagi pabrik Kawasan Berikat, opsional bagi non-KB).",
+      "Mencatat sisa produksi menurut kategori dan grade, menjual Grade A dan B dengan harga terjangkau, menyalurkan Grade C dan D gratis (Rp0) lewat Material Connect dengan ongkir pabrik, serta melengkapi dokumen keluar gudang (NIB wajib; izin KB wajib bagi Kawasan Berikat, opsional bagi non-KB).",
   },
   {
     nama: "UMKM",
@@ -82,8 +82,9 @@ export default function TentangView() {
               Ibu Yenny juga mengingatkan soal keadilan biaya. Limbah tekstil adalah tanggung jawab pabrik agar tidak
               mencemari lingkungan, sehingga tidak masuk akal membebani UMKM untuk membeli sampah. Sisa kain berkualitas
               bagus (Grade A dan B, seperti sisa gulungan atau cacat minor) layak dijual murah oleh pabrik, sedangkan
-              perca campuran (Grade C ke bawah) lebih tepat disalurkan lewat Material Connect ke pengrajin lain yang
-              siap menampung.
+              perca campuran (Grade C dan D) disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung
+              pabrik ke pengrajin lain yang siap menampung. Material Grade E yang tidak layak pakai diarahkan ke
+              Residual Routing dan tidak masuk katalog.
             </p>
             <p className="max-w-[64ch] text-[16px] leading-[1.7] text-text-soft">
               Supaya bahan yang datang berkarung-karung benar-benar habis terolah, Rumah Tukik membuka kelas mengolah

@@ -12,7 +12,7 @@
 
 Alih-alih membiarkan sisa potongan kain pabrik berakhir menumpuk atau dibakar ketika satu penerima penuh, Kainara menyediakan satu ekosistem utuh:
 
-1. **Hulu → Tengah (Pabrik ke UMKM):** Memilah sisa kain secara jelas berdasarkan kategori dan kualitas (*Grade A–E*). Kain layak pakai (**Grade A & B**) dapat dijual murah oleh pabrik secara transparan, sedangkan limbah perca/campuran (**Grade C–E**) disalurkan melalui **Material Connect** ke jaringan UMKM pengolah lain.
+1. **Hulu → Tengah (Pabrik ke UMKM):** Memilah sisa kain secara jelas berdasarkan kategori dan kualitas (*Grade A–E*). Kain layak pakai (**Grade A & B**) dapat dijual murah oleh pabrik secara transparan, limbah perca layak olah (**Grade C & D**) disalurkan **gratis (Rp0)** melalui **Material Connect** (tanpa checkout, tanpa komisi, ongkir ditanggung pabrik), sedangkan **Grade E** tidak masuk katalog (*Residual Routing*).
 2. **Tengah → Hilir (UMKM ke Masyarakat Umum):** Membantu UMKM mengolah dan menyerap bahan secara produktif melalui **Kelas/Workshop mengolah limbah** dan **E-Commerce produk jadi hasil upcycling**, lengkap dengan tiket, invoice, dan laporan pendapatan otomatis.
 
 Dengan alur ini, sisa kain dari pabrik tidak berhenti sebagai tumpukan di gudang UMKM, melainkan benar-benar berubah menjadi keterampilan dan produk bernilai jual.
@@ -72,13 +72,13 @@ Setiap lot kain yang masuk dari pabrik wajib diklasifikasikan secara standar aga
 - **5 Tingkat Kelayakan (*Grade A–E*):**
   - **Grade A:** Kain utuh mendekati kualitas baru → *layak dijual murah oleh pabrik.*
   - **Grade B:** Kain dengan keterbatasan panjang atau cacat minor → *layak dijual murah oleh pabrik.*
-  - **Grade C:** Perca yang masih dapat dijahit secara langsung → *masuk **Material Connect**.*
-  - **Grade D:** Perca yang membutuhkan pengolahan tambahan → *masuk **Material Connect**.*
-  - **Grade E:** Material tidak layak dijual → *ditolak dari katalog jual.*
+  - **Grade C:** Perca yang masih dapat dijahit secara langsung → *masuk **Material Connect** (Rp0 gratis, ongkir pabrik).*
+  - **Grade D:** Perca yang membutuhkan pengolahan tambahan → *masuk **Material Connect** (Rp0 gratis, ongkir pabrik).*
+  - **Grade E:** Material tidak layak salur → *ditolak dari katalog dan Material Connect (**Residual Routing**).*
 
 **Pemisahan jalur penyaluran:**
 - **Jalur Katalog Jual (Grade A & B):** Pabrik menjual sisa kain berkualitas layak pakai dengan harga terjangkau lewat Harga Tetap Regional (radius 50 km) dengan sistem beli parsial sesuai kebutuhan UMKM.
-- **Jalur Material Connect (Grade C–E & *Mixed Textile Scraps*):** Menyambungkan limbah perca dari pabrik ke jaringan UMKM pengolah secara langsung sehingga ketika satu UMKM penuh, pabrik memiliki pilihan UMKM lain yang siap menerima dan mengolahnya.
+- **Jalur Material Connect (Grade C & D serta *Mixed Textile Scraps*):** Menyambungkan limbah perca dari pabrik ke jaringan UMKM pengolah secara **gratis (Rp0)** tanpa checkout, tanpa komisi, dan dengan **ongkir ditanggung pabrik**, sehingga ketika satu UMKM penuh pabrik memiliki pilihan UMKM lain yang siap menerima dan mengolahnya.
 - **Kepatuhan Administrasi & EXIM (*Compliance Lock*):** Khusus pabrik besar/Kawasan Berikat, barang tidak langsung keluar gudang hanya karena pembayaran masuk. Petugas EXIM pabrik memeriksa data kepabeanan terlebih dahulu sebelum barang boleh dikirim, dibantu generator otomatis **3 dokumen internal (.docx & .pdf)**: *Invoice Komersial*, *Laporan Pendukung Kepabeanan*, dan *Lembar Rekonsiliasi Fiskal & Stok*.
 
 ### Pilar 2 — Kelas / Workshop Mengolah Limbah (UMKM → Masyarakat)

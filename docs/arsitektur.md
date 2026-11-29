@@ -1,6 +1,6 @@
 # Arsitektur Kainara
 
-Kainara adalah platform ekonomi sirkular sisa tekstil dari hulu ke hilir: pabrik menyalurkan kain terpilah (Grade A dan B dijual terjangkau; Grade C ke bawah melalui Material Connect), UMKM mengolah bahan menjadi kelas workshop dan produk siap jual, masyarakat umum mendaftar workshop atau membeli produk, dan Admin mengatur verifikasi serta pemantauan kurir.
+Kainara adalah platform ekonomi sirkular sisa tekstil dari hulu ke hilir: pabrik menyalurkan kain terpilah (Grade A dan B dijual terjangkau; Grade C dan D gratis Rp0 melalui Material Connect dengan ongkir pabrik; Grade E diarahkan ke Residual Routing), UMKM mengolah bahan menjadi kelas workshop dan produk siap jual, masyarakat umum mendaftar workshop atau membeli produk, dan Admin mengatur verifikasi serta pemantauan kurir.
 Ini front-end demo: Next.js static export (`output: "export"`), Firebase Hosting, Firebase Auth (Google) dan Firestore untuk peran akun, serta dukungan opsional Supabase Storage untuk unggahan gambar.
 Belum ada backend untuk pesanan, pembayaran, atau stok. Semua pesanan, profil, dan stok tersimpan di `localStorage` browser.
 
@@ -47,13 +47,13 @@ Pesanan dibuat, Pembayaran berhasil, Barang dipersiapkan, Dikirim atau siap diam
 - **Konfirmasi barang diterima:** ambil sendiri, dikonfirmasi UMKM. Diantar (JNE atau J&T), dikonfirmasi kurir dan diteruskan ke Panel admin.
 - **Stok:** stok tersedia = stok lot dikurangi jumlah pesanan (`useAvailable` di `features/umkm/pesanan/orders.ts`). Stok fisik tidak berkurang
   sampai barang keluar.
-- **Komisi 2%** dihitung dari nilai barang dan ditanggung pabrik. UMKM tidak kena biaya platform.
-- **Dua jalur distribusi lot:** Harga tetap regional (Grade A & B) dan Material Connect (Grade C ke bawah serta Mixed Textile Scraps).
+- **Komisi 2%** dihitung dari nilai barang dan ditanggung pabrik untuk transaksi jual Grade A dan B. UMKM tidak kena biaya platform.
+- **Dua jalur distribusi lot:** Harga tetap regional (Grade A & B) dan Material Connect (Grade C & D serta Mixed Textile Scraps — gratis Rp0, tanpa checkout, tanpa komisi, ongkir ditanggung pabrik). Grade E tidak masuk katalog (Residual Routing).
 
 ## Verifikasi akun
 
 UMKM: identitas, bukti usaha (NIB opsional; boleh foto tempat produksi atau katalog), kebutuhan material, pemeriksaan admin.
-Pabrik: identitas, bukti usaha, NPWP, status Kawasan Berikat (izin KB & kantor pabean wajib jika Kawasan Berikat, opsional jika non-KB), pemeriksaan admin. Admin menyetujui atau meminta revisi dengan catatan.
+Pabrik: identitas, NIB 13 digit (wajib), NPWP, status Kawasan Berikat (izin KB & kantor pabean wajib jika Kawasan Berikat, opsional jika non-KB), dokumen pendukung pabrik (opsional), pemeriksaan admin. Admin menyetujui atau meminta revisi dengan catatan.
 
 ## Compliance Lock dan dokumen
 

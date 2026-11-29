@@ -7,7 +7,7 @@ import { COMMISSION_RATE } from "../../lib/domain/pricing";
 import { rupiah } from "../../lib/format";
 
 export type Kanal = {
-  /** harga tetap per kg */
+  /** harga tetap per kg (hanya untuk Grade A dan B) */
   harga: string;
 };
 
@@ -15,22 +15,22 @@ export const KANAL_AWAL: Kanal = { harga: "Rp12.000" };
 
 const num = (s: string) => Number(s.replace(/\D/g, "")) || 0;
 
-/** Pesan galat per isian. Kosong berarti siap dikirim. */
+/** Pesan galat per isian. Material Connect (Grade C dan D) selalu Rp0 tanpa input harga. */
 export function kanalErrors(k: Kanal, connect = false): Partial<Record<"harga", string>> {
+  if (connect) return {};
   const e: Partial<Record<"harga", string>> = {};
-  if (!connect && num(k.harga) <= 0) e.harga = "Isi harga per kg untuk lot Grade A atau B.";
+  if (num(k.harga) <= 0) e.harga = "Isi harga per kg untuk lot Grade A atau B.";
   return e;
 }
 
 /** Teks ringkas untuk daftar lot dan pratinjau. */
 export const kanalLabel = (connect = false) => (connect ? "Material Connect" : "Regional, tetap");
-export const kanalHarga = (k: Kanal, connect = false) =>
-  num(k.harga) > 0 ? `${k.harga} / kg` : connect ? "Rp0 / kg (Material Connect)" : "Rp0 / kg";
+export const kanalHarga = (k: Kanal, connect = false) => (connect ? "Gratis (Rp0)" : `${k.harga} / kg`);
 
 /**
  * Pengaturan harga dan jalur distribusi:
- * - Grade A & B masuk ke Harga tetap regional.
- * - Grade C ke bawah dan Mixed Textile Scraps otomatis masuk ke Material Connect.
+ * - Grade A & B masuk ke Harga tetap regional (berbayar, komisi 2% pabrik).
+ * - Grade C & D serta Mixed Textile Scraps otomatis masuk ke Material Connect (Rp0 gratis, tanpa komisi, ongkir pabrik).
  */
 export default function KanalJual({
   k,
@@ -67,44 +67,57 @@ export default function KanalJual({
         )}
         <div className="flex flex-col gap-1">
           <span className="text-[15px] font-medium">
-            {connect ? "Material Connect" : "Harga tetap regional"}
+            {connect ? "Material Connect (Gratis Rp0)" : "Harga tetap regional"}
           </span>
           <span className={`text-[13px] leading-5 ${connect ? "text-text-soft" : "text-on-dark-muted"}`}>
             {connect
-              ? "Lot Grade C ke bawah atau potongan campuran disambungkan langsung ke jaringan UMKM pengolah. Harga boleh Rp0 atau nominal terjangkau."
+              ? "Lot Grade C dan D serta potongan campuran disalurkan gratis (Rp0) langsung ke jaringan UMKM pengolah. Tanpa checkout, tanpa komisi 2%, tanpa pencatatan omzet, dan ongkir ditanggung pabrik."
               : "Satu harga tetap per kg. Terlihat UMKM dalam radius 50 km dari pabrik dan bisa dibeli sebagian sesuai MOQ."}
           </span>
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-harga`} className="text-[12px] font-medium text-text-muted">
-          {connect ? "Harga per kg (opsional, boleh Rp0)" : "Harga tetap per kg"}
-        </label>
-        <input
-          id={`${id}-harga`}
-          className={`${inputBox} sm:max-w-[260px]`}
-          inputMode="numeric"
-          value={k.harga}
-          onChange={(e) => onChange({ harga: e.target.value })}
-          aria-invalid={!!errors.harga}
-        />
-        {errors.harga ? (
-          <p role="alert" className="text-[13px] text-text-soft">
-            {errors.harga}
-          </p>
-        ) : harga > 0 ? (
-          <p className="text-[13px] text-text-muted">
-            Hasil bersih untukmu sekitar{" "}
-            <span className="font-medium text-text">{rupiah(Math.round(harga * (1 - COMMISSION_RATE)))}</span> per kg,
-            setelah komisi 2% yang ditanggung pabrik.
-          </p>
-        ) : (
-          <p className="text-[13px] text-text-muted">
-            Disalurkan tanpa harga material melalui Material Connect (komisi Rp0).
-          </p>
-        )}
-      </div>
+      {connect ? (
+        <dl className="grid gap-3 rounded-[2px] border border-line bg-card p-4 text-[13px] sm:grid-cols-3">
+          <div>
+            <dt className="text-text-muted">Harga material</dt>
+            <dd className="mt-0.5 font-medium text-brand">Rp0 (Gratis)</dd>
+          </div>
+          <div>
+            <dt className="text-text-muted">Komisi platform</dt>
+            <dd className="mt-0.5 font-medium text-text">Rp0 (Tanpa komisi)</dd>
+          </div>
+          <div>
+            <dt className="text-text-muted">Biaya kirim</dt>
+            <dd className="mt-0.5 font-medium text-text">Ditanggung pabrik</dd>
+          </div>
+        </dl>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-harga`} className="text-[12px] font-medium text-text-muted">
+            Harga tetap per kg
+          </label>
+          <input
+            id={`${id}-harga`}
+            className={`${inputBox} sm:max-w-[260px]`}
+            inputMode="numeric"
+            value={k.harga}
+            onChange={(e) => onChange({ harga: e.target.value })}
+            aria-invalid={!!errors.harga}
+          />
+          {errors.harga ? (
+            <p role="alert" className="text-[13px] text-text-soft">
+              {errors.harga}
+            </p>
+          ) : (
+            <p className="text-[13px] text-text-muted">
+              Hasil bersih untukmu sekitar{" "}
+              <span className="font-medium text-text">{rupiah(Math.round(harga * (1 - COMMISSION_RATE)))}</span> per kg,
+              setelah komisi 2% yang ditanggung pabrik.
+            </p>
+          )}
+        </div>
+      )}
     </section>
   );
 }

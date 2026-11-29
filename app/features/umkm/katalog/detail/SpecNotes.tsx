@@ -1,8 +1,9 @@
-import { GRADE_HELP, type Lot } from "../../../../lib/domain/types";
+import { GRADE_HELP, isMaterialConnect, type Lot } from "../../../../lib/domain/types";
 import { h2, rule } from "./shared";
 
 /* ───────── Spesifikasi dan catatan ───────── */
 export function Specs({ lot }: { lot: Lot }) {
+  const connect = isMaterialConnect(lot);
   const rows: [string, string][] = [
     ["Kategori", lot.category],
     ["Subkategori bahan", lot.material],
@@ -13,7 +14,10 @@ export function Specs({ lot }: { lot: Lot }) {
     ["Ukuran potongan", lot.spec.ukuran],
     ["Warna", lot.spec.warna],
     ["Kondisi", lot.spec.kondisi],
-    ["Satuan jual", `Per ${lot.unit}, boleh beli sebagian`],
+    [
+      connect ? "Jalur penyaluran" : "Satuan jual",
+      connect ? "Material Connect (Gratis Rp0, ongkir ditanggung pabrik)" : `Per ${lot.unit}, boleh beli sebagian`,
+    ],
     ["Kontaminasi", lot.spec.kontaminasi],
     ["Identitas lot", lot.code],
   ];

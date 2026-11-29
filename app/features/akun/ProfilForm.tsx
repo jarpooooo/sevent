@@ -62,7 +62,7 @@ function check(f: Profil, verify: boolean, kind: Kind): Errs {
   }
   if (verify && !simple(kind)) {
     if (!(f.kota ?? "").trim()) e.kota = "Isi kota atau kabupaten.";
-    if (!nibValid(f.nib) && f.docs.length === 0) {
+    if (kind === "umkm" && !nibValid(f.nib) && f.docs.length === 0) {
       e.docs = "Belum punya NIB? Unggah minimal satu bukti usaha lain, mis. foto tempat produksi atau katalog produk.";
     }
   }
@@ -72,6 +72,7 @@ function check(f: Profil, verify: boolean, kind: Kind): Errs {
   }
   if (verify && kind === "pabrik") {
     const kb = isKawasanBerikat(f.pabrik);
+    if (!nibValid(f.nib)) e.nib = "Wajib diisi untuk verifikasi pabrik (13 angka dari OSS).";
     if (!(f.npwp ?? "").trim()) e.npwp = "Isi NPWP pabrik. Dipakai di invoice.";
     if (!f.pabrik?.sektor) e.sektor = "Pilih kegiatan usaha pabrik.";
     if (kb && !(f.pabrik?.nomorIzinKB ?? "").trim()) e.izin = "Wajib diisi untuk pabrik Kawasan Berikat.";
@@ -91,7 +92,7 @@ function readiness(f: Profil, kind: Kind) {
     return [
       ["Nama, alamat, dan telepon pabrik", ok(f.business) && ok(f.address) && ok(f.phone)],
       ["NPWP", ok(f.npwp)],
-      ["NIB", ok(f.nib)],
+      ["NIB 13 angka (wajib)", nibValid(f.nib)],
       ...(kb
         ? ([
             ["Nomor izin fasilitas Kawasan Berikat (wajib KB)", ok(f.pabrik?.nomorIzinKB)],
@@ -166,7 +167,7 @@ export default function ProfilForm({
   const lock = submitted && !simple(kind);
   const base = check(f, false, kind);
   const idOk = !base.person && !base.business && !base.phone && !base.address && !base.email;
-  const proofOk = nibValid(f.nib) || f.docs.length > 0;
+  const proofOk = isPabrik ? nibValid(f.nib) : nibValid(f.nib) || f.docs.length > 0;
   const kb = isKawasanBerikat(f.pabrik);
   const legalOk =
     npwpValid(f.npwp ?? "") &&
@@ -591,16 +592,22 @@ export default function ProfilForm({
           )}
 
           <Field
-            label="Nomor Induk Berusaha (NIB), opsional"
+            label={isPabrik ? "Nomor Induk Berusaha (NIB)" : "Nomor Induk Berusaha (NIB), opsional"}
             error={errs.nib}
-            hint="13 angka, ada di dokumen NIB dari OSS. Belum punya? Cukup unggah bukti usaha lain di bawah."
+            hint={
+              isPabrik
+                ? "Wajib untuk verifikasi pabrik. 13 angka dari dokumen NIB (OSS)."
+                : "13 angka, ada di dokumen NIB dari OSS. Belum punya? Cukup unggah bukti usaha lain di bawah."
+            }
             htmlFor={fid("nib")}
           >
             <input id={fid("nib")} className={`${inputBox} tabular-nums sm:max-w-[320px]`} inputMode="numeric" autoComplete="off" placeholder="1234567890123" value={f.nib} onChange={(e) => set("nib", e.target.value)} aria-invalid={!!errs.nib} disabled={lock} />
           </Field>
 
           <div className="flex flex-col gap-2">
-            <p className="text-[14px] font-medium leading-[17px]">Bukti usaha</p>
+            <p className="text-[14px] font-medium leading-[17px]">
+              {isPabrik ? "Dokumen pendukung pabrik (opsional)" : "Bukti usaha"}
+            </p>
             <ul className="flex flex-col gap-2">
               {f.docs.map((d) => (
                 <li key={d} className="flex items-center justify-between gap-3 rounded-[2px] border border-line bg-card px-4 py-2.5 text-[14px]">
@@ -619,9 +626,13 @@ export default function ProfilForm({
                 className={`flex cursor-pointer flex-col items-center gap-1 rounded-[2px] border border-dashed px-4 py-6 text-center transition-colors hover:bg-brand-soft/50 ${errs.docs ? "border-text" : "border-brand"}`}
               >
                 <Upload aria-hidden="true" className="size-5 text-brand" strokeWidth={1.8} />
-                <span className="text-[14px] font-medium text-brand">Pilih berkas bukti usaha</span>
+                <span className="text-[14px] font-medium text-brand">
+                  {isPabrik ? "Pilih dokumen pendukung pabrik" : "Pilih berkas bukti usaha"}
+                </span>
                 <span className="text-[12px] leading-[15px] text-text-muted">
-                  Foto tempat produksi, hasil kerajinan, katalog produk, akun usaha, atau salinan NIB. JPG, PNG, atau PDF. Di demo ini hanya nama berkas yang dicatat.
+                  {isPabrik
+                    ? "Salinan NIB, NPWP, izin Kawasan Berikat (bila berlaku), atau foto gudang dan area sortir pabrik. JPG, PNG, atau PDF. Di demo ini hanya nama berkas yang dicatat."
+                    : "Foto tempat produksi, hasil kerajinan, katalog produk, akun usaha, atau salinan NIB. JPG, PNG, atau PDF. Di demo ini hanya nama berkas yang dicatat."}
                 </span>
                 <input
                   id={fid("docs")}
