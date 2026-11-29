@@ -4,7 +4,6 @@ import { m as motion } from "motion/react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { Icon } from "../../../../components/ui/icons";
-import { useVerif, verifHref } from "../../../auth/VerifGate";
 import Counter from "../../../../components/ui/Counter";
 import { panel } from "../../../../components/ui/styles";
 import { defaultQty, stepOf } from "../../../../lib/domain/pricing";
@@ -23,9 +22,6 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
   const min = Math.min(lot.moq, stock);
   const max = stock;
   const [qty, setQty] = useState(defaultQty(lot));
-  const verif = useVerif();
-  // Sebelum hidrasi (undefined) tombol tetap ke checkout; halaman checkout juga dijaga VerifGate
-  const canBuy = verif === undefined || verif === "ok";
   const [text, setText] = useState(String(defaultQty(lot)));
 
   const apply = (n: number) => {
@@ -125,10 +121,10 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
 
       <motion.div whileTap={{ scale: 0.99 }} className="mt-5">
         <Link
-          href={canBuy ? `/checkout?lot=${lot.slug}&qty=${qty}` : verifHref(verif ?? null)}
+          href={`/checkout?lot=${lot.slug}&qty=${qty}`}
           className="flex h-12 items-center justify-center gap-2 rounded-[2px] bg-brand text-[15px] font-semibold text-on-dark transition-colors hover:bg-brand-hover"
         >
-          {canBuy ? "Lanjut checkout" : verif === null ? "Masuk untuk membeli" : "Verifikasi akun untuk membeli"}
+          Lanjut checkout
           <Icon name="arrow-up-right" size={16} />
         </Link>
       </motion.div>

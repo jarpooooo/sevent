@@ -2,13 +2,14 @@
 
 import { useMemo } from "react";
 import type { Order } from "../../lib/domain/types";
-import { initialProfil, type Profil, type VStatus, useProfil } from "../akun/profil";
+import { initialProfil, type Profil, useProfil } from "../akun/profil";
 import { ACCOUNTS } from "../auth/session";
 import { SAMPLES } from "../umkm/pesanan/samples";
 import { useOrders } from "../umkm/pesanan/orders";
 
 export type Kind = "umkm" | "pabrik";
-export { vstatus, type VStatus } from "../akun/profil";
+/** Status verifikasi akun, dari yang sudah selesai sampai belum dikirim. */
+export type VStatus = "ok" | "menunggu" | "revisi" | "belum";
 
 export type Akun = {
   id: string;
@@ -22,6 +23,7 @@ export type Akun = {
 export const V_LABEL: Record<VStatus, string> = { ok: "Terverifikasi", menunggu: "Menunggu cek admin", revisi: "Perlu revisi", belum: "Belum dikirim" };
 export const V_TONE: Record<VStatus, "ok" | "wait" | "idle"> = { ok: "ok", menunggu: "wait", revisi: "wait", belum: "idle" };
 
+export const vstatus = (p: Profil): VStatus => (p.approvedAt ? "ok" : p.submittedAt ? "menunggu" : p.revisionNote ? "revisi" : "belum");
 
 const at = (d: string) => `${d}T08:00:00.000Z`;
 const base = (o: Partial<Profil> & Pick<Profil, "business" | "person" | "kota">): Profil => ({

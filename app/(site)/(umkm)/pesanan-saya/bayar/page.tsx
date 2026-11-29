@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import VerifGate from "../../../../features/auth/VerifGate";
 import BayarView from "../../../../features/umkm/pesanan/BayarView";
 
 export const metadata: Metadata = {
@@ -11,11 +10,9 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main>
-      <VerifGate action="membayar pesanan">
-        <Suspense fallback={null}>
-          <BayarView />
-        </Suspense>
-      </VerifGate>
+      <Suspense fallback={null}>
+        <BayarView />
+      </Suspense>
     </main>
   );
 }
