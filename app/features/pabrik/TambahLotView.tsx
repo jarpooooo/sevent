@@ -5,10 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ImagePlus } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../components/ui/icons";
 import { inputBox, panel } from "../../components/ui/styles";
-import { LOT_TYPES, type LotCustoms, type LotType } from "../../lib/domain/types";
+import {
+  CATEGORIES, CATEGORY_HELP, type Category, type Grade, GRADE_HELP, GRADES, isMaterialConnect, LOT_TYPES, type LotCustoms,
+  type LotType, type Material, MATERIALS,
+} from "../../lib/domain/types";
 import { num, rupiah } from "../../lib/format";
 import { customsComplete, EMPTY_CUSTOMS, saveLotCustoms } from "./lotdoc";
 import FotoSlot from "./FotoSlot";
@@ -38,14 +41,6 @@ const FOTO = [
 ] as const;
 
 const MAX_MB = 8;
-
-/** Kategori mengikuti nama bahan: Perca, Sisa gulungan, atau Cutting offcuts. */
-function categoryOf(bahan: string) {
-  const b = bahan.trim().toLowerCase();
-  if (b.startsWith("perca")) return "Perca";
-  if (b.startsWith("sisa gulungan")) return "Sisa gulungan";
-  return "Cutting offcuts";
-}
 
 const digits = (s: string) => Number(s.replace(/\D/g, "")) || 0;
 
@@ -91,6 +86,10 @@ export default function TambahLotView() {
   const [tipe, setTipe] = useState<LotType>("Homogen");
   const [kode, setKode] = useState("KN-BTG-0412 (contoh demo)");
   const [bahan, setBahan] = useState("Perca katun polos");
+  const [category, setCategory] = useState<Category>("Cutting Offcuts");
+  const [material, setMaterial] = useState<Material>("Katun");
+  const [grade, setGrade] = useState<Grade>("C");
+  const [gradeErr, setGradeErr] = useState("");
   const [berat, setBerat] = useState("300 kg");
   const [moq, setMoq] = useState("5 kg");
   const [lokasi, setLokasi] = useState("Kab. Bantul, DI Yogyakarta");
@@ -111,7 +110,7 @@ export default function TambahLotView() {
 
   const kg = digits(berat) || 25;
 
-  const category = useMemo(() => categoryOf(bahan), [bahan]);
+  const connect = isMaterialConnect({ category, grade });
   const codeShort = kode.replace(/\s*\(contoh demo\)\s*$/i, "");
   const moqKg = digits(moq) || 5;
 
@@ -147,6 +146,11 @@ export default function TambahLotView() {
   const thumbUrl = thumb ?? fotos[0];
 
   const submit = () => {
+    if (grade === "E") {
+      setGradeErr("Grade E tidak layak dijual. Pilih grade lain atau jangan daftarkan lot ini.");
+      document.getElementById(`${id}-grade`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     setKanalTried(true);
     if (Object.keys(kanalErrors(kanal)).length) {
       document.getElementById(`${id}-kanal`)?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -231,10 +235,80 @@ export default function TambahLotView() {
                 <Field label="Kode batch">
                   <input className={inputBox} value={kode} onChange={(e) => setKode(e.target.value)} aria-label="Kode batch" />
                 </Field>
-                <Field label="Bahan">
-                  <input className={inputBox} value={bahan} onChange={(e) => setBahan(e.target.value)} aria-label="Bahan" />
+                <Field label="Nama bahan">
+                  <input className={inputBox} value={bahan} onChange={(e) => setBahan(e.target.value)} aria-label="Nama bahan" />
                 </Field>
               </div>
+
+              <div>
+                <span className="block text-[12px] font-medium text-text-muted">Kategori</span>
+                <div role="radiogroup" aria-label="Kategori" className="mt-2 flex flex-wrap gap-2">
+                  {CATEGORIES.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={category === c}
+                      onClick={() => setCategory(c)}
+                      className={`h-9 rounded-[2px] px-4 text-[13px] font-medium transition-colors duration-300 ${
+                        category === c ? "bg-brand text-surface" : "bg-brand-soft text-brand hover:bg-brand-soft/70"
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[13px] text-text-muted">{CATEGORY_HELP[category]}</p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Subkategori bahan">
+                  <select
+                    className={inputBox}
+                    value={material}
+                    onChange={(e) => setMaterial(e.target.value as Material)}
+                    aria-label="Subkategori bahan"
+                  >
+                    {MATERIALS.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <div id={`${id}-grade`}>
+                  <span className="block text-[12px] font-medium text-text-muted">Grade</span>
+                  <div role="radiogroup" aria-label="Grade" className="mt-1.5 flex gap-1.5">
+                    {GRADES.map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        role="radio"
+                        aria-checked={grade === g}
+                        title={GRADE_HELP[g]}
+                        onClick={() => {
+                          setGrade(g);
+                          setGradeErr("");
+                        }}
+                        className={`h-9 w-10 rounded-[2px] text-[13px] font-medium transition-colors duration-300 ${
+                          grade === g ? "bg-brand text-surface" : "bg-brand-soft text-brand hover:bg-brand-soft/70"
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <p className="-mt-2 text-[13px] text-text-muted">
+                Grade {grade}: {GRADE_HELP[grade]}.
+                {connect && grade !== "E" && " Lot ini masuk Material Connect dan disambungkan langsung ke UMKM."}
+              </p>
+              {gradeErr && (
+                <p role="alert" className="-mt-2 text-[13px] text-text-soft">
+                  {gradeErr}
+                </p>
+              )}
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Berat total">
                   <input className={inputBox} value={berat} onChange={(e) => setBerat(e.target.value)} aria-label="Berat total" inputMode="numeric" />
@@ -428,7 +502,7 @@ export default function TambahLotView() {
             </p>
             <p className="font-display mt-4 text-[26px] leading-[28px] tracking-[-0.02em]">{bahan || "Nama bahan"}</p>
             <p className="mt-4 text-[13px] text-text-muted">
-              {kanal.jenis === "tetap" ? "Regional" : "Lelang terbalik"}, {category}, MOQ {num(moqKg)} kg
+              {kanal.jenis === "tetap" ? "Regional" : "Lelang terbalik"}, {category}, {material}, grade {grade}, MOQ {num(moqKg)} kg
             </p>
             <p className="mt-4 flex items-end gap-1.5">
               {kanal.jenis === "lelang" && <span className="pb-0.5 text-[14px] text-text-muted">Dari</span>}

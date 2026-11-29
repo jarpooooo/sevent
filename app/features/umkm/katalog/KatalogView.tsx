@@ -6,12 +6,15 @@ import { useMemo, useState } from "react";
 import { Icon } from "../../../components/ui/icons";
 import { LotCard, LotRow } from "./LotCard";
 import { filterLots } from "../../../lib/domain/lots";
-import { type BuyModel, CATEGORIES, type Category, type Lot, LOT_TYPES, type LotType } from "../../../lib/domain/types";
+import {
+  type BuyModel, CATEGORIES, type Category, type Grade, GRADE_HELP, GRADES, isMaterialConnect, type Lot, LOT_TYPES, type LotType,
+  type Material, MATERIALS,
+} from "../../../lib/domain/types";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-type Tab = "semua" | BuyModel;
+type Tab = "semua" | BuyModel | "connect";
 
 const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   semua: {
@@ -29,7 +32,16 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
     title: "Lelang terbalik",
     text: "Harga turun tiap 6 jam selama 3 hari (72 jam), selama stok masih ada. Batas harga terendah pabrik tidak ditampilkan.",
   },
+  connect: {
+    place: "DI Yogyakarta",
+    title: "Material Connect",
+    text: "Perca grade C ke bawah dan potongan campuran, disambungkan langsung dari pabrik ke UMKM yang bisa mengolahnya.",
+  },
 };
+
+/** Kategori dan grade yang tampil per tab: Mixed Textile Scraps dan grade C-E hanya di Material Connect. */
+const catsOf = (t: Tab) => (t === "connect" ? CATEGORIES : CATEGORIES.filter((c) => c !== "Mixed Textile Scraps"));
+const gradesOf = (t: Tab) => GRADES.filter((g) => (t === "connect") === (g >= "C"));
 
 const TYPES: { id: "semua" | LotType; label: string }[] = [
   { id: "semua", label: "Semua tipe" },
@@ -43,30 +55,50 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<Category | "semua">("semua");
   const [lotType, setLotType] = useState<"semua" | LotType>("semua");
+  const [material, setMaterial] = useState<"semua" | Material>("semua");
+  const [grade, setGrade] = useState<"semua" | Grade>("semua");
   const [view, setView] = useState<"kotak" | "daftar">("kotak");
   const [filterOpen, setFilterOpen] = useState(false);
 
   const counts = useMemo(
     () => ({
-      semua: lots.length,
-      tetap: lots.filter((l) => l.model === "tetap").length,
-      lelang: lots.filter((l) => l.model === "lelang").length,
+      semua: lots.filter((l) => !isMaterialConnect(l)).length,
+      tetap: lots.filter((l) => l.model === "tetap" && !isMaterialConnect(l)).length,
+      lelang: lots.filter((l) => l.model === "lelang" && !isMaterialConnect(l)).length,
+      connect: lots.filter(isMaterialConnect).length,
     }),
     [lots],
   );
 
   const results = useMemo(
-    () => filterLots(lots, { model: tab, category: cat, lotType, q: query }),
-    [lots, tab, cat, lotType, query],
+    () =>
+      filterLots(lots, {
+        model: tab === "connect" ? "semua" : tab,
+        connect: tab === "connect",
+        category: cat,
+        lotType,
+        material,
+        grade,
+        q: query,
+      }),
+    [lots, tab, cat, lotType, material, grade, query],
   );
 
   const copy = COPY[tab];
-  const filtered = lotType !== "semua";
+  const filtered = lotType !== "semua" || material !== "semua" || grade !== "semua";
+
+  const pickTab = (t: Tab) => {
+    setTab(t);
+    if (cat !== "semua" && !catsOf(t).includes(cat)) setCat("semua");
+    if (grade !== "semua" && !gradesOf(t).includes(grade)) setGrade("semua");
+  };
 
   const clear = () => {
     setQuery("");
     setCat("semua");
     setLotType("semua");
+    setMaterial("semua");
+    setGrade("semua");
   };
 
   return (
@@ -120,6 +152,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
                 ["semua", "Semua"],
                 ["tetap", "Harga tetap regional"],
                 ["lelang", "Lelang terbalik"],
+                ["connect", "Material Connect"],
               ] as const
             ).map(([id, label]) => {
               const on = tab === id;
@@ -129,7 +162,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
                   type="button"
                   role="tab"
                   aria-selected={on}
-                  onClick={() => setTab(id)}
+                  onClick={() => pickTab(id)}
                   className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap pb-2 text-[14px] transition-colors ${
                     on ? "font-medium text-text" : "text-text-muted hover:text-text"
                   }`}
@@ -210,21 +243,23 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
               transition={{ duration: 0.35, ease: EASE }}
               className="overflow-hidden"
             >
-              <div className="flex flex-wrap items-center gap-3 pt-5">
-                <span className="text-[13px] text-text-muted">Tipe lot</span>
-                {TYPES.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    aria-pressed={lotType === u.id}
-                    onClick={() => setLotType(u.id)}
-                    className={`rounded-full px-3.5 py-2 text-[12px] font-medium transition-colors ${
-                      lotType === u.id ? "bg-brand text-surface" : "border border-border-strong hover:bg-card"
-                    }`}
-                  >
-                    {u.label}
-                  </button>
-                ))}
+              <div className="flex flex-col gap-3 pt-5">
+                <ChipRow label="Tipe lot" value={lotType} onChange={setLotType} options={TYPES} />
+                <ChipRow
+                  label="Bahan"
+                  value={material}
+                  onChange={setMaterial}
+                  options={[{ id: "semua", label: "Semua bahan" }, ...MATERIALS.map((m) => ({ id: m, label: m }))]}
+                />
+                <ChipRow
+                  label="Grade"
+                  value={grade}
+                  onChange={setGrade}
+                  options={[
+                    { id: "semua", label: "Semua grade" },
+                    ...gradesOf(tab).map((g) => ({ id: g, label: `Grade ${g}`, title: GRADE_HELP[g] })),
+                  ]}
+                />
               </div>
             </motion.div>
           )}
@@ -232,7 +267,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
 
         {/* Chip kategori */}
         <div role="group" aria-label="Kategori" className="-mx-5 flex gap-2 overflow-x-auto px-5 pt-5 sm:mx-0 sm:px-0">
-          {(["semua", ...CATEGORIES] as const).map((c) => {
+          {(["semua", ...catsOf(tab)] as const).map((c) => {
             const on = cat === c;
             return (
               <button
@@ -317,5 +352,37 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
         </p>
       </div>
     </section>
+  );
+}
+
+function ChipRow<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: T;
+  onChange: (v: T) => void;
+  options: { id: T; label: string; title?: string }[];
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-3">
+      <span className="w-16 shrink-0 text-[13px] text-text-muted">{label}</span>
+      {options.map((u) => (
+        <button
+          key={u.id}
+          type="button"
+          title={u.title}
+          aria-pressed={value === u.id}
+          onClick={() => onChange(u.id)}
+          className={`rounded-full px-3.5 py-2 text-[12px] font-medium transition-colors ${
+            value === u.id ? "bg-brand text-surface" : "border border-border-strong hover:bg-card"
+          }`}
+        >
+          {u.label}
+        </button>
+      ))}
+    </div>
   );
 }

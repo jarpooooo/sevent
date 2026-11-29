@@ -8,8 +8,36 @@
  *  - "lelang" : Lelang terbalik. 72 jam, harga turun tiap 6 jam (11 langkah), batas bawah disembunyikan.
  * Angka MOQ di sini hanya contoh demo seperti di Figma.
  */
-export type Category = "Cutting offcuts" | "Sisa gulungan" | "Perca";
-export const CATEGORIES: Category[] = ["Cutting offcuts", "Sisa gulungan", "Perca"];
+export type Category = "Cutting Offcuts" | "End-of-roll" | "Defective Fabric" | "Mixed Textile Scraps";
+export const CATEGORIES: Category[] = ["Cutting Offcuts", "End-of-roll", "Defective Fabric", "Mixed Textile Scraps"];
+export const CATEGORY_HELP: Record<Category, string> = {
+  "Cutting Offcuts": "Sisa proses pemotongan pola, mis. perca denim, perca katun.",
+  "End-of-roll": "Sisa panjang gulungan kain, mis. sisa gulungan twill.",
+  "Defective Fabric": "Tidak memenuhi standar QC pabrik, mis. cacat tenun, cacat warna.",
+  "Mixed Textile Scraps": "Potongan kecil dengan karakteristik campuran, mis. perca majun, perca mikro.",
+};
+
+/** Subkategori: jenis bahan kain. */
+export const MATERIALS = [
+  "Katun", "Denim", "Polyester", "Rayon", "Jersey", "Canvas",
+  "Twill", "Linen", "Fleece", "Batik", "Satin", "Corduroy",
+] as const;
+export type Material = (typeof MATERIALS)[number];
+
+/** Grade: tingkat kelayakan pemanfaatan. */
+export type Grade = "A" | "B" | "C" | "D" | "E";
+export const GRADES: Grade[] = ["A", "B", "C", "D", "E"];
+export const GRADE_HELP: Record<Grade, string> = {
+  A: "Kain utuh mendekati kualitas baru",
+  B: "Kain dengan keterbatasan panjang atau cacat minor",
+  C: "Perca yang masih dapat dijahit secara langsung",
+  D: "Perca yang membutuhkan pengolahan tambahan",
+  E: "Material tidak layak dijual",
+};
+
+/** Grade C ke bawah dan Mixed Textile Scraps masuk Material Connect: disambungkan langsung ke UMKM. */
+export const isMaterialConnect = (l: { category: Category; grade: Grade }) =>
+  l.category === "Mixed Textile Scraps" || l.grade >= "C";
 
 /** Tipe lot: menentukan bukti yang dinilai (foto bukti dinilai per tipe). */
 export type LotType = "Homogen" | "Semi-campuran" | "Campuran penuh";
@@ -34,6 +62,9 @@ export type Lot = {
   code: string;
   title: string;
   category: Category;
+  /** subkategori bahan */
+  material: Material;
+  grade: Grade;
   lotType: LotType;
   unit: Unit;
   /** minimum beli (contoh demo) */

@@ -7,7 +7,7 @@ import MosaicCover from "../../../components/mosaic/MosaicCover";
 import { useAvailable } from "../pesanan/orders";
 import { sisaLabel, useAuction } from "./auction";
 import { num, rupiah } from "../../../lib/format";
-import type { Lot } from "../../../lib/domain/types";
+import { GRADE_HELP, isMaterialConnect, type Lot } from "../../../lib/domain/types";
 
 /** Label model beli singkat untuk baris meta kartu. */
 export const MODEL_SHORT = { tetap: "Regional", lelang: "Lelang" } as const;
@@ -25,6 +25,37 @@ export function StockBar({ lot, className = "" }: { lot: Lot; className?: string
         <span className="block h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
       </span>
     </div>
+  );
+}
+
+/**
+ * Ubin grade: kembaran ubin "+" di pojok foto. Teal muda untuk grade A/B (katalog),
+ * oker untuk lot Material Connect (grade C ke bawah atau potongan campuran).
+ */
+export function GradeTile({ lot, size = "md" }: { lot: Lot; size?: "sm" | "md" }) {
+  const connect = isMaterialConnect(lot);
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex shrink-0 flex-col items-center justify-center leading-none ${
+        size === "md" ? "size-14 gap-1" : "size-10 gap-0.5"
+      } ${connect ? "bg-accent text-text" : "bg-brand-soft text-brand"}`}
+    >
+      <span className={size === "md" ? "text-[10px] font-medium" : "text-[9px] font-medium"}>Grade</span>
+      <span className={`font-display tracking-[-0.02em] ${size === "md" ? "text-[22px]" : "text-[17px]"}`}>{lot.grade}</span>
+    </span>
+  );
+}
+
+/** Arti grade dalam satu baris, untuk pembaca layar dan yang belum hafal skalanya. */
+export function GradeNote({ lot, className = "" }: { lot: Lot; className?: string }) {
+  return (
+    <p className={`text-[12px] leading-snug text-text-soft ${className}`}>
+      <span className="font-medium text-text">Grade {lot.grade}</span>
+      {": "}
+      {GRADE_HELP[lot.grade].toLowerCase()}
+      {isMaterialConnect(lot) && ". Material Connect"}
+    </p>
   );
 }
 
@@ -111,6 +142,9 @@ export function LotCard({ lot, index = 0 }: { lot: Lot; index?: number }) {
           origin={{ x: 0.5, y: 0.5 }}
           className="absolute inset-0"
         />
+        <span className="absolute left-0 top-0 z-10">
+          <GradeTile lot={lot} />
+        </span>
         <span
           aria-hidden="true"
           className="absolute right-0 top-0 z-10 flex size-14 items-center justify-center bg-surface text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-surface group-focus-visible:bg-brand group-focus-visible:text-surface"
@@ -123,8 +157,9 @@ export function LotCard({ lot, index = 0 }: { lot: Lot; index?: number }) {
         <Price lot={lot} />
         <h3 className="text-[15px] font-semibold leading-snug">{lot.title}</h3>
         <p className="text-[12px] text-text-muted">
-          {MODEL_SHORT[lot.model]}, {lot.category}, MOQ {num(lot.moq)} {lot.unit}
+          {MODEL_SHORT[lot.model]}, {lot.category}, {lot.material}, MOQ {num(lot.moq)} {lot.unit}
         </p>
+        <GradeNote lot={lot} />
         <Origin lot={lot} />
         <StockBar lot={lot} className="mt-auto pt-1" />
       </div>
@@ -161,13 +196,17 @@ export function LotRow({ lot, index = 0 }: { lot: Lot; index?: number }) {
           origin={{ x: 0.5, y: 0.5 }}
           className="absolute inset-0"
         />
+        <span className="absolute left-0 top-0 z-10">
+          <GradeTile lot={lot} size="sm" />
+        </span>
       </div>
       <div className="grid min-w-0 flex-1 gap-x-8 gap-y-1.5 sm:grid-cols-[1fr_220px] sm:items-center">
         <div className="flex min-w-0 flex-col gap-1.5">
           <h3 className="text-[15px] font-semibold leading-snug">{lot.title}</h3>
           <p className="text-[12px] text-text-muted">
-            {MODEL_SHORT[lot.model]}, {lot.category}, MOQ {num(lot.moq)} {lot.unit}
+            {MODEL_SHORT[lot.model]}, {lot.category}, {lot.material}, MOQ {num(lot.moq)} {lot.unit}
           </p>
+          <GradeNote lot={lot} />
           <Origin lot={lot} />
         </div>
         <div className="flex flex-col gap-1.5">

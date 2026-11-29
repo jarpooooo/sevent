@@ -1,9 +1,12 @@
-import type { Lot } from "../../../../lib/domain/types";
+import { GRADE_HELP, type Lot } from "../../../../lib/domain/types";
 import { h2, rule } from "./shared";
 
 /* ───────── Spesifikasi dan catatan ───────── */
 export function Specs({ lot }: { lot: Lot }) {
   const rows: [string, string][] = [
+    ["Kategori", lot.category],
+    ["Subkategori bahan", lot.material],
+    ["Grade", `${lot.grade}, ${GRADE_HELP[lot.grade].toLowerCase()}`],
     ["Jenis material", lot.spec.jenis],
     ["Tipe lot", lot.lotType],
     ["Komposisi", lot.spec.komposisi],

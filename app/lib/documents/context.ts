@@ -63,7 +63,7 @@ const joinAlamat = (p: PartyProfile) => {
 const kontak = (p: { phone: string; email?: string }) => [filled(p.phone), filled(p.email)].filter(Boolean).join(", ");
 const kurirName = (c?: string) => (c === "J&T" ? "J&T Express" : (c ?? "JNE atau J&T"));
 
-const KATEGORI_USUL: Record<string, string> = { "Cutting offcuts": "Perca pemotongan", Perca: "Perca pemotongan", "Sisa gulungan": "Sisa bahan baku" };
+const KATEGORI_USUL: Record<string, string> = { "Cutting Offcuts": "Perca pemotongan", "Mixed Textile Scraps": "Perca pemotongan", "End-of-roll": "Sisa bahan baku", "Defective Fabric": "Produk reject" };
 const kategoriUsulan = (lot?: Lot) => (lot ? (KATEGORI_USUL[lot.category] ?? "") : "");
 
 export const invoiceNo = (o: Order) => `INV-${o.id}`;

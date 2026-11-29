@@ -41,7 +41,7 @@ const FISKAL_STATUS = [
 ];
 const KEYS = Object.keys(FISKAL_LABEL) as FiskalKey[];
 /** Usulan klasifikasi dari kategori lot. Bukan keputusan: EXIM yang menetapkan. */
-const KATEGORI_USUL: Record<string, string> = { "Cutting offcuts": "Perca pemotongan", Perca: "Perca pemotongan", "Sisa gulungan": "Sisa bahan baku" };
+const KATEGORI_USUL: Record<string, string> = { "Cutting Offcuts": "Perca pemotongan", "Mixed Textile Scraps": "Perca pemotongan", "End-of-roll": "Sisa bahan baku", "Defective Fabric": "Produk reject" };
 const EMPTY_DOK: DokRef = { jenis: "", nomor: "", tanggal: "" };
 const blankRow = (): FiskalRow => ({ status: "belum", dasar: "", tarif: "", nominal: "" });
 

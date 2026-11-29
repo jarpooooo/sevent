@@ -11,7 +11,7 @@ import { BUY_MODEL_LABEL, type Lot } from "../../../../lib/domain/types";
 import { num, rupiah } from "../../../../lib/format";
 import { useAvailable } from "../../pesanan/orders";
 import { sisaLabel, useAuction } from "../auction";
-import { DescentBar } from "../LotCard";
+import { DescentBar, GradeNote, GradeTile } from "../LotCard";
 import { rule } from "./shared";
 
 /* ───────── Panel beli ───────── */
@@ -49,6 +49,10 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
         <Icon name="map-pin" size={16} />
         Lot {lot.code}, Pabrik di {lot.origin}
       </p>
+      <div className="mt-4 flex items-center gap-3">
+        <GradeTile lot={lot} />
+        <GradeNote lot={lot} className="text-[13px]" />
+      </div>
 
       <div className={`${rule} my-5`} />
 
