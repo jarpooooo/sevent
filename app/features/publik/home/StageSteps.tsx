@@ -61,9 +61,9 @@ const STEPS: Step[] = [
     ],
   },
   {
-    stepper: "Cek harga",
-    word: "Cek",
-    note: "Satu harga tetap per kg, terlihat sebelum membeli.",
+    stepper: "Pilih model beli",
+    word: "Pilih",
+    note: "Dua model beli. Kamu yang memilih.",
     image: "/images/stage-3.webp",
     cards: [
       {
@@ -72,12 +72,18 @@ const STEPS: Step[] = [
         label: "Fixed price regional",
         chart: [{ color: "teal", heights: [40, 40, 40, 40, 40] }],
       },
+      {
+        title: "Lelang nasional",
+        body: "Harga turun otomatis. Terima saat harga aktif cocok untukmu.",
+        label: "Dutch auction nasional",
+        chart: [{ color: "ochre", heights: [64, 54, 44, 34, 26] }],
+      },
     ],
   },
   {
     stepper: "Jumlah & kirim",
     word: "Kirim",
-    note: "Kg atau budget tidak cocok? Ubah kg atau pilih lot lain.",
+    note: "Kg atau budget tidak cocok? Ubah kg atau pilih listing di kanal lain.",
     image: "/images/stage-4.webp",
     cards: [
       {

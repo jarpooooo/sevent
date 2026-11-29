@@ -13,7 +13,7 @@ const NOTIFS: Record<Role, { t: string; d: string; when: string; unread: boolean
   umkm: [
     { t: "Paket #KN-0192 dikirim", d: "Estimasi tiba 29 Nov.", when: "Baru", unread: true },
     { t: "Pembayaran #KN-0192 berhasil", d: "Pabrik menyiapkan lotmu.", when: "Kemarin", unread: true },
-    { t: "Lot LL-007 hampir habis", d: "Stok tinggal sedikit.", when: "2 hari lalu", unread: false },
+    { t: "Lelang LL-007 berakhir", d: "Kamu belum mengambil lot ini.", when: "2 hari lalu", unread: false },
   ],
   admin: [
     { t: "Verifikasi menunggu", d: "Ada akun yang menunggu pemeriksaan di Panel admin.", when: "Baru", unread: true },

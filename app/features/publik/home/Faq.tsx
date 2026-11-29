@@ -15,8 +15,8 @@ const ITEMS = [
     a: "Dari sisa produksi pabrik yang sudah terdaftar. Setiap lot mencantumkan pabrik asal dan daerahnya, jadi kamu tahu sumbernya sebelum membeli.",
   },
   {
-    q: "Apa itu harga tetap regional?",
-    a: "Harga tetap regional dipakai untuk pabrik dalam radius 50 km darimu: harganya tetap per kg dan bisa langsung checkout jika stok tersedia.",
+    q: "Apa bedanya harga tetap regional dan lelang terbalik?",
+    a: "Harga tetap regional dipakai untuk pabrik dalam radius 50 km darimu: harganya tetap dan bisa langsung checkout jika stok tersedia. Lelang terbalik berjalan 72 jam: harga turun tiap 6 jam selama stok masih ada, dan batas harga terendah pabrik tidak ditampilkan.",
   },
   {
     q: "Boleh beli sebagian lot?",

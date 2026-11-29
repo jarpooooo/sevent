@@ -3,7 +3,9 @@
  * mock up (bukan harga pasar, bukan stok asli). UI wajib menandainya. Foto adalah ilustrasi.
  *
  * Fokus pilot: cutting offcuts terpilah, lalu sisa gulungan dan perca. Satuan kg. MOQ default 5 kg.
- * Kanal jual "tetap": harga tetap regional. Satu harga per kg untuk UMKM dalam radius 50 km dari pabrik.
+ * Dua kanal jual:
+ *  - "tetap"  : Harga tetap regional. Satu harga per kg untuk UMKM dalam radius 50 km dari pabrik.
+ *  - "lelang" : Lelang terbalik. 72 jam, harga turun tiap 6 jam (11 langkah), batas bawah disembunyikan.
  * Angka MOQ di sini hanya contoh demo seperti di Figma.
  */
 export type Category = "Cutting offcuts" | "Sisa gulungan" | "Perca";
@@ -14,7 +16,7 @@ export type LotType = "Homogen" | "Semi-campuran" | "Campuran penuh";
 export const LOT_TYPES: LotType[] = ["Homogen", "Semi-campuran", "Campuran penuh"];
 
 export type Unit = "kg";
-export type BuyModel = "tetap";
+export type BuyModel = "tetap" | "lelang";
 
 export type Review = {
   initials: string;
@@ -43,8 +45,13 @@ export type Lot = {
   origin: string;
   province: string;
   model: BuyModel;
-  /** harga tetap per satuan */
+  /** harga tetap per satuan (model "tetap") */
   price?: number;
+  /**
+   * Pengaturan lelang terbalik (model "lelang"). `floor` adalah batas bawah pabrik dan TIDAK boleh
+   * ditampilkan ke UMKM. `elapsedH` = jam yang sudah berjalan saat halaman dibuka (demo).
+   */
+  auction?: { start: number; floor: number; elapsedH: number };
   photo: string;
   /** object-position foto; foto yang sama dipotong berbeda untuk lot berbeda */
   focus: string;
@@ -65,6 +72,7 @@ export type Lot = {
 
 export const BUY_MODEL_LABEL: Record<BuyModel, string> = {
   tetap: "Harga tetap regional",
+  lelang: "Lelang terbalik",
 };
 
 /** Dokumen pemasukan atau pengeluaran: jenis, nomor, tanggal. Diisi hanya bila ada; tidak ada isian bawaan. */
@@ -127,7 +135,7 @@ export type Order = {
   title: string;
   unit: Unit;
   qty: number;
-  /** harga per satuan saat dibayar */
+  /** harga per satuan saat dibayar (untuk lelang: harga yang berlaku saat menekan bayar) */
   price: number;
   pickup: Pickup;
   address?: string;

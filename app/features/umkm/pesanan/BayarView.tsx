@@ -96,6 +96,12 @@ export default function BayarView() {
                   <dt className="text-text-muted">Jumlah yang harus dibayar</dt>
                   <dd className="font-display text-[24px] leading-7 tabular-nums tracking-[-0.02em]">{rupiah(total)}</dd>
                 </div>
+                {o.model === "lelang" && (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-text-muted">Batas waktu</dt>
+                    <dd className="font-medium">20 menit sejak lot dipesan</dd>
+                  </div>
+                )}
               </dl>
             </section>
 

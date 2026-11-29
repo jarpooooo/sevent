@@ -1,525 +1,249 @@
 "use client";
 
-import { animate, m as motion, useMotionValue, useTransform } from "motion/react";
+import { AnimatePresence, m as motion } from "motion/react";
+import { useSafeReducedMotion } from "../../../components/motion/useSafeReducedMotion";
 import Image from "next/image";
 import Link from "next/link";
-import MosaicLoop from "../../../components/mosaic/MosaicLoop";
-import { useSafeReducedMotion } from "../../../components/motion/useSafeReducedMotion";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  BadgeCheck,
-  Banknote,
-  Gavel,
-  Scale,
-  Search,
-  ShieldCheck,
-  Split,
-  Truck,
-  type LucideIcon,
-} from "lucide-react";
+import { useState } from "react";
+import MosaicCover from "../../../components/mosaic/MosaicCover";
 
-type Role = "umkm" | "pabrik";
-type Step = { icon: LucideIcon; t: string; d: string; tag: string };
+type Panel = {
+  id: "umkm" | "pabrik";
+  title: string;
+  desc: string;
+  image: string;
+  detailTitle: string;
+  steps: { t: string; d: string }[];
+  cta: { label: string; href: string };
+  seed: number;
+};
 
-const FLOWS: Record<Role, { label: string; steps: Step[]; cta: { label: string; href: string } }> = {
-  umkm: {
-    label: "Alur UMKM",
+const PANELS: Panel[] = [
+  {
+    id: "umkm",
+    title: "UMKM",
+    desc: "Cari bahan, pilih cara beli, terima di tempatmu.",
+    image: "/images/alur-umkm.webp",
+    detailTitle: "Alur UMKM",
     steps: [
+      { t: "Daftar dan verifikasi", d: "Alamat dan kontak terdaftar, lolos verifikasi singkat." },
+      { t: "Cari lot", d: "Pilih Regional (harga tetap) atau Lelang terbalik." },
       {
-        icon: Search,
-        t: "Cari & Pilih Bahan",
-        d: "Temukan berbagai jenis kain berkualitas langsung dari mitra pabrik dengan spesifikasi stok yang jelas.",
-        tag: "Katalog Real-time",
+        t: "Beli dan bayar",
+        d: "Tentukan jumlah, ambil sendiri atau diantar (ongkir ditanggung pembeli). Bayar lewat virtual account PJP; dana ditahan sampai barang diterima.",
       },
-      {
-        icon: Gavel,
-        t: "Pilih Cara Beli",
-        d: "Beli langsung dengan harga tetap atau ajukan lelang terbalik untuk mendapatkan penawaran terbaik.",
-        tag: "Harga Tetap & Lelang Terbalik",
-      },
-      {
-        icon: ShieldCheck,
-        t: "Bayar & Pantau",
-        d: "Lakukan pembayaran aman dan pantau status produksi serta pengiriman pesanan secara real-time.",
-        tag: "Pembayaran Aman & Tracking",
-      },
-      {
-        icon: Truck,
-        t: "Terima di Tempat",
-        d: "Pesanan kain dikirim langsung dan aman ke lokasi workshop atau tempat usaha Anda.",
-        tag: "Pengiriman Terjadwal",
-      },
+      { t: "Terima barang", d: "Konfirmasi barang tiba. Komplain terbuka 48 jam." },
     ],
-    cta: { label: "Cari Bahan Sekarang", href: "/katalog" },
+    cta: { label: "Daftar sebagai UMKM", href: "/masuk" },
+    seed: 3,
   },
-  pabrik: {
-    label: "Alur Pabrik",
+  {
+    id: "pabrik",
+    title: "Pabrik",
+    desc: "Catat sisa produksi, pilih kanal, terima hasil jualnya.",
+    image: "/images/alur-pabrik.webp",
+    detailTitle: "Alur Pabrik",
     steps: [
-      {
-        icon: BadgeCheck,
-        t: "Daftar dan verifikasi",
-        d: "Data pabrik dan dokumen pendukung diperiksa untuk menjamin kredibilitas mitra produksi.",
-        tag: "Verifikasi Mitra",
-      },
-      {
-        icon: Scale,
-        t: "Buat halaman lot",
-        d: "Isi kategori kain, total berat, dan harga per kg dengan cepat dan terstruktur.",
-        tag: "Manajemen Lot / Kg",
-      },
-      {
-        icon: Split,
-        t: "Pilih kanal jual",
-        d: "Pasarkan melalui kanal Regional harga tetap, atau ikuti mekanisme Lelang terbalik.",
-        tag: "Regional & Lelang Terbalik",
-      },
-      {
-        icon: Banknote,
-        t: "Terima hasil",
-        d: "Pembayaran masuk langsung ke pabrik setelah transaksi selesai. Komisi 2% ditanggung pabrik.",
-        tag: "Komisi Transparan 2%",
-      },
+      { t: "Daftar dan verifikasi", d: "Data pabrik dan dokumen pendukung diperiksa." },
+      { t: "Buat halaman lot", d: "Isi kategori, berat, dan harga per kg." },
+      { t: "Pilih kanal jual", d: "Regional harga tetap, atau Lelang terbalik." },
+      { t: "Terima hasil", d: "Pembayaran masuk langsung ke pabrik. Komisi 2% ditanggung pabrik." },
     ],
     cta: { label: "Daftar sebagai pabrik", href: "/masuk" },
+    seed: 11,
   },
-};
+];
 
-const ROLES = Object.keys(FLOWS) as Role[];
+// Zona teks default yang selalu tertutup (pecahan panel). Sengaja lebih lebar dari teksnya:
+// satu baris tile di atas dan di bawah teks, serta seluruh lebar panel, ikut tertutup. Foto hanya
+// terbuka di pita atas dan bawah, jadi tidak ada potongan foto yang menempel di dekat tulisan.
+const KEEP = [{ x0: 0, x1: 1, y0: 0.28, y1: 0.84 }];
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-type Pt = { x: number; y: number };
-type Seg = { a: Pt; b: Pt; d: string };
-
-/** Ukur kartu (offset* mengabaikan transform animasi) lalu buat kurva antar kartu. */
-function measure(list: HTMLElement): { segs: Seg[]; w: number; h: number } {
-  const cards = Array.from(list.children) as HTMLElement[];
-  const desktop = list.clientWidth >= 640;
-  const segs: Seg[] = [];
-  for (let i = 0; i < cards.length - 1; i++) {
-    const c1 = cards[i];
-    const c2 = cards[i + 1];
-    let a: Pt, b: Pt, d: string;
-    if (desktop) {
-      // Benang menempel di sisi dalam tiap kartu (sisi yang menghadap tengah)
-      const edge = (c: HTMLElement, idx: number) => ({
-        x: idx % 2 ? c.offsetLeft : c.offsetLeft + c.offsetWidth,
-        y: c.offsetTop + c.offsetHeight / 2,
-      });
-      a = edge(c1, i);
-      b = edge(c2, i + 1);
-      const mx = (a.x + b.x) / 2;
-      d = `M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`;
-    } else {
-      a = { x: c1.offsetLeft + c1.offsetWidth / 2, y: c1.offsetTop + c1.offsetHeight };
-      b = { x: c2.offsetLeft + c2.offsetWidth / 2, y: c2.offsetTop };
-      const my = (a.y + b.y) / 2;
-      d = `M${a.x},${a.y} C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`;
-    }
-    segs.push({ a, b, d });
-  }
-  return { segs, w: list.clientWidth, h: list.clientHeight };
-}
-
-const RISE = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
-};
-
-/** Pola titik di kanvas yang bergelombang pelan. Diam bila pengunjung minta gerak dikurangi. */
-/**
- * Potongan foto bermosaik yang menempel di tepi layar. Satu kotak = TILE px, sama dengan strip
- * mosaik di beranda. Posisi dipilih tangan (bukan Math.random) supaya hasil server = klien.
- */
-const TILE = 112;
-const PIECES = [
-  { src: "/images/alur-umkm.webp", side: "left", top: "12%", rows: 3, seed: 51, pos: "50% 40%" },
-  { src: "/images/chip-2.webp", side: "right", top: "26%", rows: 2, seed: 52, pos: "50% 50%" },
-  { src: "/images/alur-pabrik.webp", side: "left", top: "56%", rows: 2, seed: 53, pos: "40% 50%" },
-  { src: "/images/chip-3.webp", side: "right", top: "66%", rows: 3, seed: 54, pos: "50% 60%" },
-] as const;
-
-const DRAW_S = 0.5; // lama satu ruas benang mengalir
-
-/**
- * Satu ruas benang: jalur dasar putus-putus + jalur progres. Panah duduk tepat di ujung depan
- * jalur progres (satu nilai `p` menggerakkan keduanya), jadi selalu memimpin alirannya.
- */
-function Thread({ d, on, lead, delay }: { d: string; on: boolean; lead: boolean; delay: number }) {
-  const p = useMotionValue(0);
-  const shown = useTransform(p, (v) => (v > 0.001 ? 1 : 0));
-  const pathRef = useRef<SVGPathElement>(null);
-  const arrowRef = useRef<SVGGElement>(null);
-  const reduce = !!useSafeReducedMotion();
-
-  useEffect(() => {
-    const place = (v: number) => {
-      const path = pathRef.current;
-      const g = arrowRef.current;
-      if (!path || !g) return;
-      const len = path.getTotalLength();
-      const at = Math.min(v * len, len - 5); // berhenti tepat sebelum titik kartu tujuan
-      const t0 = path.getPointAtLength(Math.max(0, at - 1));
-      const t1 = path.getPointAtLength(Math.min(len, at + 1));
-      const tip = path.getPointAtLength(Math.max(0, at));
-      const deg = (Math.atan2(t1.y - t0.y, t1.x - t0.x) * 180) / Math.PI;
-      g.setAttribute("transform", `translate(${tip.x} ${tip.y}) rotate(${deg})`);
-      // Tampil saat sedang mengalir, atau diam di ujung ruas terdepan
-      g.style.opacity = v > 0.03 && (lead || v < 0.999) ? "1" : "0";
-    };
-    place(p.get());
-    const unsub = p.on("change", place);
-    const ctl = animate(p, on ? 1 : 0, { duration: reduce ? 0 : DRAW_S, ease: "easeInOut", delay: on && !reduce ? delay : 0 });
-    return () => {
-      unsub();
-      ctl.stop();
-    };
-  }, [on, lead, delay, d, p, reduce]);
-
-  return (
-    <g>
-      {/* Ukur dari jalur dasar: tanpa atribut pathLength yang dipasang motion */}
-      <path ref={pathRef} d={d} fill="none" stroke="var(--color-mark-muted)" strokeWidth={2} strokeDasharray="4 7" strokeLinecap="round" />
-      <motion.path
-        d={d}
-        fill="none"
-        stroke="var(--color-brand)"
-        strokeWidth={2.5}
-        strokeLinecap="round"
-        style={{ pathLength: p, opacity: shown }}
-      />
-      <g ref={arrowRef} style={{ opacity: 0 }} className="transition-opacity duration-150">
-        <path d="M1 0 -9 -5.5 -6.5 0 -9 5.5Z" fill="var(--color-brand)" />
-      </g>
-    </g>
-  );
-}
-
-function DotWave() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const reduce = !!useSafeReducedMotion();
-
-  useEffect(() => {
-    const c = ref.current;
-    const ctx = c?.getContext("2d");
-    if (!c || !ctx) return;
-    const color = getComputedStyle(c).getPropertyValue("--color-mark-muted").trim() || "#b7c0b8";
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const GAP = 22;
-    let w = 0;
-    let h = 0;
-    let raf = 0;
-    let visible = true;
-
-    const draw = (t: number) => {
-      const s = t / 1000;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      for (let y = GAP / 2; y < h; y += GAP) {
-        for (let x = GAP / 2; x < w; x += GAP) {
-          const wave = Math.sin(x * 0.011 + y * 0.004 + s * 0.9);
-          const dy = wave * 5 + Math.sin(y * 0.02 + s * 0.5) * 1.5;
-          const r = 1.05 + wave * 0.35;
-          ctx.moveTo(x + r, y + dy);
-          ctx.arc(x, y + dy, r, 0, Math.PI * 2);
-        }
-      }
-      ctx.fill();
-    };
-    const loop = (t: number) => {
-      draw(t);
-      raf = requestAnimationFrame(loop);
-    };
-    const start = () => {
-      cancelAnimationFrame(raf);
-      if (reduce) draw(0);
-      else if (visible) raf = requestAnimationFrame(loop);
-    };
-
-    const ro = new ResizeObserver(() => {
-      w = c.clientWidth;
-      h = c.clientHeight;
-      c.width = w * dpr;
-      c.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      start();
-    });
-    // Hemat baterai: berhenti menggambar saat kanvas di luar layar
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible) start();
-      else cancelAnimationFrame(raf);
-    });
-    ro.observe(c);
-    io.observe(c);
-    return () => {
-      ro.disconnect();
-      io.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [reduce]);
-
-  return <canvas ref={ref} className="block size-full" />;
-}
-
 export default function AlurKerja() {
-  const [role, setRole] = useState<Role>("umkm");
-  // `from` = langkah sebelumnya, untuk jeda benang yang mengalir ruas demi ruas
-  const [{ active, from }, setStep] = useState<{ active: number | null; from: number }>({ active: null, from: -1 });
-  const setActive = (i: number | null) => setStep((s) => ({ active: i, from: s.active ?? -1 }));
-  const [intro, setIntro] = useState(true); // reveal awal hanya sekali; ganti tab tanpa jeda
-  const [geo, setGeo] = useState<{ segs: Seg[]; w: number; h: number }>({ segs: [], w: 0, h: 0 });
-  const listRef = useRef<HTMLOListElement>(null);
-  const flow = FLOWS[role];
+  const [active, setActive] = useState<Panel["id"] | null>(null);
+  const [origin, setOrigin] = useState({ x: 0.5, y: 0.5 });
+  const reduce = !!useSafeReducedMotion();
 
-  useLayoutEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setGeo(measure(el)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [role]);
-
-  // Mobile: langkah aktif mengikuti scroll. Kartu yang melewati pita tengah layar jadi aktif.
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const mq = window.matchMedia("(max-width: 639px)");
-    let io: IntersectionObserver | null = null;
-    const setup = () => {
-      io?.disconnect();
-      io = null;
-      if (!mq.matches) return;
-      io = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (!e.isIntersecting) continue;
-            const i = Number((e.target as HTMLElement).dataset.i);
-            setStep((s) => (s.active === i ? s : { active: i, from: s.active ?? -1 }));
-          }
-        },
-        { rootMargin: "-45% 0px -50% 0px" },
-      );
-      for (const c of Array.from(el.children)) io.observe(c);
-    };
-    setup();
-    mq.addEventListener("change", setup);
-    return () => {
-      mq.removeEventListener("change", setup);
-      io?.disconnect();
-    };
-  }, [role]);
-
-  const pick = (i: number) => {
-    if (i !== active) setActive(i);
+  // Gelombang membuka dari titik masuk kursor (atau tengah panel untuk keyboard/sentuh)
+  const enter = (id: Panel["id"], e?: React.PointerEvent<HTMLDivElement>) => {
+    if (e) {
+      const r = e.currentTarget.getBoundingClientRect();
+      setOrigin({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+    } else {
+      setOrigin({ x: 0.5, y: 0.5 });
+    }
+    setActive(id);
   };
-
-  const switchRole = (r: Role) => {
-    if (r === role) return;
-    setRole(r);
-    setIntro(false);
-    setStep({ active: null, from: -1 });
-  };
-
-  const reachedTo = active ?? -1;
 
   return (
     <section
-      aria-labelledby="alur-judul"
-      className="relative px-6 pb-24 pt-[calc(var(--nav-h)+28px)] md:pb-28 md:pt-[calc(var(--nav-h)+40px)]">
-      {/* Hanya >=1360px: talang samping kontainer 1040px baru muat satu kotak 112px tanpa kena kartu */}
-      {PIECES.map((pc, i) => (
-        <motion.div
-          key={pc.src}
-          aria-hidden="true"
-          className="pointer-events-none absolute hidden overflow-hidden bg-inverse min-[1360px]:block"
-          style={{
-            top: pc.top,
-            [pc.side]: 0,
-            width: TILE,
-            height: TILE * pc.rows,
-          }}
-          initial={{ opacity: 0, x: pc.side === "left" ? -24 : 24 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.9, ease: EASE, delay: 0.6 + i * 0.12 }}
-        >
-          <Image src={pc.src} alt="" fill sizes="112px" className="object-cover" style={{ objectPosition: pc.pos }} />
-          <MosaicLoop cols={1} rows={pc.rows} seed={pc.seed} line={1} slow={1.1} className="absolute inset-0" />
-        </motion.div>
-      ))}
-
-      <motion.header
-        className="mx-auto max-w-[1040px] text-center"
-        initial="hidden"
-        animate="show"
-        variants={{ show: { transition: { staggerChildren: 0.08 } } }}
-      >
-        <motion.p variants={RISE} className="text-[13px] font-medium uppercase tracking-[0.14em] text-brand">Cara kerja platform</motion.p>
-        <motion.h1 variants={RISE} id="alur-judul" className="mt-3 font-display text-[clamp(34px,4.6vw,58px)] leading-[1.04] tracking-[-0.035em] md:whitespace-nowrap">
-          Bagaimana Alur Kerjanya?
-        </motion.h1>
-        <motion.p variants={RISE} className="mx-auto mt-3 max-w-[560px] text-[clamp(16px,1.3vw,18px)] leading-[1.55] text-text-muted">
-          Empat langkah, dari sisa produksi pabrik sampai kain tiba di tempat usaha. Pilih peranmu.
-        </motion.p>
-
-        <motion.div variants={RISE} className="mt-6 flex justify-center">
-          <div role="tablist" aria-label="Pilih alur" className="flex w-full max-w-[360px] rounded-full border border-line bg-card p-1 sm:inline-flex sm:w-auto sm:max-w-none">
-            {ROLES.map((r) => {
-              const on = r === role;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  role="tab"
-                  id={`tab-${r}`}
-                  aria-selected={on}
-                  aria-controls="alur-langkah"
-                  onClick={() => switchRole(r)}
-                  className={`relative flex-1 whitespace-nowrap rounded-full px-3 py-2.5 text-[14px] font-medium sm:flex-none sm:px-5 sm:text-[15px] transition-colors duration-300 ${
-                    on ? "text-on-dark" : "text-text-muted hover:text-text"
-                  }`}
-                >
-                  {on && (
-                    <motion.span
-                      layoutId="alur-pill"
-                      className="absolute inset-0 rounded-full bg-brand"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    />
-                  )}
-                  <span className="relative">{FLOWS[r].label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </motion.div>
-      </motion.header>
-
-      <div id="alur-langkah" role="tabpanel" aria-labelledby={`tab-${role}`} className="relative isolate mx-auto mt-10 max-w-[1040px] md:mt-12">
-        {/* Pola titik bergelombang; -z-10 di dalam `isolate` = selalu di bawah kartu, garis, dan tombol */}
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-10 -bottom-12 top-0 -z-10 [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_75%)]"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.7 }}
-          transition={{ duration: 1.2, delay: 0.3 }}
-        >
-          <DotWave />
-        </motion.div>
-        {/* Benang penghubung: jalur dasar putus-putus, lalu jalur progres sampai kartu aktif */}
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 overflow-visible"
-          width={geo.w}
-          height={geo.h}
-          viewBox={`0 0 ${geo.w || 1} ${geo.h || 1}`}
-        >
-          {geo.segs.map((s, i) => (
-            <Thread
-              key={`${role}-${i}`}
-              d={s.d}
-              on={i < reachedTo}
-              lead={i === reachedTo - 1}
-              delay={Math.max(0, i - Math.max(from, 0)) * DRAW_S}
-            />
-          ))}
-          {geo.segs.flatMap((s, i) => [
-            [s.a, i],
-            [s.b, i + 1],
-          ] as const).map(([p, card], k) => (
-            <circle
-              key={k}
-              cx={p.x}
-              cy={p.y}
-              r={4.5}
-              className="transition-[fill] duration-300"
-              fill={card <= reachedTo ? "var(--color-brand)" : "var(--color-mark-muted)"}
-            />
-          ))}
-        </svg>
-
-        <motion.ol
-          key={role}
-          ref={listRef}
-          className="relative flex flex-col sm:grid sm:grid-cols-2 sm:gap-x-[12%] sm:gap-y-6"
-          initial="hidden"
-          animate="show"
-          variants={{ show: { transition: { staggerChildren: 0.09, delayChildren: intro ? 0.35 : 0 } } }}
-        >
-          {flow.steps.map((s, i) => {
-            const on = active === i;
-            const Icon = s.icon;
-            return (
-              <motion.li
-                key={s.t}
-                data-i={i}
-                tabIndex={0}
-                aria-current={on ? "step" : undefined}
-                onPointerEnter={(e) => e.pointerType === "mouse" && pick(i)}
-                onClick={() => pick(i)}
-                onFocus={() => active !== i && pick(i)}
-                variants={{
-                  hidden: { opacity: 0, y: 18 },
-                  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
-                }}
-                // Desktop: tiap kartu membentang 2 baris, mulai 1 baris di bawah kartu sebelumnya,
-                // jadi kartu berikutnya mulai di tengah tinggi kartu sebelumnya.
-                style={{ gridRow: `${i + 1} / span 2`, gridColumn: (i % 2) + 1 }}
-                className={`relative w-[calc(100%-1.5rem)] cursor-pointer outline-none sm:w-auto sm:self-start ${
-                  i % 2 ? "ml-auto sm:ml-0" : ""
-                } ${i > 0 ? "mt-10 sm:mt-0" : ""}`}
-              >
-                <motion.div
-                  initial={false}
-                  animate={{ y: on ? -6 : 0 }}
-                  transition={{ type: "spring", stiffness: 360, damping: 26 }}
-                  className={`relative flex flex-col overflow-hidden rounded-[2px] border bg-card p-6 transition-[border-color,box-shadow] duration-300 md:p-7 ${
-                    on
-                      ? "border-brand shadow-[0_18px_40px_-18px_var(--color-border-strong)]"
-                      : "border-line hover:border-border-strong"
-                  } [li:focus-visible>&]:outline [li:focus-visible>&]:outline-2 [li:focus-visible>&]:outline-offset-3 [li:focus-visible>&]:outline-focus`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`flex size-11 items-center justify-center rounded-full transition-colors duration-300 ${
-                        on ? "bg-brand text-on-dark" : "bg-brand-soft text-brand"
-                      }`}
-                    >
-                      <Icon aria-hidden="true" className="size-5" strokeWidth={1.8} />
-                    </span>
-                    <span
-                      className={`font-display text-[28px] leading-none tracking-[-0.03em] tabular-nums transition-colors duration-300 ${
-                        on ? "text-brand" : "text-text-faint"
-                      }`}
-                    >
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <h2 className="mt-5 font-display text-[22px] leading-tight tracking-[-0.02em]">{s.t}</h2>
-                  <p className="mt-2 text-[15px] leading-[1.55] text-text-soft">{s.d}</p>
-                  <span className="mt-5 w-fit rounded-full bg-brand-soft px-3 py-1 text-[12.5px] font-medium text-brand">
-                    {s.tag}
-                  </span>
-
-                </motion.div>
-              </motion.li>
-            );
-          })}
-        </motion.ol>
-
-        <motion.div
-          className="relative mt-16 text-center"
-          initial="hidden"
-          animate="show"
-          variants={{ hidden: RISE.hidden, show: { ...RISE.show, transition: { ...RISE.show.transition, delay: 0.85 } } }}
-        >
-          <Link
-            href={flow.cta.href}
-            className="inline-block rounded-[2px] bg-brand px-[26px] py-3.5 text-[16px] font-medium text-on-dark transition-colors hover:bg-brand-hover"
+      aria-label="Alur kerja"
+      className="flex min-h-svh flex-col pt-[72px] md:h-svh md:min-h-0 md:flex-row"
+      onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+    >
+      {PANELS.map((p) => {
+        const on = active === p.id;
+        return (
+          <div
+            key={p.id}
+            onPointerEnter={(e) => e.pointerType === "mouse" && enter(p.id, e)}
+            onFocus={() => setActive(p.id)}
+            className={`relative flex-1 overflow-hidden bg-inverse transition-[min-height] duration-500 md:min-h-0 ${
+              on ? "min-h-[860px]" : "min-h-[max(340px,calc((100svh-72px)/2))]"
+            }`}
           >
-            {flow.cta.label}
-          </Link>
-        </motion.div>
-      </div>
+            {/* Pembatas tengah 4px per panel, warna bg (bukan border aksen) */}
+            <span
+              aria-hidden="true"
+              className={`absolute inset-y-0 z-10 hidden w-1 bg-surface md:block ${p.id === "umkm" ? "right-0" : "left-0"}`}
+            />
+            <motion.div
+              className="absolute inset-0"
+              initial={false}
+              animate={{ scale: on && !reduce ? 1.04 : 1 }}
+              transition={{ duration: 1.2, ease: EASE }}
+            >
+              <Image
+                src={p.image}
+                alt=""
+                fill
+                priority
+                sizes="(min-width: 768px) 50vw, 100vw"
+                className="object-cover"
+              />
+            </motion.div>
+            <MosaicCover
+              cols={6}
+              rows={8}
+              openRatio={0.34}
+              seed={p.seed}
+              keeps={KEEP}
+              hidden={on}
+              origin={on ? origin : { x: 0.5, y: 0.5 }}
+              startDelay={p.id === "umkm" ? 0.2 : 0.45}
+              className="absolute inset-0"
+            />
+            {/* Peredam di atas mosaik: teks putih terbaca sejak daun jendela pertama bergerak */}
+            <motion.div
+              aria-hidden="true"
+              className="absolute inset-0 bg-scrim"
+              initial={false}
+              animate={{ opacity: on ? 1 : 0 }}
+              transition={{ duration: 0.6, ease: EASE }}
+            />
+
+            {/* Tampilan awal */}
+            <motion.div
+              className="absolute inset-0 flex flex-col justify-center px-8 md:px-[60px]"
+              initial={false}
+              animate={{ opacity: on ? 0 : 1, y: on && !reduce ? -12 : 0 }}
+              transition={{ duration: on ? 0.25 : 0.5, ease: EASE, delay: on ? 0 : 0.25 }}
+              style={{ pointerEvents: on ? "none" : "auto" }}
+            >
+              <button
+                type="button"
+                aria-expanded={on}
+                onClick={() => (on ? setActive(null) : enter(p.id))}
+                className="flex w-fit flex-col items-start text-left"
+              >
+                <h2 className="font-display text-[clamp(56px,6vw,84px)] leading-none tracking-[-0.04em]">
+                  {p.title}
+                </h2>
+                <p className="mt-6 max-w-[420px] text-[clamp(17px,1.4vw,20px)] leading-[1.5] text-text-muted">
+                  {p.desc}
+                </p>
+                <span className="mt-6 flex items-center gap-2.5 text-[15px] font-medium text-brand">
+                  <span aria-hidden="true" className="size-[10px] rounded-full bg-accent" />
+                  <span className="hidden md:inline">Arahkan kursor untuk lihat alurnya</span>
+                  <span className="md:hidden">Ketuk untuk lihat alurnya</span>
+                </span>
+              </button>
+            </motion.div>
+
+            {/* Detail alur */}
+            <div
+              aria-hidden={!on}
+              className={`absolute inset-0 flex flex-col overflow-y-auto px-8 pb-10 pt-12 text-on-dark md:px-[60px] md:pb-[clamp(16px,4svh,40px)] md:pt-[clamp(16px,5svh,48px)] ${
+                on ? "" : "pointer-events-none"
+              }`}
+            >
+              <AnimatePresence>
+                {on && (
+                  <motion.div
+                    key="detail"
+                    className="flex min-h-full flex-col"
+                    initial="hidden"
+                    animate="show"
+                    exit="out"
+                    variants={{
+                      hidden: {},
+                      show: { transition: { staggerChildren: 0.07, delayChildren: 0.3 } },
+                      out: { opacity: 0, transition: { duration: 0.15 } },
+                    }}
+                  >
+                    <h3 className="overflow-hidden pb-1 font-display text-[clamp(40px,4.2vw,60px)] leading-none tracking-[-0.03em] md:text-[clamp(30px,min(4.2vw,7svh),60px)]">
+                      <motion.span
+                        className="block"
+                        variants={{
+                          hidden: { y: reduce ? "0%" : "105%", opacity: reduce ? 0 : 1 },
+                          show: { y: "0%", opacity: 1, transition: { duration: 0.8, ease: EASE } },
+                        }}
+                      >
+                        {p.detailTitle}
+                      </motion.span>
+                    </h3>
+                    <ol className="mt-8 flex flex-col gap-6 md:mt-[clamp(12px,4svh,40px)] md:gap-[clamp(10px,2.6svh,24px)]">
+                      {p.steps.map((s, i) => (
+                        <motion.li
+                          key={s.t}
+                          className="flex items-start gap-[clamp(12px,1.6vw,18px)]"
+                          variants={{
+                            hidden: { opacity: 0, y: reduce ? 0 : 14 },
+                            show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
+                          }}
+                        >
+                          <span
+                            className={`font-display flex size-9 shrink-0 items-center justify-center rounded-full text-[16px] md:size-[clamp(28px,4.2svh,36px)] md:text-[clamp(13px,1.9svh,16px)] ${
+                              i === p.steps.length - 1 ? "bg-accent text-text" : "bg-brand text-on-dark"
+                            }`}
+                          >
+                            {i + 1}
+                          </span>
+                          <div>
+                            <p className="font-display text-[22px] leading-tight tracking-[-0.02em] md:text-[clamp(18px,3.1svh,24px)]">
+                              {s.t}
+                            </p>
+                            <p className="mt-1 max-w-[460px] text-[15px] leading-[23px] text-on-dark/80 md:text-[clamp(13px,2svh,16px)] md:leading-[1.45]">
+                              {s.d}
+                            </p>
+                          </div>
+                        </motion.li>
+                      ))}
+                    </ol>
+                    <motion.div
+                      className="mt-auto pt-8 md:pt-[clamp(12px,3svh,32px)]"
+                      variants={{
+                        hidden: { opacity: 0, y: reduce ? 0 : 14 },
+                        show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
+                      }}
+                    >
+                      <motion.div whileTap={{ scale: 0.96 }} className="w-fit">
+                        <Link
+                          href={p.cta.href}
+                          className="block rounded-[2px] bg-card px-[26px] py-3.5 text-[16px] font-medium text-brand transition-colors hover:bg-brand-soft md:py-[clamp(10px,1.8svh,14px)]"
+                        >
+                          {p.cta.label}
+                        </Link>
+                      </motion.div>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        );
+      })}
     </section>
   );
 }
