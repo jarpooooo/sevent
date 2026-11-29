@@ -2,26 +2,29 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { HOME_OF, takeLogoutFlag, useRole } from "./session";
+import { HOME_OF, type Role, takeLogoutFlag, useRole } from "./session";
 
 /**
- * Pembatas akses untuk demo (bukan keamanan sungguhan).
- *  - "not-pabrik": halaman pembeli. Terbuka untuk tamu dan UMKM; pabrik, admin, dan EXIM dialihkan ke halaman kerjanya.
- *  - "pabrik"    : halaman pabrik. Peran lain dialihkan ke halaman kerjanya, tamu ke halaman masuk.
- *  - "admin"     : panel admin. Sama seperti di atas.
- *  - "login"     : halaman akun. Tamu dialihkan ke halaman masuk.
+ * Pembatas akses untuk demo (bukan keamanan sungguhan; aturan data ada di store dan firestore.rules).
+ *  - "not-pabrik"    : halaman pembeli bahan. Terbuka untuk tamu dan UMKM; peran lain dialihkan ke halaman kerjanya.
+ *  - "tamu-pengguna" : beranda dan katalog workshop. Terbuka untuk tamu dan Pengguna; peran lain dialihkan.
+ *  - peran (umkm, pabrik, admin, pengguna): hanya peran itu. Peran lain dialihkan ke halaman kerjanya, tamu ke halaman masuk.
+ *  - "login"         : halaman akun. Tamu dialihkan ke halaman masuk.
  */
-type Mode = "not-pabrik" | "pabrik" | "admin" | "login";
+type Mode = "not-pabrik" | "tamu-pengguna" | Role | "login";
+
+const OPEN: Partial<Record<Mode, Role>> = { "not-pabrik": "umkm", "tamu-pengguna": "pengguna" };
 
 export default function RoleGuard({ mode, children }: { mode: Mode; children: React.ReactNode }) {
   const role = useRole();
   const router = useRouter();
+  const open = OPEN[mode];
 
   let to: string | null = null;
   if (role === null) {
-    if (mode !== "not-pabrik") to = "/masuk";
+    if (!open) to = "/masuk";
   } else if (role && mode !== "login") {
-    const ok = mode === "not-pabrik" ? role === "umkm" : role === mode;
+    const ok = role === (open ?? mode);
     if (!ok) to = HOME_OF[role];
   }
 
@@ -31,8 +34,8 @@ export default function RoleGuard({ mode, children }: { mode: Mode; children: Re
     router.replace(to === "/masuk" && takeLogoutFlag() ? "/" : to);
   }, [to, router]);
 
-  // Halaman pembeli tampil langsung (isi dirender server); halaman login/pabrik menunggu peran diketahui
-  const wait = mode === "not-pabrik" ? false : role === undefined;
+  // Halaman terbuka tampil langsung (isi dirender server); halaman berperan menunggu peran diketahui
+  const wait = open ? false : role === undefined;
   if (to || wait) return <div className="min-h-svh" aria-hidden="true" />;
   return <>{children}</>;
 }

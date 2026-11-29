@@ -7,13 +7,16 @@ import MosaicCover from "../../../components/mosaic/MosaicCover";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 import { useSafeReducedMotion } from "../../../components/motion/useSafeReducedMotion";
 import { inputBox, panel } from "../../../components/ui/styles";
-import { Field } from "../../akun/FormParts";
 import Glyph from "../../akun/Glyph";
 import { emailValid, phoneValid } from "../../akun/profil";
+import { Field, Select } from "../../akun/FormParts";
+import { useAccount, useRole, useSession } from "../../auth/session";
+import { useWorkshops } from "../../workshop/store";
+import { addMessage } from "./messages";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-type Peran = "umkm" | "pabrik" | "lain";
+type Peran = "umkm" | "pabrik" | "peserta" | "lain";
 
 const PERAN: { v: Peran; t: string; d: string; seed: number; tips: string }[] = [
   {
@@ -29,6 +32,13 @@ const PERAN: { v: Peran; t: string; d: string; seed: number; tips: string }[] = 
     d: "Punya sisa produksi",
     seed: 8,
     tips: "Sebut jenis sisa, perkiraan jumlah, dan lokasi pabrik. Kami jelaskan cara menayangkan lot dan dokumen yang diminta.",
+  },
+  {
+    v: "peserta",
+    t: "Peserta workshop",
+    d: "Tanya soal workshop",
+    seed: 11,
+    tips: "Pilih workshop yang ditanyakan. Pesanmu juga tampil untuk UMKM penyelenggaranya.",
   },
   {
     v: "lain",
@@ -69,9 +79,18 @@ export default function KontakView() {
   const reduce = useSafeReducedMotion();
   const fid = (k: string) => `${id}-${k}`;
 
-  const [peran, setPeran] = useState<Peran>("umkm");
-  const [nama, setNama] = useState("");
-  const [kontak, setKontak] = useState("");
+  const role = useRole();
+  const account = useAccount();
+  const session = useSession();
+  const workshops = useWorkshops();
+  // Pilihan awal mengikuti peran yang masuk; nama dan kontak terisi dari akun sampai diubah
+  const [peranPick, setPeran] = useState<Peran | null>(null);
+  const peran: Peran = peranPick ?? (role === "pengguna" ? "peserta" : role === "pabrik" ? "pabrik" : "umkm");
+  const [namaIn, setNama] = useState<string | null>(null);
+  const [kontakIn, setKontak] = useState<string | null>(null);
+  const nama = namaIn ?? account?.name ?? "";
+  const kontak = kontakIn ?? account?.email ?? "";
+  const [wsId, setWsId] = useState("");
   const [x1, setX1] = useState(""); // isian khusus peran: jenis kain / jenis sisa / topik
   const [x2, setX2] = useState(""); // jumlah (kg), opsional
   const [kota, setKota] = useState("");
@@ -109,6 +128,16 @@ export default function KontakView() {
       el?.focus({ preventScroll: true });
       return;
     }
+    const ws = workshops.find((w) => w.id === wsId);
+    addMessage({
+      peran,
+      nama: nama.trim(),
+      kontak: kontak.trim(),
+      topik: peran === "peserta" ? (ws?.title ?? "") : x1.trim(),
+      pesan: pesan.trim(),
+      ...(peran === "peserta" && ws ? { workshopId: ws.id } : {}),
+      ...(session?.uid ? { userId: session.uid } : {}),
+    });
     setSent(true);
   };
 
@@ -121,6 +150,7 @@ export default function KontakView() {
     setX2("");
     setKota("");
     setPesan("");
+    setWsId("");
   };
 
   return (
@@ -145,7 +175,7 @@ export default function KontakView() {
                 ))}
               </h1>
               <p className="mt-6 max-w-[500px] text-[18px] leading-7 text-text-muted">
-                Penjahit yang cari bahan, atau pabrik yang punya sisa produksi: tulis saja. Kami balas lewat WhatsApp atau email.
+                Penjahit yang cari bahan, pabrik yang punya sisa produksi, atau peserta workshop: tulis saja. Kami balas lewat WhatsApp atau email.
               </p>
             </div>
 
@@ -225,7 +255,7 @@ export default function KontakView() {
                   <div className="flex flex-col gap-2">
                     <h3 className="font-display text-[30px] leading-[1.1] tracking-[-0.03em]">Pesan tercatat</h3>
                     <p className="max-w-[460px] text-[15px] leading-6 text-text-muted">
-                      Terima kasih, {nama.trim().split(/\s+/)[0]}. Pesan hanya tercatat di halaman ini: pengiriman sungguhan belum tersambung (demo).
+                      Terima kasih, {nama.trim().split(/\s+/)[0]}. Pesan tersimpan di browser ini{peran === "peserta" && wsId ? " dan tampil untuk UMKM penyelenggara workshop" : ""}. Balasan lewat email atau WhatsApp belum tersambung (demo).
                     </p>
                   </div>
                   <dl className="flex flex-col gap-2.5 text-[14px]">
@@ -233,7 +263,13 @@ export default function KontakView() {
                       [
                         ["Sebagai", aktif.t],
                         ["Kontak", kontak.trim()],
-                        ...(x1.trim() ? ([[peran === "umkm" ? "Kain" : peran === "pabrik" ? "Sisa produksi" : "Topik", x1.trim()]] as [string, string][]) : []),
+                        ...(peran === "peserta"
+                          ? wsId
+                            ? ([["Workshop", workshops.find((w) => w.id === wsId)?.title ?? ""]] as [string, string][])
+                            : []
+                          : x1.trim()
+                            ? ([[peran === "umkm" ? "Kain" : peran === "pabrik" ? "Sisa produksi" : "Topik", x1.trim()]] as [string, string][])
+                            : []),
                       ] as [string, string][]
                     ).map(([k, v]) => (
                       <div key={k} className="flex justify-between gap-4">
@@ -263,7 +299,7 @@ export default function KontakView() {
                 >
                   <fieldset className="flex flex-col gap-3">
                     <legend className="mb-1 text-[14px] font-medium">Kamu sebagai</legend>
-                    <div role="radiogroup" aria-label="Kamu sebagai" className="grid gap-2.5 sm:grid-cols-3">
+                    <div role="radiogroup" aria-label="Kamu sebagai" className="grid gap-2.5 sm:grid-cols-2">
                       {PERAN.map((r, i) => {
                         const on = peran === r.v;
                         return (
@@ -322,6 +358,17 @@ export default function KontakView() {
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.3, ease: EASE }}
                     >
+                      {peran === "peserta" ? (
+                        <Field label="Workshop yang ditanyakan" hint="Boleh kosong untuk pertanyaan umum." htmlFor={fid("ws")}>
+                          <Select
+                            id={fid("ws")}
+                            value={wsId}
+                            onChange={setWsId}
+                            placeholder="Pertanyaan umum"
+                            options={workshops.map((w) => ({ v: w.id, t: `${w.title}, ${w.organizer}` }))}
+                          />
+                        </Field>
+                      ) : (
                       <Field
                         label={peran === "umkm" ? "Jenis kain yang dicari" : peran === "pabrik" ? "Jenis sisa produksi" : "Topik"}
                         hint="Boleh kosong."
@@ -335,8 +382,9 @@ export default function KontakView() {
                           onChange={(e) => setX1(e.target.value)}
                         />
                       </Field>
-                      {peran === "lain" ? (
-                        <Field label="Asal atau instansi" hint="Boleh kosong." htmlFor={fid("kota")}>
+                      )}
+                      {peran === "lain" || peran === "peserta" ? (
+                        <Field label={peran === "peserta" ? "Asal kota" : "Asal atau instansi"} hint="Boleh kosong." htmlFor={fid("kota")}>
                           <input id={fid("kota")} className={inputBox} value={kota} onChange={(e) => setKota(e.target.value)} />
                         </Field>
                       ) : (

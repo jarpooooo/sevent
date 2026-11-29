@@ -16,12 +16,14 @@ const PHOTO: Record<Role, { src: string; pos: string; alt: string }> = {
   umkm: { src: "/images/umkm.webp", pos: "50% 40%", alt: "Penjahit UMKM bekerja dengan kain perca" },
   pabrik: { src: "/images/gudang.webp", pos: "50% 55%", alt: "Gudang pabrik tekstil" },
   admin: { src: "/images/hero.webp", pos: "50% 45%", alt: "Tumpukan material sisa tekstil" },
+  pengguna: { src: "/images/umkm.webp", pos: "50% 20%", alt: "Potongan kain dan pola jahit di atas meja" },
 };
 
 const ROLE_NOTE: Record<Role, string> = {
   umkm: "Semakin lengkap, semakin mudah pabrik dan admin memercayai pesananmu.",
   pabrik: "Data ini tercetak di invoice dan laporan kepabeanan. Yang kosong tertulis \"menunggu\", bukan angka karangan.",
   admin: "Nama dan jabatan tercetak di kolom tanda tangan dokumen.",
+  pengguna: "Nama dan email ini tercetak di receipt workshop.",
 };
 
 /**

@@ -12,6 +12,7 @@ import { DOC_SPECS, type DocKind, docsFor } from "../../lib/documents/specs";
 import type { Order, Role } from "../../lib/domain/types";
 import { useRole } from "../auth/session";
 import { useOrder } from "../umkm/pesanan/orders";
+import { SAMPLES } from "../umkm/pesanan/samples";
 import { pendingCount, useDocInput } from "./DokumenMenu";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -291,7 +292,8 @@ export default function PratinjauView() {
   const id = params.get("id");
   const jenis = params.get("jenis");
   const role = useRole();
-  const order = useOrder(id);
+  // pesanan contoh (tampil saat belum ada pesanan) tidak tersimpan; cari juga di sana seperti detail pesanan UMKM
+  const order = useOrder(id) ?? SAMPLES.find((r) => r.o.id === id)?.o;
 
   if (role === undefined) return null;
   if (!role) return null; // dijaga RoleGuard
@@ -316,5 +318,5 @@ export default function PratinjauView() {
       </section>
     );
   }
-  return <Preview key={`${order.id}-${kind}`} order={order} role={role} kind={kind} />;
+  return <Preview key={`${order.id}-${kind}`} order={order} role={role as Exclude<typeof role, "pengguna">} /* kind ada = peran punya dokumen, jadi bukan Pengguna */ kind={kind} />;
 }

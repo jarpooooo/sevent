@@ -50,6 +50,9 @@
   --color-mark-muted: #b7c0b8; /* belah ketupat pemisah */
   --color-dot-stock: #7cb2aa; /* titik stok */
   --color-dot-idle: #c9d0ca; /* indikator cerita belum aktif */
+  /* Seri grafik pendapatan UMKM; lolos validator dataviz di atas panel (teal brand terlalu kusam untuk isian grafik) */
+  --color-chart-workshop: #008a7a;
+  --color-chart-produk: var(--color-palette-ochre);
   --color-focus: var(--color-brand);
 
   --font-display: var(--font-archivo), "Archivo", system-ui, sans-serif;

@@ -4,7 +4,9 @@ import { Bell } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { panel } from "../../components/ui/styles";
-import { logout, type Role, ROLE_LABEL, useAccount, useRole } from "../auth/session";
+import Link from "next/link";
+import { logout, type Role, ROLE_LABEL, useAccount, useRole, useSession } from "../auth/session";
+import { accountKey, markAllRead, useMyNotifs } from "../notif/store";
 import ProfilForm from "./ProfilForm";
 import { useProfil } from "./profil";
 
@@ -19,6 +21,9 @@ const NOTIFS: Record<Role, { t: string; d: string; when: string; unread: boolean
     { t: "Verifikasi menunggu", d: "Ada akun yang menunggu pemeriksaan di Panel admin.", when: "Baru", unread: true },
     { t: "Konfirmasi kurir menunggu", d: "Paket terkirim perlu dikonfirmasi lewat kurir.", when: "Kemarin", unread: false },
   ],
+  pengguna: [
+    { t: "Workshop baru dibuka", d: "Lihat jadwal workshop offline dari UMKM di menu Workshop.", when: "Baru", unread: true },
+  ],
   pabrik: [
     { t: "Pesanan #KN-0192 masuk", d: "Siapkan lot Offcut denim polos.", when: "Baru", unread: true },
     { t: "Lot Offcut denim polos tayang", d: "Terlihat oleh UMKM di provinsimu.", when: "Kemarin", unread: true },
@@ -27,10 +32,27 @@ const NOTIFS: Record<Role, { t: string; d: string; when: string; unread: boolean
   ],
 };
 
+const ago = (iso: string) => {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  return m < 1 ? "Baru" : m < 60 ? `${m} menit lalu` : m < 1440 ? `${Math.round(m / 60)} jam lalu` : `${Math.round(m / 1440)} hari lalu`;
+};
+
+/** Notifikasi transaksi tersimpan (pembayaran berhasil, pesanan masuk) di atas, lalu contoh demo per peran. */
 function Notifikasi({ role }: { role: Role }) {
-  const [items, setItems] = useState(NOTIFS[role]);
+  const mine = useMyNotifs();
+  const session = useSession();
+  const [demo, setDemo] = useState(NOTIFS[role]);
+  const items = [
+    ...mine.map((n) => ({ key: n.id, t: n.t, d: n.d, when: ago(n.at), unread: !n.read, href: n.href })),
+    ...demo.map((n) => ({ key: n.t, ...n, href: undefined as string | undefined })),
+  ];
+  const readAll = () => {
+    const k = accountKey(session);
+    if (k) markAllRead(k);
+    setDemo((l) => l.map((n) => ({ ...n, unread: false })));
+  };
   return (
-    <section aria-label="Notifikasi" className={`${panel} overflow-hidden`}>
+    <section id="notifikasi" aria-label="Notifikasi" className={`${panel} scroll-mt-28 overflow-hidden`}>
       <div className="flex items-center justify-between px-6 py-5">
         <h2 className="flex items-center gap-2.5 text-[18px] font-medium">
           <Bell aria-hidden="true" className="size-[18px] text-brand" strokeWidth={1.8} />
@@ -38,7 +60,7 @@ function Notifikasi({ role }: { role: Role }) {
         </h2>
         <button
           type="button"
-          onClick={() => setItems((l) => l.map((n) => ({ ...n, unread: false })))}
+          onClick={readAll}
           className="text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
         >
           Tandai terbaca
@@ -46,7 +68,7 @@ function Notifikasi({ role }: { role: Role }) {
       </div>
       <ul role="region" aria-label="Daftar notifikasi" tabIndex={0} className="max-h-[320px] overflow-y-auto overscroll-contain">
         {items.map((n) => (
-          <li key={n.t} className="flex items-start gap-3 border-t border-border px-6 py-4">
+          <li key={n.key} className="flex items-start gap-3 border-t border-border px-6 py-4">
             <span
               aria-hidden="true"
               className={`mt-[7px] size-2 shrink-0 rounded-full ${n.unread ? "bg-brand" : "bg-border-strong"}`}
@@ -57,6 +79,11 @@ function Notifikasi({ role }: { role: Role }) {
                 {n.unread && <span className="sr-only"> (belum dibaca)</span>}
               </p>
               <p className="mt-0.5 text-[13px] text-text-muted">{n.d}</p>
+              {n.href && (
+                <Link href={n.href} className="mt-1 inline-block text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
+                  Buka
+                </Link>
+              )}
             </div>
             <span className="shrink-0 text-[12px] text-text-muted">{n.when}</span>
           </li>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Kerangka halaman kerja pabrik: judul, deskripsi, aksi opsional, lalu isi. */
+/** Kerangka halaman kerja (pabrik, UMKM penjual, Pengguna): sub-menu opsional, judul, deskripsi, aksi opsional, lalu isi. */
 export default function PabrikPage({
   label,
   title,
@@ -8,6 +8,7 @@ export default function PabrikPage({
   action,
   children,
   note,
+  nav,
 }: {
   label: string;
   title: string;
@@ -15,10 +16,13 @@ export default function PabrikPage({
   action?: ReactNode;
   children: ReactNode;
   note: string;
+  /** sub-menu di atas judul, mis. UsahaNav */
+  nav?: ReactNode;
 }) {
   return (
     <section aria-label={label} className="pt-[72px]">
       <div className="mx-auto max-w-[1440px] px-5 pb-10 pt-9 sm:px-10 lg:px-16">
+        {nav}
         <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-2.5">
             <h1 className="font-display text-[clamp(34px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">{title}</h1>

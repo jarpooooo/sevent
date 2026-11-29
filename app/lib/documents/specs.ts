@@ -48,4 +48,5 @@ export const DOC_SPECS: Record<DocKind, DocSpec> = {
 export const DOC_ORDER: DocKind[] = ["invoice", "laporan", "rekon"];
 
 /** Dokumen yang boleh dilihat peran tertentu. */
-export const docsFor = (role: Role): DocKind[] => DOC_ORDER.filter((k) => DOC_SPECS[k].roles.includes(role));
+/** Peran di luar dokumen (mis. Pengguna peserta workshop) mendapat daftar kosong. */
+export const docsFor = (role: string): DocKind[] => DOC_ORDER.filter((k) => (DOC_SPECS[k].roles as string[]).includes(role));

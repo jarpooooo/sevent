@@ -4,6 +4,13 @@ rules_version = '2';
 //  - users/{uid}  : dibuat sekali oleh pemiliknya saat login pertama (peran tidak bisa diubah klien).
 //  - lots/{id}    : katalog bisa dibaca siapa saja; hanya pabrik pemilik yang menulis.
 //  - orders/{id}  : hanya pembeli dan pabrik terkait yang membaca; UMKM membuat; pabrik mengubah status.
+//  - workshops/{id}         : dibaca siapa saja; hanya UMKM pemilik yang menulis.
+//  - workshop_tickets/{kode}: Pengguna terverifikasi (email_verified) membeli tiket atas namanya sendiri;
+//                             dibaca pemilik tiket dan UMKM penyelenggara; UMKM mengonfirmasi hadir.
+//  - messages/{id}          : siapa saja boleh mengirim pesan Kontak; tidak bisa dibaca dari klien.
+//  - products/{id}          : dibaca siapa saja; hanya UMKM pemilik yang menulis.
+//  - product_orders/{id}    : Pengguna terverifikasi membuat pesanan "menunggu"; status lunas hanya dari server (webhook PJP).
+// Catatan: aplikasi demo masih menyimpan workshop dan tiket di localStorage; aturan ini berlaku saat datanya pindah ke Firestore.
 // Catatan demo: peran dipilih pengguna saat login pertama. Untuk produksi, peran harus ditetapkan admin.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -20,7 +27,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['role', 'name', 'email', 'photoURL', 'createdAt'])
-        && request.resource.data.role in ['umkm', 'pabrik'];
+        && request.resource.data.role in ['umkm', 'pabrik', 'pengguna'];
       allow update, delete: if false;
     }
 
@@ -43,6 +50,109 @@ service cloud.firestore {
       allow update: if signedIn()
         && (resource.data.buyerId == request.auth.uid || resource.data.factoryId == request.auth.uid);
       allow delete: if false;
+    }
+
+    match /workshops/{workshopId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && roleOf(request.auth.uid) == 'umkm'
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.quota is int && request.resource.data.quota >= 1
+        && request.resource.data.price is int && request.resource.data.price >= 0
+        && request.resource.data.status in ['buka', 'tutup'];
+      allow update: if signedIn()
+        && roleOf(request.auth.uid) == 'umkm'
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.quota is int && request.resource.data.quota >= 1
+        && request.resource.data.status in ['buka', 'tutup'];
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Kode receipt dipakai sebagai id dokumen; id {workshopId}_{uid} di `workshop_seats` mencegah tiket ganda.
+    match /workshop_tickets/{code} {
+      function ws(id) {
+        return get(/databases/$(database)/documents/workshops/$(id)).data;
+      }
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || ws(resource.data.workshopId).ownerId == request.auth.uid);
+      allow create: if signedIn()
+        && roleOf(request.auth.uid) == 'pengguna'
+        && request.auth.token.email_verified == true
+        && request.resource.data.userId == request.auth.uid
+        && ws(request.resource.data.workshopId).status == 'buka'
+        // tiket berbayar dibuat "menunggu"; "lunas" hanya dari server setelah webhook PJP. Tiket gratis langsung "terdaftar".
+        && ((ws(request.resource.data.workshopId).price == 0 && request.resource.data.status == 'terdaftar')
+          || (ws(request.resource.data.workshopId).price > 0 && request.resource.data.status == 'menunggu'))
+        && request.resource.data.amount == ws(request.resource.data.workshopId).price
+        && existsAfter(/databases/$(database)/documents/workshop_seats/$(request.resource.data.workshopId + '_' + request.auth.uid));
+      // Pemilik tiket hanya boleh membatalkan; UMKM penyelenggara hanya boleh mengonfirmasi hadir.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && (
+          (resource.data.userId == request.auth.uid && request.resource.data.status == 'dibatalkan'
+            && resource.data.status in ['menunggu', 'terdaftar', 'lunas'])
+          || (ws(resource.data.workshopId).ownerId == request.auth.uid && request.resource.data.status == 'dikonfirmasi')
+        );
+      allow delete: if false;
+    }
+
+    // Satu kursi per Pengguna per workshop: dokumen dibuat bersama tiket dalam satu batch; tidak bisa dibuat dua kali.
+    // shortcut: kuota maksimum belum ditegakkan di aturan (butuh penghitung transaksional atau Cloud Function).
+    match /workshop_seats/{seatId} {
+      allow read: if signedIn() && seatId.split('_')[1] == request.auth.uid;
+      allow create: if signedIn()
+        && roleOf(request.auth.uid) == 'pengguna'
+        && request.auth.token.email_verified == true
+        && seatId == request.resource.data.workshopId + '_' + request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && roleOf(request.auth.uid) == 'umkm'
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.price is int && request.resource.data.price >= 1000
+        && request.resource.data.stock is int && request.resource.data.stock >= 0;
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.price is int && request.resource.data.stock is int && request.resource.data.stock >= 0;
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Harga diambil dari dokumen produk, bukan dari klien. "lunas" ditetapkan Cloud Function setelah webhook PJP terverifikasi.
+    // shortcut: stok belum dikurangi secara transaksional di aturan; butuh Cloud Function atau transaksi.
+    match /product_orders/{orderId} {
+      function prod(id) {
+        return get(/databases/$(database)/documents/products/$(id)).data;
+      }
+      allow read: if signedIn() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid);
+      allow create: if signedIn()
+        && roleOf(request.auth.uid) == 'pengguna'
+        && request.auth.token.email_verified == true
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.status == 'menunggu'
+        && prod(request.resource.data.productId).status == 'aktif'
+        && request.resource.data.sellerId == prod(request.resource.data.productId).ownerId
+        && request.resource.data.qty is int && request.resource.data.qty >= 1
+        && request.resource.data.price == prod(request.resource.data.productId).price
+        && request.resource.data.amount == request.resource.data.qty * request.resource.data.price;
+      // Pembeli hanya membatalkan pesanan yang belum dibayar; penjual hanya menandai lunas menjadi dikirim.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && (
+          (resource.data.buyerId == request.auth.uid && resource.data.status == 'menunggu' && request.resource.data.status == 'dibatalkan')
+          || (resource.data.sellerId == request.auth.uid && resource.data.status == 'lunas' && request.resource.data.status == 'dikirim')
+        );
+      allow delete: if false;
+    }
+
+    match /messages/{messageId} {
+      allow create: if request.resource.data.keys().hasAll(['nama', 'kontak', 'pesan'])
+        && request.resource.data.pesan is string && request.resource.data.pesan.size() <= 5000;
+      allow read, update, delete: if false;
     }
 
     match /{document=**} {

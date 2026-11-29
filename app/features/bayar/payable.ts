@@ -1,0 +1,102 @@
+"use client";
+
+import { ORDER_STATUS_LABEL, type SaleKind } from "../../lib/domain/commerce";
+import { TICKET_STATUS_LABEL } from "../../lib/domain/workshop";
+import { useProductOrders, useProducts } from "../produk/store";
+import { useTickets, useWorkshops } from "../workshop/store";
+import { fmtDate, fmtTime } from "../workshop/ui";
+
+/**
+ * Satu tagihan yang dibayar ke UMKM: tiket workshop berbayar atau pesanan produk.
+ * Bentuk seragam ini dipakai halaman bayar, halaman berhasil, nota pembeli, dan invoice UMKM.
+ */
+export type Payable = {
+  kind: SaleKind;
+  id: string;
+  /** nomor invoice/nota */
+  nomor: string;
+  title: string;
+  image?: string;
+  seller: string;
+  sellerId: string;
+  buyerId: string;
+  buyer: { name: string; email: string; address?: string };
+  items: { uraian: string; qty: number; satuan: string; harga: number; nilai: number }[];
+  total: number;
+  va?: string;
+  waiting: boolean;
+  paid: boolean;
+  cancelled: boolean;
+  statusLabel: string;
+  createdAt: string;
+  paidAt?: string;
+  note?: string;
+  /** baris tambahan (jadwal workshop, alamat kirim) */
+  extra: [string, string][];
+  /** tautan tiket bila workshop */
+  ticketHref?: string;
+};
+
+export const kindParam = (j: string | null): SaleKind | null => (j === "tiket" || j === "workshop" ? "workshop" : j === "produk" ? "produk" : null);
+export const payParam = (k: SaleKind) => (k === "workshop" ? "tiket" : "produk");
+
+/** Null bila jenis, id, atau datanya tidak ada. */
+export function usePayable(kind: SaleKind | null, id: string | null): Payable | null {
+  const tickets = useTickets();
+  const workshops = useWorkshops();
+  const orders = useProductOrders();
+  const products = useProducts();
+  if (!kind || !id) return null;
+  if (kind === "workshop") {
+    const t = tickets.find((x) => x.code === id);
+    if (!t) return null;
+    const w = workshops.find((x) => x.id === t.workshopId);
+    return {
+      kind,
+      id: t.code,
+      nomor: `INV-${t.code}`,
+      title: w?.title ?? "Workshop",
+      image: w?.image,
+      seller: w?.organizer ?? "UMKM",
+      sellerId: w?.ownerId ?? "",
+      buyerId: t.userId,
+      buyer: { name: t.name, email: t.email },
+      items: [{ uraian: `Tiket workshop: ${w?.title ?? "Workshop"}`, qty: t.qty, satuan: "tiket", harga: t.amount, nilai: t.amount * t.qty }],
+      total: t.amount * t.qty,
+      va: t.va,
+      waiting: t.status === "menunggu",
+      paid: t.status === "lunas" || t.status === "dikonfirmasi" || t.status === "terdaftar",
+      cancelled: t.status === "dibatalkan",
+      statusLabel: TICKET_STATUS_LABEL[t.status],
+      createdAt: t.createdAt,
+      paidAt: t.paidAt,
+      note: t.note,
+      extra: w ? [["Jadwal", `${fmtDate(w.date)}, ${fmtTime(w)}`], ["Lokasi", `${w.venue}, ${w.address}`], ["Kode tiket", t.code]] : [["Kode tiket", t.code]],
+      ticketHref: `/workshop-saya/receipt?kode=${t.code}`,
+    };
+  }
+  const o = orders.find((x) => x.id === id);
+  if (!o) return null;
+  return {
+    kind,
+    id: o.id,
+    nomor: `INV-${o.id}`,
+    title: o.title,
+    image: products.find((p) => p.id === o.productId)?.image,
+    seller: o.seller,
+    sellerId: o.sellerId,
+    buyerId: o.buyerId,
+    buyer: { name: o.name, email: o.email, address: o.address },
+    items: [{ uraian: o.title, qty: o.qty, satuan: o.unit, harga: o.price, nilai: o.amount }],
+    total: o.amount,
+    va: o.va,
+    waiting: o.status === "menunggu",
+    paid: o.status === "lunas" || o.status === "dikirim",
+    cancelled: o.status === "dibatalkan",
+    statusLabel: ORDER_STATUS_LABEL[o.status],
+    createdAt: o.createdAt,
+    paidAt: o.paidAt,
+    note: o.note,
+    extra: [["Alamat kirim", o.address], ["Nomor pesanan", o.id]],
+  };
+}

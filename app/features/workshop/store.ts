@@ -1,0 +1,255 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { isVerified } from "../auth/pengguna";
+import { readSession } from "../auth/session";
+import { notify } from "../notif/store";
+import { vaNumber } from "../../lib/domain/commerce";
+import { makeStore } from "../../lib/local-store";
+import { rupiah } from "../../lib/format";
+import {
+  bookingBlock,
+  BLOCK_LABEL,
+  ticketCode,
+  type TicketStatus,
+  type Workshop,
+  workshopErrors,
+  type WorkshopTicket,
+} from "../../lib/domain/workshop";
+
+/**
+ * Workshop dan tiket, disimpan di localStorage browser ini (sama seperti pesanan demo).
+ * Fungsi tulis di sini adalah gerbang terakhir: peran, kepemilikan, verifikasi, kuota, dan duplikasi
+ * dicek ulang dari sesi dan data tersimpan, bukan dari apa yang dikirim UI.
+ */
+const WS_KEY = "kn-workshops-v1";
+const TK_KEY = "kn-workshop-tickets-v1";
+
+/** Pemilik workshop untuk akun UMKM demo (tidak punya uid Firebase). */
+export const DEMO_OWNER = "umkm-demo";
+
+const day = (offset: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export const todayISO = () => day(0);
+
+/** Contoh demo supaya katalog workshop tidak kosong saat pertama dibuka. Tanggal mengikuti hari ini. */
+const SEED: Workshop[] = [
+  {
+    id: "ws-tote-denim",
+    ownerId: DEMO_OWNER,
+    organizer: "Sari Jahit Rumahan",
+    title: "Menjahit tote bag dari perca denim",
+    description:
+      "Dari potongan denim sisa produksi jadi tote bag yang kuat. Kita belajar memilah perca, menyusun pola tambal, dan menjahit dengan mesin rumahan. Bahan dan mesin disediakan; bawa gunting sendiri bila punya.",
+    image: "/images/umkm.webp",
+    date: day(9),
+    start: "09:00",
+    end: "13:00",
+    venue: "Studio Sari Jahit",
+    address: "Jl. Contoh No. 12, Bantul, DI Yogyakarta",
+    quota: 12,
+    price: 75000,
+    status: "buka",
+    createdAt: new Date(2026, 10, 20).toISOString(),
+  },
+  {
+    id: "ws-patchwork-dasar",
+    ownerId: DEMO_OWNER,
+    organizer: "Sari Jahit Rumahan",
+    title: "Patchwork dasar untuk pemula",
+    description:
+      "Mengenal teknik patchwork dari perca katun: memotong presisi, menyambung blok, dan menyelesaikan tepi. Cocok untuk yang baru mulai menjahit. Peserta membawa pulang satu taplak kecil.",
+    image: "/images/stage-1.webp",
+    date: day(16),
+    start: "13:00",
+    end: "16:00",
+    venue: "Balai Warga Contoh",
+    address: "Jl. Contoh Raya No. 5, Sleman, DI Yogyakarta",
+    quota: 2,
+    price: 0,
+    status: "buka",
+    createdAt: new Date(2026, 10, 22).toISOString(),
+  },
+  {
+    id: "ws-majun-kerajinan",
+    ownerId: "umkm-lain",
+    organizer: "Kriya B",
+    title: "Kerajinan dari perca majun",
+    description:
+      "Mengolah perca kecil dan majun jadi keset, isian bantal, dan hiasan dinding. Belajar memilah warna dan teknik anyam sederhana tanpa mesin.",
+    image: "/images/handoff.webp",
+    date: day(23),
+    start: "10:00",
+    end: "12:30",
+    venue: "Rumah Kriya B",
+    address: "Jl. Contoh Barat No. 8, Kota Yogyakarta",
+    quota: 15,
+    price: 35000,
+    status: "tutup",
+    createdAt: new Date(2026, 10, 24).toISOString(),
+  },
+];
+
+/** Waktu ISO `days` hari lalu (contoh transaksi demo). */
+const ago = (days: number, hour = 10) => {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  d.setHours(hour, 0, 0, 0);
+  return d.toISOString();
+};
+
+/** Contoh tiket terbayar, supaya Pendapatan UMKM demo tidak kosong. Pembeli rekaan. */
+const SEED_TICKETS: WorkshopTicket[] = [
+  { code: "WS-DEMO-A7K2", workshopId: "ws-tote-denim", userId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: ago(12), paidAt: ago(12), va: vaNumber(() => 0.3) },
+  { code: "WS-DEMO-M3QP", workshopId: "ws-tote-denim", userId: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: ago(5, 14), paidAt: ago(5, 14), va: vaNumber(() => 0.6) },
+  { code: "WS-DEMO-H8TN", workshopId: "ws-patchwork-dasar", userId: "demo-ayu", name: "Ayu Contoh", email: "ayu@contoh.id", qty: 1, amount: 0, note: "", status: "terdaftar", createdAt: ago(2), paidAt: ago(2) },
+];
+
+const ws = makeStore<Workshop>(WS_KEY, SEED);
+const tk = makeStore<WorkshopTicket>(TK_KEY, SEED_TICKETS);
+
+// Snapshot server kosong: tanggal contoh dihitung dari hari ini, jadi hasil build statis tidak boleh ikut dirender.
+const NO_WS: Workshop[] = [];
+const NO_TK: WorkshopTicket[] = [];
+export const useWorkshops = () => useSyncExternalStore(ws.subscribe, ws.read, () => NO_WS);
+export const useTickets = () => useSyncExternalStore(tk.subscribe, tk.read, () => NO_TK);
+/** false selama render server dan hidrasi: halaman menunggu sebelum menyimpulkan "tidak ditemukan". */
+export const useHydrated = () => useSyncExternalStore(ws.subscribe, () => true, () => false);
+
+/** Pemilik workshop untuk sesi sekarang: uid UMKM Google, atau pemilik demo. Null bila bukan UMKM. */
+export function currentOwner(): string | null {
+  const s = readSession();
+  if (s?.role !== "umkm") return null;
+  return s.uid ?? DEMO_OWNER;
+}
+
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+
+export type WorkshopInput = Omit<Workshop, "id" | "ownerId" | "organizer" | "createdAt">;
+
+export function saveWorkshop(input: WorkshopInput, organizer: string, id?: string): Result<Workshop> {
+  const owner = currentOwner();
+  if (!owner) return { ok: false, error: "Hanya akun UMKM yang bisa mengelola workshop." };
+  const errs = workshopErrors(input);
+  const first = Object.values(errs)[0];
+  if (first) return { ok: false, error: first };
+  const list = ws.read();
+  if (id) {
+    const old = list.find((w) => w.id === id);
+    if (!old || old.ownerId !== owner) return { ok: false, error: "Workshop ini bukan milikmu." };
+    const sold = tk.read().filter((t) => t.workshopId === id && t.status !== "dibatalkan").length;
+    if (input.quota < sold) return { ok: false, error: `Kuota tidak boleh di bawah ${sold} tiket yang sudah terjual.` };
+    const next = { ...old, ...input, organizer };
+    ws.write(list.map((w) => (w.id === id ? next : w)));
+    return { ok: true, value: next };
+  }
+  const w: Workshop = {
+    ...input,
+    id: `ws-${Date.now().toString(36)}`,
+    ownerId: owner,
+    organizer,
+    createdAt: new Date().toISOString(),
+  };
+  ws.write([w, ...list]);
+  return { ok: true, value: w };
+}
+
+export function setWorkshopStatus(id: string, status: Workshop["status"]): Result<null> {
+  const owner = currentOwner();
+  const w = ws.read().find((x) => x.id === id);
+  if (!owner || !w || w.ownerId !== owner) return { ok: false, error: "Workshop ini bukan milikmu." };
+  ws.write(ws.read().map((x) => (x.id === id ? { ...x, status } : x)));
+  return { ok: true, value: null };
+}
+
+/** Hapus workshop. Tiket aktif ikut dibatalkan supaya receipt peserta tidak menggantung. */
+export function deleteWorkshop(id: string): Result<null> {
+  const owner = currentOwner();
+  const w = ws.read().find((x) => x.id === id);
+  if (!owner || !w || w.ownerId !== owner) return { ok: false, error: "Workshop ini bukan milikmu." };
+  ws.write(ws.read().filter((x) => x.id !== id));
+  tk.write(tk.read().map((t) => (t.workshopId === id && t.status !== "dibatalkan" ? { ...t, status: "dibatalkan" as TicketStatus } : t)));
+  return { ok: true, value: null };
+}
+
+/**
+ * Beli tiket. Semua syarat dibaca ulang dari sesi dan data tersimpan: Pengguna terverifikasi,
+ * workshop buka, belum lewat, kuota tersisa, dan belum punya tiket aktif di workshop yang sama.
+ * Workshop berbayar: tiket "menunggu" dengan virtual account (kursi ditahan) sampai `payTicket`.
+ * Workshop gratis: langsung "terdaftar".
+ */
+export function bookTicket(workshopId: string, note: string): Result<WorkshopTicket> {
+  const s = readSession();
+  const w = ws.read().find((x) => x.id === workshopId);
+  if (!w) return { ok: false, error: "Workshop tidak ditemukan." };
+  const tickets = tk.read();
+  const user = s ? { id: s.uid ?? "", role: s.role, verified: s.role === "pengguna" && isVerified(s.uid) } : null;
+  const block = bookingBlock(w, tickets, user, todayISO());
+  if (block) return { ok: false, error: BLOCK_LABEL[block] };
+  const now = new Date();
+  const free = w.price === 0;
+  const t: WorkshopTicket = {
+    code: ticketCode(now, new Set(tickets.map((x) => x.code))),
+    workshopId,
+    userId: s!.uid!,
+    name: s!.name ?? "",
+    email: s!.email ?? "",
+    qty: 1,
+    amount: w.price,
+    note: note.trim().slice(0, 300),
+    status: free ? "terdaftar" : "menunggu",
+    createdAt: now.toISOString(),
+    ...(free ? { paidAt: now.toISOString() } : { va: vaNumber() }),
+  };
+  tk.write([t, ...tickets]);
+  if (free) {
+    notify(t.userId, "Pendaftaran berhasil", `Tiket ${t.code} untuk ${w.title} sudah terbit.`, `/workshop-saya/receipt?kode=${t.code}`);
+    notify(w.ownerId, "Peserta baru", `${t.name} mendaftar ${w.title} (gratis).`, `/kelola-workshop/peserta?id=${w.id}`);
+  }
+  return { ok: true, value: t };
+}
+
+/**
+ * Simulasi notifikasi PJP: pembayaran tiket ke virtual account diterima. Hanya pemilik tiket, hanya dari "menunggu".
+ * Tiket terbit (lunas), nota tersedia, dan pembeli serta UMKM penyelenggara menerima notifikasi.
+ */
+export function payTicket(code: string): Result<WorkshopTicket> {
+  const s = readSession();
+  const t = tk.read().find((x) => x.code === code);
+  if (!t || !s || t.userId !== s.uid) return { ok: false, error: "Tiket tidak ditemukan." };
+  if (t.status !== "menunggu") return { ok: false, error: "Tiket ini tidak menunggu pembayaran." };
+  const w = ws.read().find((x) => x.id === t.workshopId);
+  const next: WorkshopTicket = { ...t, status: "lunas", paidAt: new Date().toISOString() };
+  tk.write(tk.read().map((x) => (x.code === code ? next : x)));
+  notify(t.userId, "Pembayaran berhasil", `${rupiah(t.amount)} untuk ${w?.title ?? "workshop"}. Tiket ${t.code} sudah terbit.`, `/pembayaran/berhasil?jenis=tiket&id=${t.code}`);
+  if (w) notify(w.ownerId, "Pembayaran tiket masuk", `${t.name} membayar ${rupiah(t.amount)} untuk ${w.title}.`, `/pendapatan/detail?jenis=workshop&id=${t.code}`);
+  return { ok: true, value: next };
+}
+
+/** Peserta membatalkan tiketnya sendiri (kuota kembali). Tiket yang sudah dikonfirmasi hadir tidak bisa dibatalkan. */
+export function cancelTicket(code: string): Result<null> {
+  const s = readSession();
+  const t = tk.read().find((x) => x.code === code);
+  if (!t || !s || t.userId !== s.uid) return { ok: false, error: "Tiket tidak ditemukan." };
+  if (t.status === "dikonfirmasi" || t.status === "dibatalkan") return { ok: false, error: "Tiket ini tidak bisa dibatalkan." };
+  // shortcut: tiket lunas yang dibatalkan dianggap dikembalikan dananya oleh PJP; belum ada alur refund sungguhan
+  tk.write(tk.read().map((x) => (x.code === code ? { ...x, status: "dibatalkan" as TicketStatus } : x)));
+  return { ok: true, value: null };
+}
+
+/** UMKM pemilik mengonfirmasi kehadiran peserta di lokasi lewat kode receipt. */
+export function confirmAttendance(code: string): Result<WorkshopTicket> {
+  const owner = currentOwner();
+  const t = tk.read().find((x) => x.code === code.trim().toUpperCase());
+  const w = t && ws.read().find((x) => x.id === t.workshopId);
+  if (!owner || !t || !w || w.ownerId !== owner) return { ok: false, error: "Kode receipt tidak ditemukan di workshop ini." };
+  if (t.status === "dibatalkan") return { ok: false, error: "Tiket ini sudah dibatalkan." };
+  if (t.status === "menunggu") return { ok: false, error: "Tiket ini belum dibayar. Minta peserta menyelesaikan pembayaran." };
+  const next = { ...t, status: "dikonfirmasi" as TicketStatus };
+  tk.write(tk.read().map((x) => (x.code === t.code ? next : x)));
+  return { ok: true, value: next };
+}

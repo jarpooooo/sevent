@@ -9,7 +9,8 @@ import { KainaraWordmark } from "../../components/brand/KainaraLogo";
 import MosaicLoop from "../../components/mosaic/MosaicLoop";
 import { Icon } from "../../components/ui/icons";
 import { PENDING_ROLE_KEY } from "./google-auth-keys";
-import { login, type Role, useAccount } from "./session";
+import { type AuthResult, DEMO_PENGGUNA, registerPengguna, signInDemoPengguna, signInPengguna } from "./pengguna";
+import { HOME_OF, login, type Role, ROLE_LABEL, useAccount } from "./session";
 
 const EASE = [0.2, 0, 0, 1] as const;
 
@@ -29,6 +30,8 @@ export default function MasukView() {
   const [tab, setTab] = useState<Tab>("masuk");
   const [role, setRole] = useState<Role>("umkm");
   const [email, setEmail] = useState("");
+  const [nama, setNama] = useState("");
+  const [pw, setPw] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -51,7 +54,7 @@ export default function MasukView() {
             photoURL: r.photoURL,
             provider: "google",
           });
-          router.push("/");
+          router.push(HOME_OF[r.role]);
           return;
         }
         setBusy(false);
@@ -75,7 +78,28 @@ export default function MasukView() {
   // Login demo lokal: peran yang dipilih disimpan di browser, lalu ke Beranda dengan navbar sesuai peran.
   const signInDemo = () => {
     login(role, { provider: "demo" });
-    router.push("/");
+    router.push(HOME_OF[role]);
+  };
+
+  // Pengguna: setiap kali masuk dan belum terverifikasi, langsung diarahkan ke verifikasi akun.
+  const afterPengguna = (r: AuthResult) => {
+    if (!r.ok) {
+      setNote(r.error);
+      setBusy(false);
+      return;
+    }
+    router.push(r.account.verifiedAt ? HOME_OF.pengguna : "/verifikasi");
+  };
+  const submitPengguna = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setNote("");
+    afterPengguna(tab === "masuk" ? await signInPengguna(email, pw) : await registerPengguna(nama, email, pw));
+  };
+  const demoPengguna = async () => {
+    setBusy(true);
+    setNote("");
+    afterPengguna(await signInDemoPengguna());
   };
 
   // Akun admin hanya ada sebagai akun demo (tidak lewat Google): memverifikasi UMKM dan mengonfirmasi kurir.
@@ -103,7 +127,7 @@ export default function MasukView() {
         photoURL: r.photoURL,
         provider: "google",
       });
-      router.push("/");
+      router.push(HOME_OF[r.role]);
     } catch (e) {
       const { authErrorMessage } = await import("./google-auth");
       setNote(authErrorMessage(e));
@@ -114,7 +138,11 @@ export default function MasukView() {
   const roles: { id: Role; t: string; d: string }[] = [
     { id: "umkm", t: "UMKM penjahit", d: "Cari dan beli bahan" },
     { id: "pabrik", t: "Pabrik", d: "Jual sisa produksi" },
+    { id: "pengguna", t: "Pengguna", d: "Ikut workshop" },
   ];
+  const isPengguna = role === "pengguna";
+  const field =
+    "h-12 w-full rounded-[2px] border border-border bg-card px-3.5 text-[15px] outline-none placeholder:text-text-muted focus:border-brand md:h-[clamp(40px,5.4svh,46px)]";
 
   return (
     <main className="relative grid min-h-svh md:h-svh md:min-h-0 md:grid-cols-2 md:overflow-hidden">
@@ -157,7 +185,7 @@ export default function MasukView() {
           {account && (
             <div className="flex items-center justify-between gap-3 rounded-[2px] border border-border bg-brand-soft px-4 py-3 text-[13px]">
               <span className="min-w-0 truncate text-text">
-                Sudah masuk sebagai <strong>{account.name}</strong> ({account.role === "umkm" ? "UMKM" : "Pabrik"})
+                Sudah masuk sebagai <strong>{account.name}</strong> ({ROLE_LABEL[account.role]})
               </span>
               <Link href="/profil" className="shrink-0 font-medium text-brand underline underline-offset-4">
                 Profil
@@ -205,9 +233,13 @@ export default function MasukView() {
                 {tab === "masuk" ? "Masuk ke Kainara" : "Daftar ke Kainara"}
               </h1>
               <p className="text-[16px] leading-6 text-text-muted md:text-[clamp(14px,2svh,16px)] md:[@media(max-height:760px)]:hidden">
-                {tab === "masuk"
-                  ? "Pilih peranmu lalu masuk dengan akun Google yang dipakai usahamu."
-                  : "Pilih peran usahamu dulu, lalu lanjutkan pendaftaran dengan Google."}
+                {isPengguna
+                  ? tab === "masuk"
+                    ? "Masuk dengan email dan kata sandi untuk membeli tiket workshop."
+                    : "Daftar dengan email dan kata sandi. Verifikasi akun sebelum membeli tiket."
+                  : tab === "masuk"
+                    ? "Pilih peranmu lalu masuk dengan akun Google yang dipakai usahamu."
+                    : "Pilih peran usahamu dulu, lalu lanjutkan pendaftaran dengan Google."}
               </p>
             </motion.div>
           </AnimatePresence>
@@ -217,7 +249,7 @@ export default function MasukView() {
             <legend className="mb-2 text-[14px] font-medium">
               {tab === "masuk" ? "Masuk sebagai" : "Daftar sebagai"}
             </legend>
-            <div role="radiogroup" aria-label="Pilih peran" className="flex gap-3">
+            <div role="radiogroup" aria-label="Pilih peran" className="grid grid-cols-3 gap-3">
               {roles.map((r) => (
                 <button
                   key={r.id}
@@ -226,7 +258,7 @@ export default function MasukView() {
                   aria-checked={role === r.id}
                   disabled={busy}
                   onClick={() => setRole(r.id)}
-                  className={`flex flex-1 flex-col items-start gap-0.5 rounded-[2px] px-4 py-3 text-left transition-colors md:py-[clamp(8px,1.6svh,13px)] ${
+                  className={`flex min-w-0 flex-col items-start gap-0.5 rounded-[2px] px-3 py-3 sm:px-4 text-left transition-colors md:py-[clamp(8px,1.6svh,13px)] ${
                     role === r.id
                       ? "border-2 border-brand bg-brand-soft"
                       : "border border-border bg-card hover:bg-brand-soft/50"
@@ -239,6 +271,56 @@ export default function MasukView() {
             </div>
           </fieldset>
 
+          {isPengguna ? (
+            <form className="flex flex-col gap-4 md:gap-[clamp(8px,1.7svh,16px)]" onSubmit={submitPengguna}>
+              {tab === "daftar" && (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="p-nama" className="text-[14px] font-medium">
+                    Nama lengkap
+                  </label>
+                  <input id="p-nama" autoComplete="name" disabled={busy} value={nama} onChange={(e) => setNama(e.target.value)} className={field} />
+                </div>
+              )}
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="p-email" className="text-[14px] font-medium">
+                  Email
+                </label>
+                <input id="p-email" type="email" autoComplete="email" disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" className={field} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="p-pw" className="text-[14px] font-medium">
+                  Kata sandi
+                </label>
+                <input
+                  id="p-pw"
+                  type="password"
+                  autoComplete={tab === "masuk" ? "current-password" : "new-password"}
+                  disabled={busy}
+                  value={pw}
+                  onChange={(e) => setPw(e.target.value)}
+                  placeholder={tab === "daftar" ? "Minimal 8 karakter" : undefined}
+                  className={field}
+                />
+              </div>
+              <motion.button
+                type="submit"
+                disabled={busy}
+                whileTap={busy ? undefined : { scale: 0.96 }}
+                className="h-[50px] rounded-full bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60 md:h-[clamp(42px,5.6svh,50px)]"
+              >
+                {busy ? "Memproses..." : tab === "masuk" ? "Masuk" : "Daftar sebagai Pengguna"}
+              </motion.button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={demoPengguna}
+                className="w-fit text-left text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
+              >
+                Masuk dengan akun demo ({DEMO_PENGGUNA.email}, kata sandi {DEMO_PENGGUNA.password})
+              </button>
+            </form>
+          ) : (
+          <>
           <div className="flex flex-col gap-2">
             <motion.button
               type="button"
@@ -312,6 +394,8 @@ export default function MasukView() {
             <p className="text-[14px] leading-[22px] text-text-muted">
               Setelah daftar dengan Google, tim kami melakukan verifikasi singkat sebelum akunmu aktif bertransaksi.
             </p>
+          )}
+          </>
           )}
 
           <p role="status" aria-live="polite" className="min-h-5 text-[14px] text-text-soft">

@@ -1,0 +1,210 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { isVerified } from "../auth/pengguna";
+import { readSession } from "../auth/session";
+import { notify } from "../notif/store";
+import { currentOwner, DEMO_OWNER, type Result } from "../workshop/store";
+import {
+  type Product,
+  PRODUCT_BLOCK_LABEL,
+  productBlock,
+  type ProductOrder,
+  type ProductOrderStatus,
+  vaNumber,
+} from "../../lib/domain/commerce";
+import { rupiah } from "../../lib/format";
+import { makeStore } from "../../lib/local-store";
+
+/**
+ * Produk UMKM dan pesanannya, disimpan di localStorage (demo, sama seperti workshop dan pesanan lot).
+ * Fungsi tulis membaca ulang sesi dan data tersimpan: hanya UMKM pemilik yang mengubah produk,
+ * hanya Pengguna terverifikasi yang membeli, dan stok dicek lagi sebelum pesanan dibuat.
+ */
+const ago = (days: number, hour = 10) => {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  d.setHours(hour, 0, 0, 0);
+  return d.toISOString();
+};
+
+/** Contoh demo: produk olahan perca dari UMKM. Harga dan stok rekaan. */
+const SEED: Product[] = [
+  {
+    id: "pr-tote-denim",
+    ownerId: DEMO_OWNER,
+    seller: "Sari Jahit Rumahan",
+    name: "Tote bag perca denim",
+    description: "Tote bag dari potongan denim sisa produksi, dijahit tangan ganda. Ukuran 38 x 40 cm, tali 60 cm. Tiap tas punya susunan tambal yang berbeda.",
+    image: "/images/umkm.webp",
+    price: 85000,
+    stock: 20,
+    unit: "pcs",
+    status: "aktif",
+    createdAt: ago(30),
+  },
+  {
+    id: "pr-pouch-patchwork",
+    ownerId: DEMO_OWNER,
+    seller: "Sari Jahit Rumahan",
+    name: "Pouch patchwork katun",
+    description: "Pouch serbaguna 20 x 14 cm dari perca katun motif, ritsleting logam dan lapisan dalam polos.",
+    image: "/images/alur-umkm.webp",
+    price: 35000,
+    stock: 40,
+    unit: "pcs",
+    status: "aktif",
+    createdAt: ago(25),
+  },
+  {
+    id: "pr-keset-majun",
+    ownerId: "umkm-lain",
+    seller: "Kriya B",
+    name: "Keset anyam majun",
+    description: "Keset 40 x 60 cm dianyam dari perca majun. Tebal, menyerap air, bisa dicuci mesin.",
+    image: "/images/handoff.webp",
+    price: 45000,
+    stock: 15,
+    unit: "pcs",
+    status: "aktif",
+    createdAt: ago(20),
+  },
+];
+
+const SEED_ORDERS: ProductOrder[] = [
+  { id: "PR-DEMO01", productId: "pr-tote-denim", sellerId: DEMO_OWNER, buyerId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", title: "Tote bag perca denim", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 2, price: 85000, amount: 170000, address: "Jl. Contoh No. 4, Sleman", note: "", status: "dikirim", va: vaNumber(() => 0.2), createdAt: ago(9), paidAt: ago(9) },
+  { id: "PR-DEMO02", productId: "pr-pouch-patchwork", sellerId: DEMO_OWNER, buyerId: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", title: "Pouch patchwork katun", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 3, price: 35000, amount: 105000, address: "Jl. Contoh No. 9, Kota Yogyakarta", note: "", status: "lunas", va: vaNumber(() => 0.7), createdAt: ago(1, 15), paidAt: ago(1, 15) },
+];
+
+const pr = makeStore<Product>("kn-products-v1", SEED);
+const po = makeStore<ProductOrder>("kn-product-orders-v1", SEED_ORDERS);
+
+// Snapshot server kosong, sama seperti workshop: hindari render data yang tanggalnya dihitung di build.
+const NO_PR: Product[] = [];
+const NO_PO: ProductOrder[] = [];
+export const useProducts = () => useSyncExternalStore(pr.subscribe, pr.read, () => NO_PR);
+export const useProductOrders = () => useSyncExternalStore(po.subscribe, po.read, () => NO_PO);
+
+export type ProductInput = Pick<Product, "name" | "description" | "image" | "price" | "stock" | "unit" | "status">;
+
+export function productErrors(p: ProductInput) {
+  const e: Partial<Record<"name" | "description" | "price" | "stock" | "unit", string>> = {};
+  if (p.name.trim().length < 3) e.name = "Nama produk minimal 3 huruf.";
+  if (p.description.trim().length < 20) e.description = "Deskripsi minimal 20 huruf.";
+  if (!Number.isInteger(p.price) || p.price < 1000) e.price = "Harga minimal Rp1.000.";
+  if (!Number.isInteger(p.stock) || p.stock < 0) e.stock = "Stok tidak boleh negatif.";
+  if (!p.unit.trim()) e.unit = "Isi satuan, mis. pcs.";
+  return e;
+}
+
+export function saveProduct(input: ProductInput, seller: string, id?: string): Result<Product> {
+  const owner = currentOwner();
+  if (!owner) return { ok: false, error: "Hanya akun UMKM yang bisa mengelola produk." };
+  const first = Object.values(productErrors(input))[0];
+  if (first) return { ok: false, error: first };
+  const list = pr.read();
+  if (id) {
+    const old = list.find((p) => p.id === id);
+    if (!old || old.ownerId !== owner) return { ok: false, error: "Produk ini bukan milikmu." };
+    const held = po.read().filter((o) => o.productId === id && o.status !== "dibatalkan").reduce((n, o) => n + o.qty, 0);
+    if (input.stock < held) return { ok: false, error: `Stok tidak boleh di bawah ${held} yang sudah dipesan.` };
+    const next = { ...old, ...input, seller };
+    pr.write(list.map((p) => (p.id === id ? next : p)));
+    return { ok: true, value: next };
+  }
+  const p: Product = { ...input, id: `pr-${Date.now().toString(36)}`, ownerId: owner, seller, createdAt: new Date().toISOString() };
+  pr.write([p, ...list]);
+  return { ok: true, value: p };
+}
+
+const ownProduct = (id: string) => {
+  const owner = currentOwner();
+  const p = pr.read().find((x) => x.id === id);
+  return owner && p && p.ownerId === owner ? p : null;
+};
+
+export function setProductStatus(id: string, status: Product["status"]): Result<null> {
+  if (!ownProduct(id)) return { ok: false, error: "Produk ini bukan milikmu." };
+  pr.write(pr.read().map((x) => (x.id === id ? { ...x, status } : x)));
+  return { ok: true, value: null };
+}
+
+/** Hapus produk. Pesanan yang belum dibayar ikut dibatalkan; pesanan lunas tetap tersimpan (nota memakai salinan data). */
+export function deleteProduct(id: string): Result<null> {
+  if (!ownProduct(id)) return { ok: false, error: "Produk ini bukan milikmu." };
+  pr.write(pr.read().filter((x) => x.id !== id));
+  po.write(po.read().map((o) => (o.productId === id && o.status === "menunggu" ? { ...o, status: "dibatalkan" as ProductOrderStatus } : o)));
+  return { ok: true, value: null };
+}
+
+const orderId = (taken: Set<string>) => {
+  for (;;) {
+    const id = `PR-${Date.now().toString(36).toUpperCase().slice(-6)}${Math.floor(Math.random() * 10)}`;
+    if (!taken.has(id)) return id;
+  }
+};
+
+/** Buat pesanan produk "menunggu" dengan virtual account. Stok ditahan sampai dibayar atau dibatalkan. */
+export function createOrder(productId: string, qty: number, address: string, note: string): Result<ProductOrder> {
+  const s = readSession();
+  const p = pr.read().find((x) => x.id === productId);
+  if (!p) return { ok: false, error: "Produk tidak ditemukan." };
+  const orders = po.read();
+  const user = s ? { role: s.role, verified: s.role === "pengguna" && isVerified(s.uid) } : null;
+  const block = productBlock(p, orders, user, qty, address);
+  if (block) return { ok: false, error: PRODUCT_BLOCK_LABEL[block] };
+  const o: ProductOrder = {
+    id: orderId(new Set(orders.map((x) => x.id))),
+    productId,
+    sellerId: p.ownerId,
+    buyerId: s!.uid!,
+    name: s!.name ?? "",
+    email: s!.email ?? "",
+    title: p.name,
+    seller: p.seller,
+    unit: p.unit,
+    qty,
+    price: p.price,
+    amount: qty * p.price,
+    address: address.trim(),
+    note: note.trim().slice(0, 300),
+    status: "menunggu",
+    va: vaNumber(),
+    createdAt: new Date().toISOString(),
+  };
+  po.write([o, ...orders]);
+  return { ok: true, value: o };
+}
+
+/** Simulasi notifikasi PJP: pesanan produk dibayar. Pembeli dan penjual menerima notifikasi. */
+export function payOrder(id: string): Result<ProductOrder> {
+  const s = readSession();
+  const o = po.read().find((x) => x.id === id);
+  if (!o || !s || o.buyerId !== s.uid) return { ok: false, error: "Pesanan tidak ditemukan." };
+  if (o.status !== "menunggu") return { ok: false, error: "Pesanan ini tidak menunggu pembayaran." };
+  const next: ProductOrder = { ...o, status: "lunas", paidAt: new Date().toISOString() };
+  po.write(po.read().map((x) => (x.id === id ? next : x)));
+  notify(o.buyerId, "Pembayaran berhasil", `${rupiah(o.amount)} untuk ${o.title}. Penjual menyiapkan pesananmu.`, `/pembayaran/berhasil?jenis=produk&id=${o.id}`);
+  notify(o.sellerId, "Pesanan produk dibayar", `${o.name} membayar ${rupiah(o.amount)} untuk ${o.qty} ${o.unit} ${o.title}.`, `/pendapatan/detail?jenis=produk&id=${o.id}`);
+  return { ok: true, value: next };
+}
+
+export function cancelOrder(id: string): Result<null> {
+  const s = readSession();
+  const o = po.read().find((x) => x.id === id);
+  if (!o || !s || o.buyerId !== s.uid) return { ok: false, error: "Pesanan tidak ditemukan." };
+  if (o.status !== "menunggu") return { ok: false, error: "Pesanan yang sudah dibayar tidak bisa dibatalkan dari sini." };
+  po.write(po.read().map((x) => (x.id === id ? { ...x, status: "dibatalkan" as ProductOrderStatus } : x)));
+  return { ok: true, value: null };
+}
+
+/** Penjual menandai pesanan lunas sudah dikirim. */
+export function shipOrder(id: string): Result<null> {
+  const owner = currentOwner();
+  const o = po.read().find((x) => x.id === id);
+  if (!owner || !o || o.sellerId !== owner) return { ok: false, error: "Pesanan ini bukan milikmu." };
+  if (o.status !== "lunas") return { ok: false, error: "Hanya pesanan lunas yang bisa dikirim." };
+  po.write(po.read().map((x) => (x.id === id ? { ...x, status: "dikirim" as ProductOrderStatus } : x)));
+  notify(o.buyerId, "Pesanan dikirim", `${o.title} sedang dikirim ke ${o.address}.`, `/pembelian`);
+  return { ok: true, value: null };
+}

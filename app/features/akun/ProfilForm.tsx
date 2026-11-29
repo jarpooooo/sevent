@@ -31,7 +31,10 @@ const STEPS_UMKM = ["Identitas", "Bukti usaha", "Kebutuhan material", "Cek admin
 const STEPS_PABRIK = ["Identitas", "Izin dan bukti usaha", "Cek admin"];
 
 type Errs = Partial<Record<string, string>>;
-type Kind = "umkm" | "pabrik" | "staf";
+/** "pengguna" = peserta workshop: seperti staf (tanpa data usaha), jabatan opsional. */
+type Kind = "umkm" | "pabrik" | "staf" | "pengguna";
+
+const simple = (k: Kind) => k === "staf" || k === "pengguna";
 
 const PROV_OPTS = PROVINSI.map((p) => ({ v: p, t: p }));
 const SEKTOR_OPTS = (Object.keys(SEKTOR_LABEL) as Exclude<SektorPabrik, "">[]).map((k) => ({ v: k, t: SEKTOR_LABEL[k] }));
@@ -39,7 +42,7 @@ const SEKTOR_OPTS = (Object.keys(SEKTOR_LABEL) as Exclude<SektorPabrik, "">[]).m
 function check(f: Profil, verify: boolean, kind: Kind): Errs {
   const e: Errs = {};
   if (!f.person.trim()) e.person = "Isi nama lengkap.";
-  if (kind !== "staf" && !f.business.trim()) e.business = kind === "pabrik" ? "Isi nama pabrik." : "Isi nama usaha.";
+  if (!simple(kind) && !f.business.trim()) e.business = kind === "pabrik" ? "Isi nama pabrik." : "Isi nama usaha.";
   if (!f.phone.trim()) e.phone = "Isi nomor telepon.";
   else if (!phoneValid(f.phone)) e.phone = "Nomor tidak valid. Contoh: 0812 3456 7890.";
   if (!(f.email ?? "").trim()) e.email = "Isi email.";
@@ -47,7 +50,7 @@ function check(f: Profil, verify: boolean, kind: Kind): Errs {
   if ((kind === "pabrik" || kind === "staf") && !(f.jabatan ?? "").trim()) {
     e.jabatan = "Isi jabatan. Dipakai di kolom tanda tangan dokumen.";
   }
-  if (kind !== "staf") {
+  if (!simple(kind)) {
     if (!f.address.trim()) e.address = "Isi alamat lengkap.";
     if (!(f.provinsi ?? "").trim()) e.provinsi = "Pilih provinsi.";
     if (f.nib.trim() && !nibValid(f.nib)) e.nib = "NIB terdiri dari 13 angka.";
@@ -56,7 +59,7 @@ function check(f: Profil, verify: boolean, kind: Kind): Errs {
     const tel = f.pabrik?.picTelepon ?? "";
     if (tel.trim() && !phoneValid(tel)) e.picTelepon = "Nomor tidak valid.";
   }
-  if (verify && kind !== "staf") {
+  if (verify && !simple(kind)) {
     if (!(f.kota ?? "").trim()) e.kota = "Isi kota atau kabupaten.";
     if (!nibValid(f.nib) && f.docs.length === 0) {
       e.docs = "Belum punya NIB? Unggah minimal satu bukti usaha lain, mis. foto tempat produksi atau katalog produk.";
@@ -115,7 +118,7 @@ export default function ProfilForm({
 }) {
   const id = useId();
   const reduce = useSafeReducedMotion();
-  const kind: Kind = role === "pabrik" ? "pabrik" : role === "umkm" ? "umkm" : "staf";
+  const kind: Kind = role === "pabrik" ? "pabrik" : role === "umkm" ? "umkm" : role === "pengguna" ? "pengguna" : "staf";
   const isPabrik = kind === "pabrik";
   const [f, setF] = useState<Profil>(() => initialProfil(a, saved));
   const [errs, setErrs] = useState<Errs>({});
@@ -146,7 +149,7 @@ export default function ProfilForm({
 
   const submitted = !!f.submittedAt && !!saved?.submittedAt;
   const approved = submitted && !!f.approvedAt;
-  const lock = submitted && kind !== "staf";
+  const lock = submitted && !simple(kind);
   const base = check(f, false, kind);
   const idOk = !base.person && !base.business && !base.phone && !base.address && !base.email;
   const proofOk = nibValid(f.nib) || f.docs.length > 0;
@@ -188,12 +191,12 @@ export default function ProfilForm({
 
   const fid = (k: string) => `${id}-${k}`;
   const sameAddr = f.alamatKirim === undefined;
-  const ready = kind === "staf" ? [] : readiness(f, kind);
+  const ready = simple(kind) ? [] : readiness(f, kind);
 
   // Kelengkapan per bagian: dasar glyph mozaik, daftar isi, dan meteran di kepala halaman.
   const okv = (v?: string) => !!v?.trim();
   const count = (list: boolean[]) => ({ done: list.filter(Boolean).length, total: list.length });
-  const cDiri = count([okv(f.person), kind === "staf" || okv(f.business), phoneValid(f.phone), emailValid(f.email ?? ""), ...(kind === "umkm" ? [] : [okv(f.jabatan)])]);
+  const cDiri = count([okv(f.person), simple(kind) || okv(f.business), phoneValid(f.phone), emailValid(f.email ?? ""), ...(kind === "umkm" || kind === "pengguna" ? [] : [okv(f.jabatan)])]);
   const cUsaha = count([okv(f.usaha?.jenis), okv(f.usaha?.produk), okv(f.usaha?.lamaTahun), okv(f.usaha?.pekerja), okv(f.usaha?.akun)]);
   const cPabrik = count([!!f.pabrik?.sektor, okv(f.pabrik?.jenisSisa), okv(f.pabrik?.picNama), okv(f.pabrik?.picTelepon), okv(f.pabrik?.jamAmbil), okv(f.pabrik?.eximNama), okv(f.pabrik?.eximJabatan)]);
   const cAlamat = count([okv(f.address), okv(f.kota), okv(f.provinsi), ...(kind === "umkm" ? [sameAddr || okv(f.alamatKirim)] : [])]);
@@ -204,15 +207,15 @@ export default function ProfilForm({
     { id: "diri", label: "Data diri", ...cDiri, seed: 3, icon: UserRound },
     ...(kind === "umkm" ? [{ id: "usaha", label: "Tentang usahamu", ...cUsaha, seed: 7, icon: Store }] : []),
     ...(isPabrik ? [{ id: "pabrik", label: "Tentang pabrikmu", ...cPabrik, seed: 11, icon: Building2 }] : []),
-    ...(kind !== "staf" ? [{ id: "alamat", label: "Alamat", ...cAlamat, seed: 5, icon: MapPin }, { id: "pajak", label: isPabrik ? "Pajak dan izin" : "Identitas pajak", ...cPajak, seed: 9, icon: ReceiptText }] : []),
+    ...(!simple(kind) ? [{ id: "alamat", label: "Alamat", ...cAlamat, seed: 5, icon: MapPin }, { id: "pajak", label: isPabrik ? "Pajak dan izin" : "Identitas pajak", ...cPajak, seed: 9, icon: ReceiptText }] : []),
     ...(isPabrik ? [{ id: "rekening", label: "Rekening", ...cRek, seed: 13, icon: Landmark }] : []),
-    ...(kind !== "staf" ? [{ id: "verifikasi", label: "Verifikasi", ...cVerif, seed: 17, icon: ShieldCheck }] : []),
+    ...(!simple(kind) ? [{ id: "verifikasi", label: "Verifikasi", ...cVerif, seed: 17, icon: ShieldCheck }] : []),
   ];
   const totDone = navItems.reduce((n, i) => n + i.done, 0);
   const totAll = navItems.reduce((n, i) => n + i.total, 0);
   const pct = totAll ? Math.round((totDone / totAll) * 100) : 0;
   const heroStatus =
-    kind === "staf"
+    simple(kind)
       ? null
       : approved
         ? { tone: "ok" as const, text: "Terverifikasi" }
@@ -233,7 +236,7 @@ export default function ProfilForm({
         a={a}
         role={role}
         name={f.person}
-        business={kind === "staf" ? "" : f.business}
+        business={simple(kind) ? "" : f.business}
         pct={pct}
         done={totDone}
         total={totAll}
@@ -257,7 +260,7 @@ export default function ProfilForm({
         seed={3}
         title="Data diri"
         desc={
-          kind === "staf"
+          simple(kind)
             ? "Nama dan jabatan tercetak di kolom tanda tangan dokumen."
             : "Penanggung jawab usaha. Nama dan jabatan tercetak di kolom tanda tangan dokumen."
         }
@@ -267,14 +270,14 @@ export default function ProfilForm({
             <input id={fid("person")} className={inputBox} autoComplete="name" value={f.person} disabled={lock} onChange={(e) => set("person", e.target.value)} aria-invalid={!!errs.person} />
           </Field>
           <Field
-            label={kind === "umkm" ? "Jabatan, opsional" : "Jabatan"}
+            label={kind === "umkm" || kind === "pengguna" ? "Jabatan, opsional" : "Jabatan"}
             error={errs.jabatan}
-            hint={kind === "umkm" ? "Contoh: pemilik." : "Contoh: manajer produksi."}
+            hint={kind === "umkm" ? "Contoh: pemilik." : kind === "pengguna" ? "Contoh: mahasiswa, penjahit lepas." : "Contoh: manajer produksi."}
             htmlFor={fid("jabatan")}
           >
             <input id={fid("jabatan")} className={inputBox} autoComplete="organization-title" value={f.jabatan ?? ""} disabled={lock} onChange={(e) => set("jabatan", e.target.value)} aria-invalid={!!errs.jabatan} />
           </Field>
-          {kind !== "staf" && (
+          {!simple(kind) && (
             <Field label={isPabrik ? "Nama pabrik" : "Nama usaha"} error={errs.business} htmlFor={fid("business")}>
               <input
                 id={fid("business")}
@@ -350,7 +353,7 @@ export default function ProfilForm({
       )}
 
       {/* ---------- Alamat ---------- */}
-      {kind !== "staf" && (
+      {!simple(kind) && (
         <Section id="alamat" icon={MapPin} done={cAlamat.done} total={cAlamat.total} seed={5} title={isPabrik ? "Alamat pabrik" : "Alamat usaha dan kirim"}>
           <Field
             label="Alamat lengkap"
@@ -396,7 +399,7 @@ export default function ProfilForm({
       )}
 
       {/* ---------- Perpajakan dan izin ---------- */}
-      {kind !== "staf" && (
+      {!simple(kind) && (
         <Section
           id="pajak"
         icon={ReceiptText}
@@ -446,7 +449,7 @@ export default function ProfilForm({
       )}
 
       {/* ---------- Verifikasi ---------- */}
-      {kind !== "staf" && (
+      {!simple(kind) && (
         <Section
           id="verifikasi"
         icon={ShieldCheck}
@@ -583,7 +586,7 @@ export default function ProfilForm({
       )}
 
       {/* ---------- Kelengkapan data dokumen ---------- */}
-      {kind !== "staf" && (
+      {!simple(kind) && (
         <Section
           id="dokumen"
         icon={FileText}
@@ -625,7 +628,7 @@ export default function ProfilForm({
             )}
           </AnimatePresence>
         </div>
-        {!submitted && kind !== "staf" && (
+        {!submitted && !simple(kind) && (
           <button type="button" onClick={() => save(true)} className={`${ghost} flex h-11 items-center gap-2 py-0`}>
             <Send aria-hidden="true" className="size-4" strokeWidth={1.9} />
             Kirim untuk verifikasi

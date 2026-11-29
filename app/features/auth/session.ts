@@ -3,12 +3,14 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 /**
- * Sesi login. Mendukung dua jalur:
+ * Sesi login. Mendukung tiga jalur:
  *  - Login Google sungguhan (Firebase Auth + Firestore users/{uid}, provider: "google").
  *  - Akun demo lokal tanpa server (provider: "demo").
+ *  - Akun Pengguna (peserta workshop) dengan email dan kata sandi, disimpan lokal (lihat pengguna.ts).
  * Navbar, profil, checkout, dan pembatas halaman mengikuti sesi ini.
  */
-export type Role = "umkm" | "pabrik" | "admin";
+export type Role = "umkm" | "pabrik" | "admin" | "pengguna";
+const ROLES: Role[] = ["umkm", "pabrik", "admin", "pengguna"];
 export type AuthProviderKind = "google" | "demo";
 
 export type Account = {
@@ -78,6 +80,20 @@ export const ACCOUNTS: Record<Role, Account> = {
     address: "Yogyakarta",
     province: "DI Yogyakarta",
   },
+  pengguna: {
+    role: "pengguna",
+    provider: "demo",
+    name: "Peserta Contoh",
+    initials: "PC",
+    chip: "Peserta Contoh, Pengguna",
+    kind: "Peserta workshop",
+    email: "peserta@contoh.id",
+    whatsapp: "",
+    business: "",
+    jabatan: "",
+    address: "",
+    province: "DI Yogyakarta",
+  },
 };
 
 const KEY = "cl-session-v1";
@@ -98,10 +114,10 @@ const subs = new Set<() => void>();
 
 function parse(r: string | null): SessionData | null {
   if (!r) return null;
-  if (r === "umkm" || r === "pabrik" || r === "admin") return { role: r, provider: "demo" };
+  if ((ROLES as string[]).includes(r)) return { role: r as Role, provider: "demo" };
   try {
     const j = JSON.parse(r) as SessionData;
-    return j.role === "umkm" || j.role === "pabrik" || j.role === "admin" ? j : null;
+    return ROLES.includes(j.role) ? j : null;
   } catch {
     return null;
   }
@@ -204,6 +220,6 @@ export function takeLogoutFlag() {
 }
 
 /** Tujuan menu "halaman kerja" tiap peran. */
-export const HOME_OF: Record<Role, string> = { umkm: "/katalog", pabrik: "/lot-saya", admin: "/admin" };
+export const HOME_OF: Record<Role, string> = { umkm: "/katalog", pabrik: "/lot-saya", admin: "/admin", pengguna: "/beranda" };
 
-export const ROLE_LABEL: Record<Role, string> = { umkm: "UMKM", pabrik: "Pabrik", admin: "Admin" };
+export const ROLE_LABEL: Record<Role, string> = { umkm: "UMKM", pabrik: "Pabrik", admin: "Admin", pengguna: "Pengguna" };
