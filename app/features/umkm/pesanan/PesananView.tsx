@@ -64,7 +64,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
               </Link>
             </h2>
             <ul className="flex flex-wrap gap-1.5 text-[12px] leading-[15px]">
-              {[o.category, o.lotType, BUY_MODEL_LABEL[o.model]].filter(Boolean).map((c) => (
+              {[o.category, o.lotType, BUY_MODEL_LABEL[o.model] ?? "Harga tetap regional"].filter(Boolean).map((c) => (
                 <li key={c} className="rounded-full bg-brand-soft/70 px-2.5 py-1 text-text">
                   {c}
                 </li>

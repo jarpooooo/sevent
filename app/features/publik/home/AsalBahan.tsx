@@ -72,7 +72,7 @@ const ORDER_STAGES: OrderStage[] = [
 ];
 
 /**
- * Ledger 4 tahap transaksi bergaya editorial-hairline (selaras dengan tabel UmkmDemo dan DescentBar).
+ * Ledger 4 tahap transaksi bergaya editorial-hairline (selaras dengan tabel UmkmDemo).
  * Pengunjung dapat mengetuk tiap tahap untuk membaca apa yang terjadi pada dana dan barang.
  */
 function OrderLedger() {
@@ -223,8 +223,8 @@ export default function AsalBahan() {
             Jalur sesuai grade.
           </h3>
           <p className="text-[15px] leading-[22px] text-text-muted">
-            Kain Grade A dan B dijual terjangkau lewat harga tetap regional atau lelang terbalik. Perca Grade C ke bawah
-            disambungkan lewat Material Connect.
+            Kain Grade A dan B dijual terjangkau lewat harga tetap regional. Perca Grade C ke bawah disambungkan lewat
+            Material Connect.
           </p>
         </article>
 

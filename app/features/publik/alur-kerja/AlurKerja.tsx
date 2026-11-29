@@ -75,7 +75,7 @@ const FLOWS: Record<
       {
         icon: Search,
         t: "Ambil bahan sesuai kebutuhan",
-        d: "Pilih lot Grade A dan B lewat harga tetap regional atau lelang terbalik, atau terima perca via Material Connect.",
+        d: "Pilih lot Grade A dan B lewat harga tetap regional, atau terima perca Grade C ke bawah lewat Material Connect.",
         tag: "Katalog dan Material Connect",
       },
       {

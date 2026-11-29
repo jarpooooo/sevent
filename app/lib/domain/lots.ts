@@ -1,12 +1,11 @@
-import { type BuyModel, type Category, type Grade, isMaterialConnect, type Lot, type LotType, type Material } from "./types";
+import { type Category, type Grade, isMaterialConnect, type Lot, type LotType, type Material } from "./types";
 
 export type LotFilter = {
-  model?: BuyModel | "semua";
   category?: Category | "semua";
   lotType?: LotType | "semua";
   material?: Material | "semua";
   grade?: Grade | "semua";
-  /** true: hanya lot Material Connect; false: hanya lot katalog biasa; kosong: semua */
+  /** true: hanya lot Material Connect; false: hanya lot harga tetap regional; kosong: semua */
   connect?: boolean;
   q?: string;
 };
@@ -16,7 +15,6 @@ export function filterLots(lots: Lot[], f: LotFilter): Lot[] {
   const q = f.q?.trim().toLowerCase();
   return lots.filter(
     (l) =>
-      (!f.model || f.model === "semua" || l.model === f.model) &&
       (!f.category || f.category === "semua" || l.category === f.category) &&
       (!f.lotType || f.lotType === "semua" || l.lotType === f.lotType) &&
       (!f.material || f.material === "semua" || l.material === f.material) &&
@@ -26,9 +24,10 @@ export function filterLots(lots: Lot[], f: LotFilter): Lot[] {
   );
 }
 
-/** Lot lain: model yang sama lebih dulu, lalu kategori yang sama. */
+/** Lot lain: jalur penyaluran yang sama lebih dulu, lalu kategori yang sama. */
 export function relatedLots(all: Lot[], lot: Lot, count = 4): Lot[] {
-  const score = (l: Lot) => (l.model === lot.model ? 2 : 0) + (l.category === lot.category ? 1 : 0);
+  const samePath = isMaterialConnect(lot);
+  const score = (l: Lot) => (isMaterialConnect(l) === samePath ? 2 : 0) + (l.category === lot.category ? 1 : 0);
   return all
     .filter((l) => l.slug !== lot.slug)
     .map((l, i) => ({ l, i, s: score(l) }))

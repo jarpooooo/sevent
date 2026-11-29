@@ -215,7 +215,7 @@ export default function DetailPesananView() {
                     {num(o.qty)} {o.unit} × {rupiah(o.price)} / {o.unit}
                   </p>
                   <p className="text-[12px] leading-[15px] text-text-muted">
-                    {[o.category, o.lotType, BUY_MODEL_LABEL[o.model]].filter(Boolean).join(", ")}
+                    {[o.category, o.lotType, BUY_MODEL_LABEL[o.model] ?? "Harga tetap regional"].filter(Boolean).join(", ")}
                   </p>
                 </div>
               </div>

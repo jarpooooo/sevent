@@ -19,7 +19,7 @@ app/
   features/     Satu folder per area: publik, umkm, pabrik, workshop, produk, admin, akun, auth, notif
   components/   ui, mosaic, motion, layout (Navbar), brand
   lib/
-    domain/     Aturan bisnis murni (tipe, harga, komisi 2% pabrik & 5% UMKM, lelang, filter, workshop, produk)
+    domain/     Aturan bisnis murni (tipe, harga, komisi 2% pabrik & 5% UMKM, filter, workshop, produk)
     data/       lots-repo (antarmuka), seed/, cache
     format.ts   rupiah, num
     firebase.ts Inisialisasi Firebase klien (lazy)
@@ -48,7 +48,7 @@ Pesanan dibuat, Pembayaran berhasil, Barang dipersiapkan, Dikirim atau siap diam
 - **Stok:** stok tersedia = stok lot dikurangi jumlah pesanan (`useAvailable` di `features/umkm/pesanan/orders.ts`). Stok fisik tidak berkurang
   sampai barang keluar.
 - **Komisi 2%** dihitung dari nilai barang dan ditanggung pabrik. UMKM tidak kena biaya platform.
-- **Lelang terbalik:** 72 jam, 11 langkah, reservasi 20 menit (`lib/domain/pricing.ts`).
+- **Dua jalur distribusi lot:** Harga tetap regional (Grade A & B) dan Material Connect (Grade C ke bawah serta Mixed Textile Scraps).
 
 ## Verifikasi akun
 

@@ -23,7 +23,7 @@ async function Lot({ params }: { params: Params }) {
   const { slug } = await params;
   const lot = await getLot(slug);
   if (!lot) notFound();
-  // Data terstruktur Product; harga hanya untuk harga tetap (harga lelang turun tiap 6 jam)
+  // Data terstruktur Product untuk lot harga tetap regional dan Material Connect
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Product",

@@ -7,18 +7,17 @@ import { Icon } from "../../../../components/ui/icons";
 import Counter from "../../../../components/ui/Counter";
 import { panel } from "../../../../components/ui/styles";
 import { defaultQty, stepOf } from "../../../../lib/domain/pricing";
-import { BUY_MODEL_LABEL, type Lot } from "../../../../lib/domain/types";
+import { BUY_MODEL_LABEL, isMaterialConnect, type Lot } from "../../../../lib/domain/types";
 import { num, rupiah } from "../../../../lib/format";
 import { useAvailable } from "../../pesanan/orders";
-import { sisaLabel, useAuction } from "../auction";
-import { DescentBar, GradeNote, GradeTile } from "../LotCard";
+import { GradeNote, GradeTile } from "../LotCard";
 import { rule } from "./shared";
 
 /* ───────── Panel beli ───────── */
 export default function BuyPanel({ lot }: { lot: Lot }) {
   const id = useId();
-  const auction = useAuction(lot);
-  const price = auction ? auction.price : (lot.price ?? 0);
+  const price = lot.price ?? 0;
+  const connect = isMaterialConnect(lot);
 
   const step = stepOf(lot);
   const stock = useAvailable(lot.slug, lot.stock);
@@ -40,7 +39,7 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
       className={`${panel} p-6 sm:p-7 lg:sticky lg:top-[96px]`}
     >
       <p className="text-[12px] font-medium text-brand">
-        {lot.model === "tetap" ? "Regional" : "Lelang terbalik"}, {lot.category}
+        {connect ? "Material Connect" : "Harga tetap regional"}, {lot.category}
       </p>
       <h1 className="font-display mt-2 text-[clamp(30px,3vw,38px)] leading-[1.1] tracking-[-0.02em]">
         {lot.title}
@@ -62,23 +61,9 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
         </span>
         <span className="pb-1 text-[15px] text-text-muted">/ {lot.unit}</span>
       </p>
-      <p className="mt-2 text-[13px] text-text-muted">{BUY_MODEL_LABEL[lot.model]}</p>
-
-      {auction && (
-        <div className="mt-4">
-          <div className="flex items-center justify-between gap-3 text-[13px] tabular-nums">
-            <span className="text-text-muted">Harga turun tiap 6 jam, {auction.steps} langkah</span>
-            <span role="timer" aria-label="Sisa waktu lelang terbalik" className="flex items-center gap-1.5 font-medium">
-              <Icon name="clock" size={15} />
-              Sisa {sisaLabel(auction.remaining)} dari 72 jam
-            </span>
-          </div>
-          <div className="mt-2">
-            <DescentBar progress={auction.progress} />
-          </div>
-          <p className="mt-1.5 text-[12px] text-text-muted">Batas terendah pabrik disembunyikan.</p>
-        </div>
-      )}
+      <p className="mt-2 text-[13px] text-text-muted">
+        {connect ? "Material Connect, disambungkan langsung ke UMKM pengolah" : BUY_MODEL_LABEL[lot.model]}
+      </p>
 
       <div className="mt-5 flex items-baseline justify-between text-[14px] font-medium">
         <span>Stok tersedia</span>
@@ -152,8 +137,7 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
         </Link>
       </motion.div>
       <p className="mt-3.5 text-[12px] leading-[1.45] text-text-muted">
-        Khusus UMKM terverifikasi, Ongkir belum termasuk
-        {auction ? ". Kamu membayar harga yang berlaku saat membayar." : ""}
+        Khusus UMKM terverifikasi. Ongkir belum termasuk.
       </p>
     </aside>
   );

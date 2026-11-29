@@ -77,7 +77,7 @@ Setiap lot kain yang masuk dari pabrik wajib diklasifikasikan secara standar aga
   - **Grade E:** Material tidak layak dijual → *ditolak dari katalog jual.*
 
 **Pemisahan jalur penyaluran:**
-- **Jalur Katalog Jual (Grade A & B):** Pabrik menjual sisa kain berkualitas layak pakai dengan harga terjangkau (Harga Tetap Regional radius 50 km maupun Lelang Terbalik) dengan sistem beli parsial sesuai kebutuhan UMKM.
+- **Jalur Katalog Jual (Grade A & B):** Pabrik menjual sisa kain berkualitas layak pakai dengan harga terjangkau lewat Harga Tetap Regional (radius 50 km) dengan sistem beli parsial sesuai kebutuhan UMKM.
 - **Jalur Material Connect (Grade C–E & *Mixed Textile Scraps*):** Menyambungkan limbah perca dari pabrik ke jaringan UMKM pengolah secara langsung sehingga ketika satu UMKM penuh, pabrik memiliki pilihan UMKM lain yang siap menerima dan mengolahnya.
 - **Kepatuhan Administrasi & EXIM (*Compliance Lock*):** Khusus pabrik besar/Kawasan Berikat, barang tidak langsung keluar gudang hanya karena pembayaran masuk. Petugas EXIM pabrik memeriksa data kepabeanan terlebih dahulu sebelum barang boleh dikirim, dibantu generator otomatis **3 dokumen internal (.docx & .pdf)**: *Invoice Komersial*, *Laporan Pendukung Kepabeanan*, dan *Lembar Rekonsiliasi Fiskal & Stok*.
 
@@ -111,7 +111,7 @@ MVP Kainara dibangun sebagai aplikasi web responsif berbasis **Next.js (App Rout
 |---|---|
 | **Publik / Tamu** | Beranda cerita hulu-ke-hilir, halaman **Tentang** (dokumentasi studi kasus lapangan Rumah Tukik Yogyakarta), simulasi kebutuhan kain UMKM, Alur Kerja interaktif 4 peran, FAQ, Kontak, serta halaman Masuk. |
 | **Pabrik (+ EXIM)** | Manajemen **Lot Saya** & **Tambah Lot** (kategori, 12 bahan, Grade A–E, 4 foto bukti, data kepabeanan), profil pabrik dengan status Kawasan Berikat (izin KB & kantor pabean wajib bagi pabrik KB, opsional bagi non-KB), **Pesanan Masuk**, **Pemeriksaan EXIM** (*Compliance Lock*), pratinjau & unduh **3 dokumen `.docx`/`.pdf`**, dan **Tagihan Komisi 2%** (grafik ubin penjualan 7 hari). |
-| **UMKM** | Belanja bahan di **Katalog** (tab Harga Tetap, Lelang Terbalik, dan **Material Connect**), Checkout & pelacakan **6 status pesanan**, unduh Invoice; plus menu **Usaha Saya**: **Kelola Workshop** (buat jadwal & cek peserta), **Produk Saya** (jual produk upcycling), serta **Dashboard Pendapatan** (filter Semua/Workshop/Produk, cetak invoice, Laporan Penghasilan komisi 5%). |
+| **UMKM** | Belanja bahan di **Katalog** (tab **Harga Tetap Regional** dan **Material Connect**), Checkout & pelacakan **6 status pesanan**, unduh Invoice; plus menu **Pendapatan**, **Workshop** (buat jadwal, cek peserta & unduh daftar peserta), dan **Produk** (jual produk upcycling, cek pesanan & cetak invoice penjualan). |
 | **Pengguna (Masyarakat Umum)** | Beranda *"Belajar dari sisa kain"*, verifikasi akun, daftar & bayar **Workshop** (nota + tiket otomatis), belanja **Produk UMKM**, riwayat **Pembelian**, dan notifikasi pembayaran berhasil. |
 | **Admin** | Dashboard terpisah (`/admin`) dengan sidebar: Ringkasan, verifikasi akun **UMKM** & **Pabrik**, serta pemantauan **Pesanan** & penerusan konfirmasi kurir. |
 

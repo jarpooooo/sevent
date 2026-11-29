@@ -7,30 +7,20 @@ import { Icon } from "../../../components/ui/icons";
 import { LotCard, LotRow } from "./LotCard";
 import { filterLots } from "../../../lib/domain/lots";
 import {
-  type BuyModel, CATEGORIES, type Category, type Grade, GRADE_HELP, GRADES, isMaterialConnect, type Lot, LOT_TYPES, type LotType,
+  CATEGORIES, type Category, type Grade, GRADE_HELP, GRADES, isMaterialConnect, type Lot, LOT_TYPES, type LotType,
   type Material, MATERIALS,
 } from "../../../lib/domain/types";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-type Tab = "semua" | BuyModel | "connect";
+type Tab = "tetap" | "connect";
 
 const COPY: Record<Tab, { place: string; title: string; text: string }> = {
-  semua: {
-    place: "DI Yogyakarta",
-    title: "Semua lot",
-    text: "Semua lot sisa produksi di satu tempat: harga tetap dari pabrik dalam radius 50 km darimu, dan lelang dengan harga turun bertahap.",
-  },
   tetap: {
     place: "DI Yogyakarta",
     title: "Harga tetap regional",
     text: "Harga tetap per kg dari pabrik dalam radius 50 km darimu. Beli sebagian sesuai kebutuhan, ambil sendiri atau diantar.",
-  },
-  lelang: {
-    place: "Seluruh Indonesia",
-    title: "Lelang terbalik",
-    text: "Harga turun tiap 6 jam selama 3 hari (72 jam), selama stok masih ada. Batas harga terendah pabrik tidak ditampilkan.",
   },
   connect: {
     place: "DI Yogyakarta",
@@ -62,9 +52,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
 
   const counts = useMemo(
     () => ({
-      semua: lots.filter((l) => !isMaterialConnect(l)).length,
-      tetap: lots.filter((l) => l.model === "tetap" && !isMaterialConnect(l)).length,
-      lelang: lots.filter((l) => l.model === "lelang" && !isMaterialConnect(l)).length,
+      tetap: lots.filter((l) => !isMaterialConnect(l)).length,
       connect: lots.filter(isMaterialConnect).length,
     }),
     [lots],
@@ -73,7 +61,6 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
   const results = useMemo(
     () =>
       filterLots(lots, {
-        model: tab === "connect" ? "semua" : tab,
         connect: tab === "connect",
         category: cat,
         lotType,
@@ -144,14 +131,12 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
           </div>
         </div>
 
-        {/* Tab model beli + cari + filter + tampilan */}
+        {/* Tab jalur penyaluran + cari + filter + tampilan */}
         <div className="flex flex-col gap-4 pt-8 lg:flex-row lg:items-center lg:justify-between">
-          <div role="tablist" aria-label="Model beli" className="-mx-5 flex shrink-0 items-center gap-6 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+          <div role="tablist" aria-label="Jalur penyaluran" className="-mx-5 flex shrink-0 items-center gap-6 overflow-x-auto px-5 sm:mx-0 sm:px-0">
             {(
               [
-                ["semua", "Semua"],
                 ["tetap", "Harga tetap regional"],
-                ["lelang", "Lelang terbalik"],
                 ["connect", "Material Connect"],
               ] as const
             ).map(([id, label]) => {
@@ -317,7 +302,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
             <div className="max-w-[460px] py-10">
               <h2 className="font-display text-[28px] tracking-[-0.02em]">Belum ada lot yang cocok.</h2>
               <p className="mt-3 text-[16px] leading-6 text-text-muted">
-                Coba kategori atau model beli lain, atau hapus kata pencarianmu.
+                Coba kategori atau jalur penyaluran lain, atau hapus kata pencarianmu.
               </p>
               <button
                 type="button"

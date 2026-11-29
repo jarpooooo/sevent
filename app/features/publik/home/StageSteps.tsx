@@ -40,7 +40,7 @@ const STEPS: Step[] = [
     cards: [
       {
         title: "Grade A dan B",
-        body: "Kain mendekati baru atau cacat minor dijual murah lewat harga tetap regional atau lelang terbalik.",
+        body: "Kain mendekati baru atau cacat minor dijual murah lewat harga tetap regional.",
         label: "Katalog bahan pabrik",
         chart: [{ color: "teal", heights: [40, 40, 40, 40, 40] }],
       },

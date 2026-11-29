@@ -12,7 +12,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const ITEMS = [
   {
     q: "Apa bedanya Grade A dan B dengan Material Connect (Grade C ke bawah)?",
-    a: "Kain Grade A dan B masih mendekati baru atau hanya cacat minor, sehingga pabrik boleh menjualnya murah ke UMKM lewat harga tetap regional atau lelang terbalik. Perca Grade C ke bawah dan potongan campuran masuk ke Material Connect agar disalurkan ke jaringan UMKM pengolah saat satu penerima penuh.",
+    a: "Kain Grade A dan B masih mendekati baru atau hanya cacat minor, sehingga pabrik boleh menjualnya murah ke UMKM lewat harga tetap regional. Perca Grade C ke bawah dan potongan campuran masuk ke Material Connect agar disalurkan ke jaringan UMKM pengolah saat satu penerima penuh.",
   },
   {
     q: "Apa fungsi Workshop dan Produk di Kainara?",
