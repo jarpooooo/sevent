@@ -12,7 +12,6 @@ import { num, rupiah } from "../../lib/format";
 import PabrikPage from "../pabrik/PabrikPage";
 import { useHydrated } from "../workshop/store";
 import { fmtStamp } from "../workshop/ui";
-import UsahaNav from "./UsahaNav";
 import { useMySales } from "./useUsaha";
 import { Bone, StatsSkeleton, TableSkeleton } from "../../components/ui/Skeleton";
 
@@ -163,7 +162,6 @@ export default function PendapatanView() {
 
   return (
     <PabrikPage
-      nav={<UsahaNav />}
       label="Pendapatan"
       title="Pendapatan"
       desc="Omzet dari workshop dan produk yang kamu jual di Kainara. Komisi platform 5% dipotong dari omzet; pembeli tidak membayar biaya tambahan."

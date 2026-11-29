@@ -11,7 +11,6 @@ import PabrikPage from "../pabrik/PabrikPage";
 import { deleteProduct, setProductStatus, shipOrder, useProductOrders, useProducts } from "../produk/store";
 import { useHydrated } from "../workshop/store";
 import { fmtStamp } from "../workshop/ui";
-import UsahaNav from "./UsahaNav";
 import { useOwnerId } from "./useUsaha";
 import { TableSkeleton } from "../../components/ui/Skeleton";
 
@@ -34,7 +33,6 @@ export default function ProdukSayaView() {
 
   return (
     <PabrikPage
-      nav={<UsahaNav />}
       label="Produk"
       title="Produk"
       desc="Jual produk olahan sisa kain ke Pengguna Kainara. Pembeli membayar ke virtual account; invoice dan pendapatan tercatat otomatis."

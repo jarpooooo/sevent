@@ -10,7 +10,6 @@ import { activeTickets, seatsLeft, TICKET_STATUS_LABEL, type WorkshopTicket } fr
 import { rupiah } from "../../lib/format";
 import { useSession } from "../auth/session";
 import PabrikPage from "../pabrik/PabrikPage";
-import UsahaNav from "../usaha/UsahaNav";
 import Counter from "../../components/ui/Counter";
 import { umkmCommission } from "../../lib/domain/commerce";
 import { useMessages } from "../publik/kontak/messages";
@@ -69,7 +68,6 @@ export default function PesertaView() {
 
   return (
     <PabrikPage
-      nav={<UsahaNav />}
       label="Peserta workshop"
       title={w.title}
       desc={`${fmtDate(w.date)}, ${fmtTime(w)}. ${w.venue}, ${w.address}`}

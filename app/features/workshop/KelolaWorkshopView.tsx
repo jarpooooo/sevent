@@ -6,7 +6,6 @@ import { MiniBar, Row, StatusPill, Table } from "../../components/ui/table";
 import { activeTickets } from "../../lib/domain/workshop";
 import { useSession } from "../auth/session";
 import PabrikPage from "../pabrik/PabrikPage";
-import UsahaNav from "../usaha/UsahaNav";
 import { DEMO_OWNER, deleteWorkshop, setWorkshopStatus, todayISO, useHydrated, useTickets, useWorkshops } from "./store";
 import { DateTile, fmtDate, fmtTime, priceLabel } from "./ui";
 import { TableSkeleton } from "../../components/ui/Skeleton";
@@ -31,7 +30,6 @@ export default function KelolaWorkshopView() {
 
   return (
     <PabrikPage
-      nav={<UsahaNav />}
       label="Workshop"
       title="Workshop"
       desc="Buat workshop offline di tempatmu, atur kuota, dan cocokkan receipt peserta saat hari-H."

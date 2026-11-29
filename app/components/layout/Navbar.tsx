@@ -23,7 +23,9 @@ const GUEST_LINKS: NavLink[] = [
 const UMKM_LINKS: NavLink[] = [
   { href: "/katalog", label: "Katalog" },
   { href: "/pesanan-saya", label: "Pesanan saya" },
-  { href: "/pendapatan", label: "Usaha saya", also: ["/kelola-workshop", "/produk-saya"] },
+  { href: "/pendapatan", label: "Pendapatan" },
+  { href: "/kelola-workshop", label: "Workshop" },
+  { href: "/produk-saya", label: "Produk" },
 ];
 const PENGGUNA_LINKS: NavLink[] = [
   { href: "/beranda", label: "Beranda" },

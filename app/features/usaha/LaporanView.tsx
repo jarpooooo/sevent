@@ -15,7 +15,6 @@ import DocxPreview from "../dokumen/DocxPreview";
 import PabrikPage from "../pabrik/PabrikPage";
 import { useHydrated } from "../workshop/store";
 import { SUMBER, type Sumber, sumberParam } from "./PendapatanView";
-import UsahaNav from "./UsahaNav";
 import { useMySales, useOwnerId, useUmkmName } from "./useUsaha";
 
 /**
@@ -55,7 +54,6 @@ export default function LaporanView() {
 
   return (
     <PabrikPage
-      nav={<UsahaNav />}
       label="Laporan penghasilan"
       title="Laporan penghasilan"
       desc={`Rekap penjualan workshop dan produk, sudah dengan komisi platform ${pct}. Pilih sumber dan periode, periksa pratinjaunya, lalu unduh PDF atau DOCX.`}
