@@ -1,3 +1,3 @@
 /** Alamat pratinjau dokumen. Tanpa impor lain supaya aman dipakai dari store mana pun. */
-export type DokJenis = "invoice" | "laporan" | "rekon" | "nota-produk" | "nota-workshop" | "tiket-workshop";
+export type DokJenis = "invoice" | "laporan" | "rekon" | "nota-produk" | "nota-workshop" | "tiket-workshop" | "daftar-peserta";
 export const dokUrl = (jenis: DokJenis, id: string) => `/dokumen?id=${encodeURIComponent(id)}&jenis=${jenis}`;

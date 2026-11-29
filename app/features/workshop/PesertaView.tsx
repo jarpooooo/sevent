@@ -12,6 +12,7 @@ import { useSession } from "../auth/session";
 import PabrikPage from "../pabrik/PabrikPage";
 import Counter from "../../components/ui/Counter";
 import { umkmCommission } from "../../lib/domain/commerce";
+import { dokUrl } from "../dokumen/links";
 import { useMessages } from "../publik/kontak/messages";
 import { confirmAttendance, DEMO_OWNER, useHydrated, useTickets, useWorkshops } from "./store";
 import { fmtDate, fmtStamp, fmtTime, Missing } from "./ui";
@@ -73,10 +74,15 @@ export default function PesertaView() {
       desc={`${fmtDate(w.date)}, ${fmtTime(w)}. ${w.venue}, ${w.address}`}
       note="Peserta dan tiket tersimpan di browser ini (demo). Pemasukan dari pembayaran simulasi."
       action={
-        <Link href="/kelola-workshop" className="flex items-center gap-1.5 self-start text-[14px] font-medium text-brand hover:text-brand-hover sm:self-auto">
-          <Icon name="arrow-left" size={14} />
-          Daftar workshop
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 self-start sm:self-auto">
+          <Link href="/kelola-workshop" className="flex items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover">
+            <Icon name="arrow-left" size={14} />
+            Daftar workshop
+          </Link>
+          <Link href={dokUrl("daftar-peserta", w.id)} className="rounded-[2px] bg-brand px-5 py-3 text-[14px] font-medium text-on-dark transition-colors hover:bg-brand-hover">
+            Pratinjau daftar peserta
+          </Link>
+        </div>
       }
     >
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

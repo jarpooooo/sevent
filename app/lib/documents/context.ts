@@ -1,5 +1,7 @@
 import type { DokRef, FiskalKey, FiskalRow, Lot, LotCustoms, Order, PengeluaranStatus } from "../domain/types";
 import { PENGELUARAN_LABEL } from "../domain/types";
+import { UMKM_COMMISSION_RATE, umkmCommission } from "../domain/commerce";
+import { TICKET_STATUS_LABEL, type Workshop, type WorkshopTicket } from "../domain/workshop";
 import { num, rupiah } from "../format";
 import type { DocKind } from "./specs";
 
@@ -417,4 +419,56 @@ export const isPembelianKind = (k: string | null): k is PembelianKind => k === "
 
 export function buildPembelianContext(kind: PembelianKind, i: PembelianInput): Record<string, unknown> {
   return kind === "nota-produk" ? notaProdukContext(i) : kind === "nota-workshop" ? notaWorkshopContext(i) : tiketContext(i);
+}
+
+/* ------------------------------------------------------------------ */
+/* Invoice penjualan dan daftar peserta untuk UMKM penjual              */
+/* ------------------------------------------------------------------ */
+
+/** Invoice penjualan: bukti pembayaran pembeli kepada usaha, dengan komisi platform dan pendapatan bersih. */
+export function invoiceUsahaContext(i: PembelianInput) {
+  const komisi = umkmCommission(i.total);
+  const base = i.sale === "produk" ? notaProdukContext(i) : notaWorkshopContext(i);
+  return {
+    ...base,
+    nomor_invoice: i.nomor,
+    tanggal_invoice: base.tanggal_nota,
+    persen_komisi: `${Math.round(UMKM_COMMISSION_RATE * 100)}%`,
+    total_omzet: num(i.total),
+    total_komisi: num(komisi),
+    total_bersih: num(i.total - komisi),
+  };
+}
+
+export type DaftarPesertaInput = { workshop: Workshop; tickets: WorkshopTicket[]; now: Date };
+
+/** Daftar peserta satu workshop: tiket yang memakai kuota (selain dibatalkan), urut waktu daftar. */
+export function daftarPesertaContext({ workshop: w, tickets, now }: DaftarPesertaInput) {
+  const aktif = tickets.filter((t) => t.workshopId === w.id && t.status !== "dibatalkan").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const menunggu = aktif.filter((t) => t.status === "menunggu").length;
+  return {
+    nomor_daftar: `DP-${w.id.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 14)}`,
+    tanggal_cetak: tanggal(now),
+    workshop_judul: w.title,
+    penyelenggara: w.organizer,
+    tanggal_acara: ymd(w.date),
+    jam_acara: `${w.start} sampai ${w.end}`,
+    lokasi_nama: w.venue,
+    lokasi_alamat: w.address,
+    kuota: num(w.quota),
+    jumlah_peserta: num(aktif.length),
+    jumlah_hadir_tercatat: num(aktif.filter((t) => t.status === "dikonfirmasi").length),
+    jumlah_menunggu: num(menunggu),
+    peserta: aktif.map((t, n) => ({
+      no: String(n + 1),
+      kode: t.code,
+      nama: t.name,
+      status: TICKET_STATUS_LABEL[t.status],
+      catatan: filled(t.note) || "-",
+    })),
+    catatan: "",
+    catatan_kosong: aktif.length ? "" : "Belum ada peserta terdaftar.",
+    catatan_menunggu: menunggu ? `${menunggu} peserta belum membayar. Mereka memakai kuota, tetapi belum boleh dianggap hadir.` : "",
+    catatan_demo: DEMO_NOTE,
+  };
 }

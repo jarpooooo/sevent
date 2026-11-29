@@ -116,3 +116,14 @@ dari tagihan `usePayable` dan data workshop). Hanya pemilik pembelian yang bisa 
   waktu bayar "Belum dibayar" bila belum lunas (nota hanya terbit setelah lunas).
 - **Workshop gratis:** hanya tiket, tanpa nota (tidak ada pembayaran); harga tertulis "Gratis".
 - **Catatan demo:** `catatan_demo` selalu berisi pernyataan data contoh. Isian kosong tertulis "-".
+
+## Invoice penjualan dan daftar peserta untuk UMKM
+
+Template: `invoice-usaha-produk.docx`, `invoice-usaha-workshop.docx`, `daftar-peserta-workshop.docx`. Nilainya dari `invoiceUsahaContext` dan
+`daftarPesertaContext` di `app/lib/documents/context.ts`. Semuanya hanya untuk UMKM pemilik usaha, dan semuanya dipratinjau dulu sebelum diunduh.
+
+- **Invoice penjualan:** dibuka dari Pendapatan, detail transaksi (`/pendapatan/detail?jenis=produk|workshop&id=...`). Memakai data yang sama dengan nota
+  pembeli, ditambah `persen_komisi` (5%), `total_omzet`, `total_komisi`, `total_bersih`. Bukan faktur pajak.
+- **Daftar peserta:** tombol "Pratinjau daftar peserta" di halaman Peserta workshop, membuka `/dokumen?id=<workshop>&jenis=daftar-peserta`.
+  Isinya tiket yang memakai kuota (selain dibatalkan), urut waktu daftar. Peserta yang belum membayar tetap tercantum, dengan catatan bahwa mereka belum dianggap hadir.
+  Kolom tanda tangan diisi tangan di lokasi.

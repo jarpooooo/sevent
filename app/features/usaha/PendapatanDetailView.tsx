@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useRef } from "react";
 import Counter from "../../components/ui/Counter";
 import { Icon } from "../../components/ui/icons";
 import { panel } from "../../components/ui/styles";
 import { SALE_KIND_LABEL, umkmCommission } from "../../lib/domain/commerce";
 import { rupiah } from "../../lib/format";
-import InvoiceSheet from "../bayar/InvoiceSheet";
 import { kindParam, usePayable } from "../bayar/payable";
-import { PrintActions } from "../bayar/print";
+import { invoiceUsahaContext } from "../../lib/documents/context";
+import { renderDocx } from "../../lib/documents/render";
+import DocxPreview from "../dokumen/DocxPreview";
+import { usePembelianDok } from "../dokumen/pembelian";
 import PabrikPage from "../pabrik/PabrikPage";
 import { useHydrated } from "../workshop/store";
 import { Missing } from "../workshop/ui";
@@ -24,7 +25,7 @@ export default function PendapatanDetailView() {
   const owner = useOwnerId();
   const hydrated = useHydrated();
   const p = usePayable(kind, q.get("id"));
-  const sheet = useRef<HTMLDivElement>(null);
+  const dok = usePembelianDok(kind ?? "produk", q.get("id"));
 
   if (!hydrated) return <PageSkeleton />;
   if (!p || !kind || p.sellerId !== owner || !p.paid || p.total === 0) {
@@ -45,28 +46,32 @@ export default function PendapatanDetailView() {
         </Link>
       }
     >
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4 print:hidden lg:sticky lg:top-28">
-          <dl className={`${panel} flex flex-col gap-3 p-[25px] text-[14px]`}>
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-text-muted">Omzet</dt>
-              <dd className="font-display text-[26px] tabular-nums tracking-[-0.02em]">
-                <Counter value={p.total} format={rupiah} />
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-text-muted">Komisi platform 5%</dt>
-              <dd className="tabular-nums">-{rupiah(komisi)}</dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3">
-              <dt className="font-medium">Pendapatan bersih</dt>
-              <dd className="font-display text-[22px] tabular-nums tracking-[-0.01em] text-brand">{rupiah(p.total - komisi)}</dd>
-            </div>
-          </dl>
-          <PrintActions sheet={sheet} fileName={`invoice-${p.id}.pdf`} align="start" />
-        </div>
-        <InvoiceSheet ref={sheet} p={p} forSeller />
-      </div>
+      <DocxPreview
+        build={dok ? () => renderDocx(`invoice-usaha-${kind}`, invoiceUsahaContext({ ...dok.input, now: new Date() })) : null}
+        buildKey={`${kind}-${JSON.stringify(dok?.input)}`}
+        fileBase={`invoice-penjualan-${p.id}`}
+        header={(actions) => (
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <dl className={`${panel} flex w-full flex-col gap-3 p-[25px] text-[14px] lg:max-w-[400px]`}>
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-text-muted">Omzet</dt>
+                <dd className="font-display text-[26px] tabular-nums tracking-[-0.02em]">
+                  <Counter value={p.total} format={rupiah} />
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-text-muted">Komisi platform 5%</dt>
+                <dd className="tabular-nums">-{rupiah(komisi)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3">
+                <dt className="font-medium">Pendapatan bersih</dt>
+                <dd className="font-display text-[22px] tabular-nums tracking-[-0.01em] text-brand">{rupiah(p.total - komisi)}</dd>
+              </div>
+            </dl>
+            {actions}
+          </div>
+        )}
+      />
     </PabrikPage>
   );
 }

@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { panel } from "../../components/ui/styles";
-import { buildContext, buildPembelianContext, fileNameOf, isPembelianKind, type PembelianKind } from "../../lib/documents/context";
+import { buildContext, buildPembelianContext, daftarPesertaContext, fileNameOf, isPembelianKind, type PembelianKind } from "../../lib/documents/context";
 import { renderDocx } from "../../lib/documents/render";
 import { DOC_SPECS, type DocKind, docsFor } from "../../lib/documents/specs";
 import type { Order, Role } from "../../lib/domain/types";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 import { usePengguna } from "../auth/pengguna";
-import { useRole } from "../auth/session";
-import { useHydrated } from "../workshop/store";
+import { useRole, useSession } from "../auth/session";
+import { DEMO_OWNER, useHydrated, useTickets, useWorkshops } from "../workshop/store";
 import { dokUrl } from "./links";
 import { usePembelianDok } from "./pembelian";
 import { useOrder } from "../umkm/pesanan/orders";
@@ -172,6 +172,50 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
   );
 }
 
+/** Tinjauan daftar peserta workshop untuk UMKM pemiliknya, dibuka dari halaman Peserta. */
+function PratinjauPeserta({ id }: { id: string }) {
+  const s = useSession();
+  const hydrated = useHydrated();
+  const w = useWorkshops().find((x) => x.id === id);
+  const tickets = useTickets();
+  const back = `/kelola-workshop/peserta?id=${encodeURIComponent(id)}`;
+  if (!hydrated || s === undefined) return <PageSkeleton />;
+  if (!w || w.ownerId !== (s?.uid ?? DEMO_OWNER)) {
+    return <Kosong t="Dokumen tidak ditemukan" d="Daftar peserta hanya bisa dibuka UMKM pemilik workshop, di browser tempat workshop dibuat." href="/kelola-workshop" cta="Ke daftar workshop" />;
+  }
+  const spec = DOC_SPECS["daftar-peserta"];
+  const mine = tickets.filter((t) => t.workshopId === w.id);
+  return (
+    <section aria-label={`Tinjauan ${spec.title}`} className="pt-[72px]">
+      <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
+        <Link href={back} className="text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
+          Kembali ke peserta workshop
+        </Link>
+        <DocxPreview
+          build={() => renderDocx("daftar-peserta", daftarPesertaContext({ workshop: w, tickets: mine, now: new Date() }))}
+          buildKey={JSON.stringify([w, mine])}
+          fileBase={`${spec.prefix}-${w.id}`}
+          header={(actions) => (
+            <header className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex flex-col gap-2.5">
+                <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">{spec.title}</h1>
+                <p className="max-w-[640px] text-[15px] leading-[22px] text-text-muted">
+                  {w.title}. {spec.desc}
+                </p>
+              </div>
+              {actions}
+            </header>
+          )}
+        >
+          <p className={`${panel} mt-6 px-4 py-3 text-[13px] leading-5`}>
+            Daftar ini memuat peserta yang memakai kuota. Peserta yang membatalkan tidak ikut dicetak. Data tersimpan di browser ini (demo).
+          </p>
+        </DocxPreview>
+      </div>
+    </section>
+  );
+}
+
 function PratinjauOrder() {
   const params = useSearchParams();
   const id = params.get("id");
@@ -211,6 +255,7 @@ export default function PratinjauView() {
   const params = useSearchParams();
   const jenis = params.get("jenis");
   const id = params.get("id");
+  if (jenis === "daftar-peserta" && id) return <PratinjauPeserta key={id} id={id} />;
   if (isPembelianKind(jenis) && id) return <PratinjauPembelian key={`${id}-${jenis}`} id={id} jenis={jenis} />;
   return <PratinjauOrder />;
 }

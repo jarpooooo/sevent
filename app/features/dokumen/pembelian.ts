@@ -5,7 +5,7 @@ import type { PembelianInput } from "../../lib/documents/context";
 import { usePayable } from "../bayar/payable";
 import { useTickets, useWorkshops } from "../workshop/store";
 
-export type PembelianDok = { input: Omit<PembelianInput, "now">; buyerId: string; waiting: boolean; paid: boolean; cancelled: boolean };
+export type PembelianDok = { input: Omit<PembelianInput, "now">; buyerId: string; sellerId: string; waiting: boolean; paid: boolean; cancelled: boolean };
 
 /**
  * Susun data nota dan tiket dari satu pembelian Pengguna (tiket workshop atau pesanan produk).
@@ -21,6 +21,7 @@ export function usePembelianDok(sale: "produk" | "workshop", id: string | null):
     const w = t ? workshops.find((x) => x.id === t.workshopId) : undefined;
     return {
       buyerId: p.buyerId,
+      sellerId: p.sellerId,
       waiting: p.waiting,
       paid: p.paid,
       cancelled: p.cancelled,

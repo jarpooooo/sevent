@@ -1,8 +1,8 @@
 /** Tiga dokumen administrasi yang dihasilkan dari satu sumber data transaksi. Template ada di public/templates. */
-export type DocKind = "invoice" | "laporan" | "rekon" | "nota-produk" | "nota-workshop" | "tiket-workshop";
+export type DocKind = "invoice" | "laporan" | "rekon" | "nota-produk" | "nota-workshop" | "tiket-workshop" | "invoice-usaha-produk" | "invoice-usaha-workshop" | "daftar-peserta";
 
-/** "order" = dokumen pesanan lot (pabrik, EXIM, admin). "pembelian" = nota dan tiket untuk Pengguna yang membeli produk atau workshop UMKM. */
-export type DocScope = "order" | "pembelian";
+/** "order" = dokumen pesanan lot (pabrik, EXIM, admin). "pembelian" = nota dan tiket untuk Pengguna yang membeli produk atau workshop UMKM. "usaha" = invoice penjualan dan daftar peserta untuk UMKM penjual. */
+export type DocScope = "order" | "pembelian" | "usaha";
 
 export type DocSpec = {
   kind: DocKind;
@@ -75,9 +75,36 @@ export const DOC_SPECS: Record<DocKind, DocSpec> = {
     scope: "pembelian",
     roles: ["pengguna"],
   },
+  "invoice-usaha-produk": {
+    kind: "invoice-usaha-produk",
+    title: "Invoice penjualan produk",
+    template: "invoice-usaha-produk.docx",
+    prefix: "invoice-penjualan-produk",
+    desc: "Rincian pesanan produk, komisi platform, dan pendapatan bersih usahamu.",
+    scope: "usaha",
+    roles: ["umkm"],
+  },
+  "invoice-usaha-workshop": {
+    kind: "invoice-usaha-workshop",
+    title: "Invoice penjualan workshop",
+    template: "invoice-usaha-workshop.docx",
+    prefix: "invoice-penjualan-workshop",
+    desc: "Rincian tiket workshop, komisi platform, dan pendapatan bersih usahamu.",
+    scope: "usaha",
+    roles: ["umkm"],
+  },
+  "daftar-peserta": {
+    kind: "daftar-peserta",
+    title: "Daftar peserta workshop",
+    template: "daftar-peserta-workshop.docx",
+    prefix: "daftar-peserta",
+    desc: "Peserta terdaftar beserta status pembayaran dan kehadiran.",
+    scope: "usaha",
+    roles: ["umkm"],
+  },
 };
 
-export const DOC_ORDER: DocKind[] = ["invoice", "laporan", "rekon", "nota-produk", "nota-workshop", "tiket-workshop"];
+export const DOC_ORDER: DocKind[] = ["invoice", "laporan", "rekon", "nota-produk", "nota-workshop", "tiket-workshop", "invoice-usaha-produk", "invoice-usaha-workshop", "daftar-peserta"];
 
 /** Dokumen yang boleh dilihat peran tertentu, per jenis (pesanan lot atau pembelian Pengguna). */
 export const docsFor = (role: string, scope: DocScope = "order"): DocKind[] =>
