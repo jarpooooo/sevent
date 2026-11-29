@@ -38,20 +38,22 @@ const FLOWS: Record<Role, { label: string; steps: Step[]; cta: { label: string; 
         tag: "Harga Tetap & Lelang Terbalik",
       },
       {
-        t: "Beli dan bayar",
-        d: "Tentukan jumlah, ambil sendiri atau diantar (ongkir ditanggung pembeli). Bayar lewat virtual account PJP; dana ditahan sampai barang diterima.",
+        icon: ShieldCheck,
+        t: "Bayar & Pantau",
+        d: "Lakukan pembayaran aman dan pantau status produksi serta pengiriman pesanan secara real-time.",
+        tag: "Pembayaran Aman & Tracking",
       },
-      { t: "Terima barang", d: "Konfirmasi barang tiba. Komplain terbuka 48 jam." },
+      {
+        icon: Truck,
+        t: "Terima di Tempat",
+        d: "Pesanan kain dikirim langsung dan aman ke lokasi workshop atau tempat usaha Anda.",
+        tag: "Pengiriman Terjadwal",
+      },
     ],
-    cta: { label: "Daftar sebagai UMKM", href: "/masuk" },
-    seed: 3,
+    cta: { label: "Cari Bahan Sekarang", href: "/katalog" },
   },
-  {
-    id: "pabrik",
-    title: "Pabrik",
-    desc: "Catat sisa produksi, pilih kanal, terima hasil jualnya.",
-    image: "/images/alur-pabrik.webp",
-    detailTitle: "Alur Pabrik",
+  pabrik: {
+    label: "Alur Pabrik",
     steps: [
       {
         icon: BadgeCheck,
@@ -79,14 +81,10 @@ const FLOWS: Record<Role, { label: string; steps: Step[]; cta: { label: string; 
       },
     ],
     cta: { label: "Daftar sebagai pabrik", href: "/masuk" },
-    seed: 11,
   },
-];
+};
 
-// Zona teks default yang selalu tertutup (pecahan panel). Sengaja lebih lebar dari teksnya:
-// satu baris tile di atas dan di bawah teks, serta seluruh lebar panel, ikut tertutup. Foto hanya
-// terbuka di pita atas dan bawah, jadi tidak ada potongan foto yang menempel di dekat tulisan.
-const KEEP = [{ x0: 0, x1: 1, y0: 0.28, y1: 0.84 }];
+const ROLES = Object.keys(FLOWS) as Role[];
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 type Pt = { x: number; y: number };
@@ -315,6 +313,15 @@ export default function AlurKerja() {
   const pick = (i: number) => {
     if (i !== active) setActive(i);
   };
+
+  const switchRole = (r: Role) => {
+    if (r === role) return;
+    setRole(r);
+    setIntro(false);
+    setStep({ active: null, from: -1 });
+  };
+
+  const reachedTo = active ?? -1;
 
   return (
     <section
