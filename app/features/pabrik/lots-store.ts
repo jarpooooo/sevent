@@ -6,12 +6,12 @@ import { useSyncExternalStore } from "react";
  * Lot milik pabrik (demo, di localStorage browser). Empat lot contoh mengikuti Figma "Lot saya";
  * lot dari halaman Tambah lot ditambahkan di atasnya dengan status "Menunggu pemeriksaan".
  */
-export type PabrikLotStatus = "Tayang" | "Lelang berjalan" | "Menunggu pemeriksaan";
+export type PabrikLotStatus = "Tayang" | "Menunggu pemeriksaan";
 
 export type PabrikLot = {
   id: string;
   name: string;
-  /** "Regional, tetap", "Lelang terbalik", atau keduanya */
+  /** "Regional, tetap" */
   channel: string;
   price: string;
   stock: number;
@@ -25,7 +25,7 @@ export type PabrikLot = {
 export const SEED_LOTS: PabrikLot[] = [
   { id: "denim", name: "Offcut denim polos", channel: "Regional, tetap", price: "Rp4.000 / kg", stock: 800, capacity: 1000, status: "Tayang" },
   { id: "kaos", name: "Sisa potongan kaos polos non-branded", channel: "Regional, tetap", price: "Rp12.000 / kg", stock: 300, capacity: 300, status: "Tayang" },
-  { id: "katun", name: "Perca katun polos", channel: "Lelang terbalik", price: "Dari Rp8.000 / kg", stock: 300, capacity: 300, status: "Lelang berjalan" },
+  { id: "katun", name: "Perca katun polos", channel: "Regional, tetap", price: "Rp8.000 / kg", stock: 300, capacity: 300, status: "Tayang" },
   { id: "chino", name: "Sisa potongan chino non-branded", channel: "Regional, tetap", price: "Rp18.000 / kg", stock: 95, capacity: 120, status: "Menunggu pemeriksaan" },
 ];
 

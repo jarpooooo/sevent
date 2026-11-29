@@ -1,7 +1,7 @@
 import type { Lot } from "../../domain/types";
 
 /**
- * Data contoh demo, mengikuti Figma (Katalog dan Lelang terbalik). Bukan harga pasar dan bukan stok asli.
+ * Data contoh demo, mengikuti Figma (Katalog). Bukan harga pasar dan bukan stok asli.
  * Sumber data lokal; ganti dengan Firestore lewat lots-repo.
  */
 const DECL = "(deklarasi pabrik)";
@@ -257,8 +257,6 @@ export const LOTS: Lot[] = [
       "Perca satin polos yang mengilap. Cocok untuk aksesori, bunga kain, dan hiasan; hindari untuk produk yang menuntut panjang kain.",
   },
 
-  /* ───────── Lelang terbalik: 72 jam, turun tiap 6 jam, 11 langkah; batas bawah tidak ditampilkan ─────────
-   * elapsedH = jam yang sudah berjalan saat halaman dibuka (demo), jadi sisa waktu sama dengan Figma. */
   {
     slug: "perca-katun-polos-ll-007",
     code: "LL-007",
@@ -271,8 +269,8 @@ export const LOTS: Lot[] = [
     capacity: 300,
     origin: "Kab. Bandung",
     province: "Jawa Barat",
-    model: "lelang",
-    auction: { start: 8000, floor: 6000, elapsedH: 20 },
+    model: "tetap",
+    price: 8000,
     photo: "/images/hero.webp",
     focus: "50% 40%",
     alt: "Pemandangan udara kompleks pabrik di antara sawah",
@@ -285,7 +283,7 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Perca katun polos dari pabrik di luar wilayah pilot. Dijual lewat lelang terbalik: harga turun tiap 6 jam selama 72 jam, selama stok masih ada.",
+      "Perca katun polos dari pabrik di luar wilayah pilot.",
   },
   {
     slug: "sisa-gulungan-rayon",
@@ -299,8 +297,8 @@ export const LOTS: Lot[] = [
     capacity: 300,
     origin: "Kab. Sukoharjo",
     province: "Jawa Tengah",
-    model: "lelang",
-    auction: { start: 7300, floor: 5300, elapsedH: 44 },
+    model: "tetap",
+    price: 7300,
     photo: "/images/gudang.webp",
     focus: "20% 60%",
     alt: "Tumpukan bal kain campur di gudang",
@@ -326,8 +324,8 @@ export const LOTS: Lot[] = [
     capacity: 200,
     origin: "Kota Cimahi",
     province: "Jawa Barat",
-    model: "lelang",
-    auction: { start: 7100, floor: 5100, elapsedH: 31 },
+    model: "tetap",
+    price: 7100,
     photo: "/images/umkm.webp",
     focus: "50% 30%",
     alt: "Aneka potongan kain berwarna di atas meja kayu",
@@ -353,8 +351,8 @@ export const LOTS: Lot[] = [
     capacity: 200,
     origin: "Kab. Gresik",
     province: "Jawa Timur",
-    model: "lelang",
-    auction: { start: 11300, floor: 9300, elapsedH: 63 },
+    model: "tetap",
+    price: 11300,
     photo: "/images/hero.webp",
     focus: "90% 70%",
     alt: "Kompleks pabrik dengan truk di area bongkar muat",
@@ -366,6 +364,6 @@ export const LOTS: Lot[] = [
       kondisi: "Kering, terpilah per warna dominan (estimasi)",
       kontaminasi: "Tidak terlihat pada sampel",
     },
-    notes: "Potongan katun twill dalam beberapa warna dominan. Lelang hampir berakhir: harga sudah di langkah terakhir.",
+    notes: "Potongan katun twill dalam beberapa warna dominan.",
   },
 ];

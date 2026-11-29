@@ -15,7 +15,7 @@ const STORY = [
   "Sisa produksi pabrik terlalu sering berakhir di pengepul dengan harga murah.",
   "UMKM penjahit lalu membeli bahan yang sama dengan harga yang jauh lebih tinggi.",
   "Kainara mempertemukan keduanya langsung, di harga yang adil bagi dua sisi.",
-  "Satu lot dicatat, dijual regional, dilelang nasional, lalu sampai ke penjahit.",
+  "Satu lot dicatat, dijual regional dengan harga tetap, lalu sampai ke penjahit.",
 ];
 
 export default function Home() {

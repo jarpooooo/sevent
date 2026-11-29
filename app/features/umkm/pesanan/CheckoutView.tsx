@@ -7,7 +7,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { Icon } from "../../../components/ui/icons";
 import { inputBox, panel } from "../../../components/ui/styles";
-import { useAuction } from "../katalog/auction";
 import Counter from "../../../components/ui/Counter";
 import type { Lot } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
@@ -24,8 +23,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
   const id = useId();
   const router = useRouter();
   const account = useAccount();
-  const auction = useAuction(lot);
-  const price = auction ? auction.price : (lot.price ?? 0);
+  const price = lot.price ?? 0;
 
   const stock = useAvailable(lot.slug, lot.stock);
   const min = Math.min(lot.moq, stock);
@@ -330,7 +328,6 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
         </p>
         <p className="mt-3 text-[12px] leading-[1.45] text-text-muted">
           Komisi platform 2% ditanggung pabrik, bukan kamu.{" "}
-          {lot.model === "lelang" ? "Harga lelang di atas adalah harga yang berlaku saat ini. " : ""}
           Demo: tidak ada uang yang bergerak.
         </p>
       </aside>

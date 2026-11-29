@@ -160,7 +160,7 @@ export default function TambahLotView() {
     const created = addLot({
       name: bahan.trim() || "Lot baru",
       code: codeShort,
-      channel: kanalLabel(kanal),
+      channel: kanalLabel(),
       price: kanalHarga(kanal),
       stock: kg,
       capacity: kg,
@@ -428,17 +428,16 @@ export default function TambahLotView() {
             </p>
             <p className="font-display mt-4 text-[26px] leading-[28px] tracking-[-0.02em]">{bahan || "Nama bahan"}</p>
             <p className="mt-4 text-[13px] text-text-muted">
-              {kanal.jenis === "tetap" ? "Regional" : "Lelang terbalik"}, {category}, MOQ {num(moqKg)} kg
+              Regional, {category}, MOQ {num(moqKg)} kg
             </p>
             <p className="mt-4 flex items-end gap-1.5">
-              {kanal.jenis === "lelang" && <span className="pb-0.5 text-[14px] text-text-muted">Dari</span>}
               <span className="font-display text-[32px] leading-[35px] tabular-nums tracking-[-0.02em] text-brand">
-                {digits(kanal.jenis === "tetap" ? kanal.harga : kanal.awal) ? rupiah(digits(kanal.jenis === "tetap" ? kanal.harga : kanal.awal)) : "Rp0"}
+                {digits(kanal.harga) ? rupiah(digits(kanal.harga)) : "Rp0"}
               </span>
               <span className="pb-0.5 text-[14px] text-text-muted">/ kg</span>
             </p>
             <p className="mt-4 rounded-[2px] bg-brand-soft px-3 py-[8px] text-[12px] font-medium leading-[15px] text-brand">
-              {kanal.jenis === "tetap" ? "Pembelian kecil 5 sampai 25 kg dilayani lebih dulu" : "Harga turun tiap 6 jam selama 72 jam. Batas bawah tidak terlihat."}
+              Pembelian kecil 5 sampai 25 kg dilayani lebih dulu
             </p>
 
             <div className="mt-4">

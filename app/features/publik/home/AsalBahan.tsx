@@ -72,7 +72,7 @@ const ORDER_STAGES: OrderStage[] = [
 ];
 
 /**
- * Ledger 4 tahap transaksi bergaya editorial-hairline (selaras dengan tabel UmkmDemo dan DescentBar).
+ * Ledger 4 tahap transaksi bergaya editorial-hairline (selaras dengan tabel UmkmDemo).
  * Pengunjung dapat mengetuk tiap tahap untuk membaca apa yang terjadi pada dana dan barang.
  */
 function OrderLedger() {
@@ -224,7 +224,7 @@ export default function AsalBahan() {
             Harga yang jelas.
           </h3>
           <p className="text-[15px] leading-[22px] text-text-muted">
-            Harga tetap atau harga lelang terlihat sebelum membeli, lengkap dengan total sampai
+            Harga tetap terlihat sebelum membeli, lengkap dengan total sampai
             tempatmu.
           </p>
         </article>

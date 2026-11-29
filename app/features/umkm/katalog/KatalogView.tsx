@@ -6,30 +6,10 @@ import { useMemo, useState } from "react";
 import { Icon } from "../../../components/ui/icons";
 import { LotCard, LotRow } from "./LotCard";
 import { filterLots } from "../../../lib/domain/lots";
-import { type BuyModel, CATEGORIES, type Category, type Lot, LOT_TYPES, type LotType } from "../../../lib/domain/types";
+import { CATEGORIES, type Category, type Lot, LOT_TYPES, type LotType } from "../../../lib/domain/types";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-
-type Tab = "semua" | BuyModel;
-
-const COPY: Record<Tab, { place: string; title: string; text: string }> = {
-  semua: {
-    place: "DI Yogyakarta",
-    title: "Semua lot",
-    text: "Semua lot sisa produksi di satu tempat: harga tetap dari pabrik dalam radius 50 km darimu, dan lelang dengan harga turun bertahap.",
-  },
-  tetap: {
-    place: "DI Yogyakarta",
-    title: "Harga tetap regional",
-    text: "Harga tetap per kg dari pabrik dalam radius 50 km darimu. Beli sebagian sesuai kebutuhan, ambil sendiri atau diantar.",
-  },
-  lelang: {
-    place: "Seluruh Indonesia",
-    title: "Lelang terbalik",
-    text: "Harga turun tiap 6 jam selama 3 hari (72 jam), selama stok masih ada. Batas harga terendah pabrik tidak ditampilkan.",
-  },
-};
 
 const TYPES: { id: "semua" | LotType; label: string }[] = [
   { id: "semua", label: "Semua tipe" },
@@ -39,28 +19,17 @@ const TYPES: { id: "semua" | LotType; label: string }[] = [
 const box = "border border-border bg-card/60";
 
 export default function KatalogView({ lots }: { lots: Lot[] }) {
-  const [tab, setTab] = useState<Tab>("tetap");
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<Category | "semua">("semua");
   const [lotType, setLotType] = useState<"semua" | LotType>("semua");
   const [view, setView] = useState<"kotak" | "daftar">("kotak");
   const [filterOpen, setFilterOpen] = useState(false);
 
-  const counts = useMemo(
-    () => ({
-      semua: lots.length,
-      tetap: lots.filter((l) => l.model === "tetap").length,
-      lelang: lots.filter((l) => l.model === "lelang").length,
-    }),
-    [lots],
-  );
-
   const results = useMemo(
-    () => filterLots(lots, { model: tab, category: cat, lotType, q: query }),
-    [lots, tab, cat, lotType, query],
+    () => filterLots(lots, { category: cat, lotType, q: query }),
+    [lots, cat, lotType, query],
   );
 
-  const copy = COPY[tab];
   const filtered = lotType !== "semua";
 
   const clear = () => {
@@ -77,22 +46,20 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
           <div className="flex min-w-0 flex-col items-start gap-3.5">
             <p className="flex items-center gap-2 rounded-full bg-brand-soft py-[9px] pl-3 pr-3.5 text-[13px] font-medium text-brand">
               <Icon name="map-pin" size={13} />
-              {copy.place}
+              DI Yogyakarta
             </p>
             <h1 className="font-display overflow-hidden pb-1 text-[clamp(36px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={tab}
-                  className="block"
-                  initial={{ y: "100%" }}
-                  animate={{ y: "0%", transition: { duration: 0.6, ease: EASE } }}
-                  exit={{ y: "-100%", transition: { duration: 0.25 } }}
-                >
-                  {copy.title}
-                </motion.span>
-              </AnimatePresence>
+              <motion.span
+                className="block"
+                initial={{ y: "100%" }}
+                animate={{ y: "0%", transition: { duration: 0.6, ease: EASE } }}
+              >
+                Harga tetap regional
+              </motion.span>
             </h1>
-<p className="max-w-[560px] text-[16px] leading-6 text-text-muted">{copy.text}</p>
+            <p className="max-w-[560px] text-[16px] leading-6 text-text-muted">
+              Harga tetap per kg dari pabrik dalam radius 50 km darimu. Beli sebagian sesuai kebutuhan, ambil sendiri atau diantar.
+            </p>
           </div>
 
           <div
@@ -112,42 +79,8 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
           </div>
         </div>
 
-        {/* Tab model beli + cari + filter + tampilan */}
+        {/* Cari + filter + tampilan */}
         <div className="flex flex-col gap-4 pt-8 lg:flex-row lg:items-center lg:justify-between">
-          <div role="tablist" aria-label="Model beli" className="-mx-5 flex shrink-0 items-center gap-6 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-            {(
-              [
-                ["semua", "Semua"],
-                ["tetap", "Harga tetap regional"],
-                ["lelang", "Lelang terbalik"],
-              ] as const
-            ).map(([id, label]) => {
-              const on = tab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  onClick={() => setTab(id)}
-                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap pb-2 text-[14px] transition-colors ${
-                    on ? "font-medium text-text" : "text-text-muted hover:text-text"
-                  }`}
-                >
-                  {label}
-                  <span className="text-[12px] tabular-nums text-text-muted">{counts[id]}</span>
-                  {on && (
-                    <motion.span
-                      layoutId="kat-tab"
-                      className="absolute inset-x-0 bottom-0 h-[2px] bg-brand"
-                      transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
           <label
             className={`${box} flex h-11 min-w-0 items-center gap-2.5 rounded-[2px] px-4 focus-within:border-brand lg:min-w-[420px]`}
           >
@@ -282,7 +215,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
             <div className="max-w-[460px] py-10">
               <h2 className="font-display text-[28px] tracking-[-0.02em]">Belum ada lot yang cocok.</h2>
               <p className="mt-3 text-[16px] leading-6 text-text-muted">
-                Coba kategori atau model beli lain, atau hapus kata pencarianmu.
+                Coba kategori atau tipe lot lain, atau hapus kata pencarianmu.
               </p>
               <button
                 type="button"

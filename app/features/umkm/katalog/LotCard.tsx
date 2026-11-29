@@ -5,12 +5,11 @@ import Link from "next/link";
 import { Icon } from "../../../components/ui/icons";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
 import { useAvailable } from "../pesanan/orders";
-import { sisaLabel, useAuction } from "./auction";
 import { num, rupiah } from "../../../lib/format";
 import type { Lot } from "../../../lib/domain/types";
 
 /** Label model beli singkat untuk baris meta kartu. */
-export const MODEL_SHORT = { tetap: "Regional", lelang: "Lelang" } as const;
+export const MODEL_SHORT = { tetap: "Regional" } as const;
 
 /** Bar stok: sisa stok dari stok awal. */
 export function StockBar({ lot, className = "" }: { lot: Lot; className?: string }) {
@@ -28,43 +27,14 @@ export function StockBar({ lot, className = "" }: { lot: Lot; className?: string
   );
 }
 
-/** Garis turun harga: mengecil dari kiri ke kanan seiring waktu lelang berjalan. */
-export function DescentBar({ progress }: { progress: number }) {
-  return (
-    <span aria-hidden="true" className="relative block h-[2px] w-full bg-border">
-      <span
-        className="absolute inset-0 origin-left bg-accent"
-        style={{ transform: `scaleX(${1 - progress})`, transition: "transform 1s linear" }}
-      />
-    </span>
-  );
-}
-
 function Price({ lot }: { lot: Lot }) {
-  const auction = useAuction(lot);
-  const price = auction ? auction.price : (lot.price ?? 0);
   return (
-    <>
-      <div className="flex items-end justify-between gap-3">
-        <p className="flex items-end gap-1 whitespace-nowrap">
-          <span className="font-display text-[18px] tracking-[-0.01em] tabular-nums text-brand">
-            {rupiah(price)}
-          </span>
-          <span className="text-[12px] text-text-muted">/ {lot.unit}</span>
-        </p>
-        {auction && (
-          <p
-            role="timer"
-            aria-label="Sisa waktu lelang terbalik"
-            className="flex items-center gap-1.5 text-[12px] tabular-nums text-text-muted"
-          >
-            <Icon name="clock" size={14} />
-            Sisa {sisaLabel(auction.remaining)}
-          </p>
-        )}
-      </div>
-      {auction && <DescentBar progress={auction.progress} />}
-    </>
+    <p className="flex items-end gap-1 whitespace-nowrap">
+      <span className="font-display text-[18px] tracking-[-0.01em] tabular-nums text-brand">
+        {rupiah(lot.price ?? 0)}
+      </span>
+      <span className="text-[12px] text-text-muted">/ {lot.unit}</span>
+    </p>
   );
 }
 
