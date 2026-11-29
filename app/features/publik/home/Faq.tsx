@@ -11,8 +11,8 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 const ITEMS = [
   {
-    q: "Apa bedanya Grade A dan B dengan Material Connect (Grade C dan D)?",
-    a: "Kain Grade A dan B masih mendekati baru atau hanya cacat minor, sehingga pabrik boleh menjualnya murah ke UMKM lewat harga tetap regional. Perca Grade C dan D serta potongan campuran masuk Material Connect: disalurkan gratis (Rp0) tanpa checkout dan tanpa komisi, dengan ongkir ditanggung pabrik. Material Grade E tidak masuk katalog dan diarahkan ke Residual Routing.",
+    q: "Apa bedanya Grade A dan B dengan Material Connect (Grade C, D, dan E)?",
+    a: "Kain Grade A dan B masih mendekati baru atau hanya cacat minor, sehingga pabrik boleh menjualnya murah ke UMKM lewat harga tetap regional. Perca Grade C, D, dan E serta potongan campuran masuk Material Connect: disalurkan gratis (Rp0) tanpa checkout dan tanpa komisi, dengan ongkir ditanggung pabrik.",
   },
   {
     q: "Apa fungsi Workshop dan Produk di Kainara?",
@@ -24,7 +24,7 @@ const ITEMS = [
   },
   {
     q: "Bagaimana aturan komisi di Kainara?",
-    a: "Untuk transaksi jual lot pabrik (Grade A dan B), komisi 2% ditanggung pabrik dan UMKM tidak kena biaya platform. Untuk penyaluran Material Connect (Grade C dan D), biaya bahan dan komisi adalah Rp0 (gratis) dengan ongkir ditanggung pabrik. Untuk penjualan kelas workshop dan produk jadi, komisi 5% dihitung otomatis pada laporan penghasilan UMKM.",
+    a: "Untuk transaksi jual lot pabrik (Grade A dan B), komisi 2% ditanggung pabrik dan UMKM tidak kena biaya platform. Untuk penyaluran Material Connect (Grade C, D, dan E), biaya bahan dan komisi adalah Rp0 (gratis) dengan ongkir ditanggung pabrik. Untuk penjualan kelas workshop dan produk jadi, komisi 5% dihitung otomatis pada laporan penghasilan UMKM.",
   },
   {
     q: "Bagaimana aturan izin Kawasan Berikat dan dokumen pabrik?",

@@ -84,7 +84,7 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
             <span className="text-[15px] text-text-muted">Rp0 / {lot.unit}</span>
           </p>
           <p className="mt-2 text-[13px] leading-5 text-text-muted">
-            Material Connect (Grade C dan D). Tanpa checkout, tanpa komisi, dan ongkir ditanggung pabrik.
+            Material Connect (Grade C, D, dan E). Tanpa checkout, tanpa komisi, dan ongkir ditanggung pabrik.
           </p>
         </>
       ) : (

@@ -29,7 +29,7 @@ export function StockBar({ lot, className = "" }: { lot: Lot; className?: string
 
 /**
  * Ubin grade: kembaran ubin "+" di pojok foto. Teal muda untuk grade A/B (katalog),
- * oker untuk lot Material Connect (Grade C dan D atau potongan campuran).
+ * oker untuk lot Material Connect (Grade C, D, dan E atau potongan campuran).
  */
 export function GradeTile({ lot, size = "md" }: { lot: Lot; size?: "sm" | "md" }) {
   const connect = isMaterialConnect(lot);

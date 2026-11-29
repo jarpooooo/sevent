@@ -18,18 +18,20 @@ test("quote memvalidasi jumlah terhadap MOQ dan stok", () => {
   assert.equal(quote(lot, 10, "kirim").shipping, "dihitung-kemudian");
 });
 
-test("Material Connect hanya Grade C-D (bukan E), gratis Rp0, dan ditolak dari checkout berbayar", () => {
+test("Material Connect mencakup Grade C, D, dan E, gratis Rp0, dan ditolak dari checkout berbayar", () => {
   const gradeC = { ...lot, grade: "C", price: 2500 };
   const gradeD = { ...lot, category: "Mixed Textile Scraps", grade: "D", price: 5500 };
-  const gradeE = { ...lot, category: "Mixed Textile Scraps", grade: "E", price: 0 };
+  const gradeE = { ...lot, category: "Mixed Textile Scraps", grade: "E", price: 1000 };
 
   assert.equal(isMaterialConnect(lot), false);
   assert.equal(isMaterialConnect(gradeC), true);
   assert.equal(isMaterialConnect(gradeD), true);
-  assert.equal(isMaterialConnect(gradeE), false);
+  assert.equal(isMaterialConnect(gradeE), true);
 
   assert.equal(unitPriceOf(gradeC), 0);
   assert.equal(unitPriceOf(gradeD), 0);
+  assert.equal(unitPriceOf(gradeE), 0);
   assert.equal(quote(gradeC, 10, "ambil").ok, false);
   assert.equal(quote(gradeD, 10, "kirim").ok, false);
+  assert.equal(quote(gradeE, 10, "ambil").ok, false);
 });

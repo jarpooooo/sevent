@@ -1,17 +1,18 @@
 "use client";
 
-import { Factory, LayoutDashboard, LogOut, PackageCheck, Store, type LucideIcon } from "lucide-react";
+import { Factory, LayoutDashboard, LogOut, PackageCheck, Store, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { KainaraWordmark } from "../../components/brand/KainaraLogo";
 import UserAvatar from "../../components/ui/UserAvatar";
 import { logout, useAccount } from "../auth/session";
-import { useAkun, usePesanan, vstatus } from "./data";
+import { useAkun, usePenggunaAdmin, usePesanan, vstatus } from "./data";
 
 const NAV: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "/admin", label: "Ringkasan", Icon: LayoutDashboard },
   { href: "/admin/umkm", label: "UMKM", Icon: Store },
   { href: "/admin/pabrik", label: "Pabrik", Icon: Factory },
+  { href: "/admin/pengguna", label: "Pengguna", Icon: Users },
   { href: "/admin/pesanan", label: "Pesanan", Icon: PackageCheck },
 ];
 
@@ -22,6 +23,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const a = useAccount();
   const umkm = useAkun("umkm");
   const pabrik = useAkun("pabrik");
+  const pengguna = usePenggunaAdmin();
   const pesanan = usePesanan();
 
   const count = (href: string) =>
@@ -29,9 +31,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       ? umkm.filter((x) => vstatus(x.p) === "menunggu").length
       : href === "/admin/pabrik"
         ? pabrik.filter((x) => vstatus(x.p) === "menunggu").length
-        : href === "/admin/pesanan"
-          ? pesanan.filter(({ o, sample }) => !sample && o.pickup === "kirim" && o.status === 3).length
-          : 0;
+        : href === "/admin/pengguna"
+          ? pengguna.filter((x) => !x.sample && x.status === "belum").length
+          : href === "/admin/pesanan"
+            ? pesanan.filter(({ o, sample }) => !sample && o.pickup === "kirim" && o.status === 3).length
+            : 0;
   const queue = NAV.reduce((n, i) => n + count(i.href), 0);
 
   const out = () => {

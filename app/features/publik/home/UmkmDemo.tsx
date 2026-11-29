@@ -89,8 +89,8 @@ export default function UmkmDemo() {
           Jahitanmu tetap jalan.
         </h2>
         <p className="mt-6 text-[16px] leading-6 text-text-muted">
-          Simulasi biaya bahan Grade A dan B untuk UMKM. Pilih daerah dan geser kebutuhan per bulan. Perca Grade C dan D
-          disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik.
+          Simulasi biaya bahan Grade A dan B untuk UMKM. Pilih daerah dan geser kebutuhan per bulan. Perca Grade C, D,
+          dan E disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik.
         </p>
 
         {/* Wilayah */}

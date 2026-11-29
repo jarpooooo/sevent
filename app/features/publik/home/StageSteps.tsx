@@ -45,8 +45,8 @@ const STEPS: Step[] = [
         chart: [{ color: "teal", heights: [40, 40, 40, 40, 40] }],
       },
       {
-        title: "Grade C dan D",
-        body: "Perca dan potongan campuran disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik. Grade E diarahkan ke Residual Routing.",
+        title: "Grade C, D, dan E",
+        body: "Perca, potongan campuran, dan serpihan mikro disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik.",
         label: "Material Connect",
         chart: [{ color: "ochre", heights: [64, 54, 44, 34, 26] }],
       },

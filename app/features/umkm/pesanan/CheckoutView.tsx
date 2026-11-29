@@ -372,7 +372,7 @@ export default function CheckoutView({ lots }: { lots: Lot[] }) {
                 Lot Material Connect tidak melalui checkout.
               </h2>
               <p className="mt-3 text-[15px] leading-6 text-text-muted">
-                Lot Grade C dan D ({lot.title}) disalurkan gratis (Rp0) tanpa pembayaran, tanpa komisi platform, dan
+                Lot Grade C, D, dan E ({lot.title}) disalurkan gratis (Rp0) tanpa pembayaran, tanpa komisi platform, dan
                 dengan ongkir ditanggung pabrik. Ajukan penerimaan langsung dari halaman lot.
               </p>
               <Link

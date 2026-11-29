@@ -45,7 +45,7 @@ const FLOWS: Record<
       {
         icon: Layers,
         t: "Pilah lot sesuai grade",
-        d: "Unggah kategori kain, berat, dan grade: A dan B dijual terjangkau, C dan D disalurkan gratis (Rp0) lewat Material Connect dengan ongkir pabrik, sedangkan E masuk Residual Routing.",
+        d: "Unggah kategori kain, berat, dan grade: A dan B dijual terjangkau, sedangkan C, D, dan E disalurkan gratis (Rp0) lewat Material Connect dengan ongkir pabrik.",
         tag: "Grade A sampai E",
       },
       {
@@ -75,7 +75,7 @@ const FLOWS: Record<
       {
         icon: Search,
         t: "Ambil bahan sesuai kebutuhan",
-        d: "Beli lot Grade A dan B lewat harga tetap regional, atau ajukan penerimaan gratis (Rp0) untuk perca Grade C dan D lewat Material Connect.",
+        d: "Beli lot Grade A dan B lewat harga tetap regional, atau ajukan penerimaan gratis (Rp0) untuk perca Grade C, D, dan E lewat Material Connect.",
         tag: "Katalog dan Material Connect",
       },
       {

@@ -7,13 +7,22 @@ import { useState } from "react";
 import { StatusPill } from "../../components/ui/table";
 import { inputBox } from "../../components/ui/styles";
 import { LOTS } from "../../lib/data/seed/lots";
+import { ORDER_STATUS_LABEL } from "../../lib/domain/commerce";
 import { PENGELUARAN_LABEL } from "../../lib/domain/types";
+import { TICKET_STATUS_LABEL } from "../../lib/domain/workshop";
 import { num, rupiah } from "../../lib/format";
 import { isKawasanBerikat, saveProfil, SEKTOR_LABEL } from "../akun/profil";
+import {
+  adminRevokePengguna,
+  adminSuspendPengguna,
+  adminUnsuspendPengguna,
+  adminVerifyPengguna,
+} from "../auth/pengguna";
 import DokumenMenu from "../dokumen/DokumenMenu";
 import { LockTiles, LotThumb } from "../pabrik/tiles";
 import { advanceOrder, ORDER_STEPS } from "../umkm/pesanan/orders";
-import { type Kind, V_LABEL, V_TONE, kotaOf, tgl, useAkunById, usePesanan, vstatus } from "./data";
+import { useWorkshops } from "../workshop/store";
+import { type Kind, PG_LABEL, PG_TONE, V_LABEL, V_TONE, kotaOf, tgl, useAkunById, usePenggunaById, usePesanan, vstatus } from "./data";
 import { back, Card, Kv, PageHead } from "./ui";
 
 const btn = "h-11 rounded-[2px] px-5 text-[14px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
@@ -254,6 +263,201 @@ export function DetailPesanan() {
             </Card>
           )}
           <DokumenMenu order={o} role="admin" title="Dokumen" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Detail satu akun Pengguna (masyarakat umum): identitas, riwayat workshop & produk, serta moderasi Admin. */
+export function DetailPengguna() {
+  const id = useSearchParams().get("id");
+  const u = usePenggunaById(id);
+  const workshops = useWorkshops();
+  const [suspending, setSuspending] = useState(false);
+  const [reason, setReason] = useState("");
+  if (!u) return <NotFound href="/admin/pengguna" label="Kembali ke daftar Pengguna" />;
+
+  const { akun, sample, status, metode, tickets, orders, paidTotal } = u;
+  const wsName = (wsId: string) => workshops.find((w) => w.id === wsId)?.title ?? wsId;
+
+  const confirmSuspend = () => {
+    adminSuspendPengguna(akun.id, reason);
+    setSuspending(false);
+    setReason("");
+  };
+
+  return (
+    <div className="flex flex-col gap-7">
+      {back("/admin/pengguna", "Kembali ke daftar Pengguna")}
+      <PageHead
+        title={akun.name}
+        desc={`${akun.email}. Masuk lewat ${metode}. Bergabung ${tgl(akun.createdAt)}.`}
+        action={<StatusPill tone={PG_TONE[status]}>{PG_LABEL[status]}</StatusPill>}
+      />
+      {sample && (
+        <p className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">
+          Baris contoh demo: data rekaan yang terhubung dengan transaksi contoh. Masuk atau daftar sebagai Pengguna di browser ini untuk menguji tindakan verifikasi dan penangguhan.
+        </p>
+      )}
+      {status === "ditangguhkan" && (
+        <p role="status" className="rounded-[2px] border border-accent bg-warn-soft px-4 py-3 text-[13px] leading-5">
+          Akun sedang ditangguhkan: {akun.suspendReason || "Ditinjau Admin Kainara."} Akun tidak dapat mendaftar workshop atau membeli produk sampai diaktifkan kembali.
+        </p>
+      )}
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card title="Identitas akun">
+            <dl className="flex flex-col gap-3">
+              <Kv k="Nama lengkap" v={akun.name} />
+              <Kv k="Email" v={akun.email} />
+              <Kv k="Metode masuk" v={metode === "Google" ? "Google OAuth (otomatis terverifikasi)" : metode === "Demo" ? "Akun demo lokal" : "Email dan kata sandi"} />
+              <Kv k="Status akun" v={PG_LABEL[status]} />
+              <Kv k="Bergabung" v={tgl(akun.createdAt)} />
+              <Kv k="Terverifikasi pada" v={akun.verifiedAt ? tgl(akun.verifiedAt) : "Belum terverifikasi"} />
+              <Kv k="ID akun" v={<span className="font-mono text-[12px]">{akun.id}</span>} />
+            </dl>
+          </Card>
+
+          <Card title="Riwayat tiket workshop" desc={`${tickets.length} tiket tercatat.`}>
+            {tickets.length === 0 ? (
+              <p className="text-[13px] text-text-muted">Belum pernah mendaftar workshop.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {tickets.map((t) => (
+                  <li key={t.code} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-medium">{wsName(t.workshopId)}</p>
+                      <p className="text-[12px] text-text-muted">
+                        Kode {t.code}, {tgl(t.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <StatusPill tone={t.status === "dibatalkan" ? "idle" : t.status === "menunggu" ? "wait" : "ok"}>
+                        {TICKET_STATUS_LABEL[t.status]}
+                      </StatusPill>
+                      <span className="text-[14px] font-medium tabular-nums">{t.amount > 0 ? rupiah(t.amount) : "Gratis"}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card title="Riwayat pembelian produk UMKM" desc={`${orders.length} pesanan tercatat.`}>
+            {orders.length === 0 ? (
+              <p className="text-[13px] text-text-muted">Belum pernah membeli produk olahan UMKM.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {orders.map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-medium">{o.title}</p>
+                      <p className="text-[12px] text-text-muted">
+                        #{o.id}, {num(o.qty)} {o.unit}, penjual {o.seller}, {tgl(o.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <StatusPill tone={o.status === "dibatalkan" ? "idle" : o.status === "menunggu" ? "wait" : "ok"}>
+                        {ORDER_STATUS_LABEL[o.status]}
+                      </StatusPill>
+                      <span className="text-[14px] font-medium tabular-nums">{rupiah(o.amount)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card title="Ringkasan aktivitas">
+            <dl className="flex flex-col gap-3">
+              <Kv k="Tiket workshop aktif" v={`${num(u.ticketCount)} tiket`} />
+              <Kv k="Pesanan produk aktif" v={`${num(u.orderCount)} pesanan`} />
+              <Kv k="Total belanja terbayar" v={<span className="text-brand">{rupiah(paidTotal)}</span>} />
+            </dl>
+          </Card>
+
+          <Card title="Tindakan admin" aside={<StatusPill tone={PG_TONE[status]}>{PG_LABEL[status]}</StatusPill>}>
+            {sample ? (
+              <p className="text-[13px] leading-5 text-text-muted">
+                Tindakan aktif untuk akun Pengguna yang didaftarkan atau masuk di browser ini.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {status === "ditangguhkan" ? (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => adminUnsuspendPengguna(akun.id)}
+                    className={`${btn} bg-brand text-surface hover:bg-brand-hover`}
+                  >
+                    Aktifkan kembali akun
+                  </motion.button>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap gap-2.5">
+                      {status === "belum" ? (
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => adminVerifyPengguna(akun.id)}
+                          className={`${btn} bg-brand text-surface hover:bg-brand-hover`}
+                        >
+                          Verifikasi akun
+                        </motion.button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => adminRevokePengguna(akun.id)}
+                          className={`${btn} border border-border-strong hover:bg-card`}
+                        >
+                          Cabut verifikasi
+                        </button>
+                      )}
+                      {!suspending && (
+                        <button
+                          type="button"
+                          onClick={() => setSuspending(true)}
+                          className={`${btn} border border-border-strong hover:bg-warn-soft`}
+                        >
+                          Tangguhkan akun
+                        </button>
+                      )}
+                    </div>
+                    {suspending && (
+                      <div className="flex flex-col gap-2.5 pt-1">
+                        <label htmlFor="suspend-reason" className="text-[13px] font-medium">
+                          Alasan penangguhan
+                        </label>
+                        <textarea
+                          id="suspend-reason"
+                          rows={3}
+                          placeholder="Contoh: terindikasi pembatalan berulang atau data tidak valid"
+                          value={reason}
+                          onChange={(e) => setReason(e.target.value)}
+                          className={`${inputBox} h-auto resize-y py-3 leading-5`}
+                        />
+                        <div className="flex gap-2.5">
+                          <button type="button" onClick={confirmSuspend} className={`${btn} bg-brand text-surface hover:bg-brand-hover`}>
+                            Simpan penangguhan
+                          </button>
+                          <button type="button" onClick={() => setSuspending(false)} className={`${btn} border border-border-strong hover:bg-card`}>
+                            Batal
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+                <p className="text-[12px] leading-5 text-text-muted">
+                  Perubahan status langsung berpengaruh ke izin mendaftar workshop dan membeli produk UMKM, serta mengirim notifikasi ke akun Pengguna.
+                </p>
+              </div>
+            )}
+          </Card>
         </div>
       </div>
     </div>

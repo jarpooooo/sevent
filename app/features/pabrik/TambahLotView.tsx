@@ -90,7 +90,6 @@ export default function TambahLotView() {
   const [category, setCategory] = useState<Category>("Cutting Offcuts");
   const [material, setMaterial] = useState<Material>("Katun");
   const [grade, setGrade] = useState<Grade>("B");
-  const [gradeErr, setGradeErr] = useState("");
   const [berat, setBerat] = useState("300 kg");
   const [moq, setMoq] = useState("5 kg");
   const [lokasi, setLokasi] = useState("Kab. Bantul, DI Yogyakarta");
@@ -144,11 +143,6 @@ export default function TambahLotView() {
   const thumbUrl = thumb ?? fotos[0];
 
   const submit = () => {
-    if (grade === "E") {
-      setGradeErr("Grade E tidak layak dijual maupun masuk Material Connect (diarahkan ke Residual Routing). Pilih grade lain.");
-      document.getElementById(`${id}-grade`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-      return;
-    }
     setKanalTried(true);
     if (Object.keys(kanalErrors(kanal, connect)).length) {
       document.getElementById(`${id}-kanal`)?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -286,7 +280,6 @@ export default function TambahLotView() {
                         title={GRADE_HELP[g]}
                         onClick={() => {
                           setGrade(g);
-                          setGradeErr("");
                         }}
                         className={`h-9 w-10 rounded-[2px] text-[13px] font-medium transition-colors duration-300 ${
                           grade === g ? "bg-brand text-surface" : "bg-brand-soft text-brand hover:bg-brand-soft/70"
@@ -302,11 +295,6 @@ export default function TambahLotView() {
                 Grade {grade}: {GRADE_HELP[grade]}.
                 {connect && " Lot ini masuk Material Connect: gratis (Rp0), tanpa komisi, ongkir ditanggung pabrik."}
               </p>
-              {gradeErr && (
-                <p role="alert" className="-mt-2 text-[13px] text-text-soft">
-                  {gradeErr}
-                </p>
-              )}
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Berat total">
                   <input className={inputBox} value={berat} onChange={(e) => setBerat(e.target.value)} aria-label="Berat total" inputMode="numeric" />

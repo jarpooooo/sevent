@@ -1,6 +1,6 @@
 # Arsitektur Kainara
 
-Kainara adalah platform ekonomi sirkular sisa tekstil dari hulu ke hilir: pabrik menyalurkan kain terpilah (Grade A dan B dijual terjangkau; Grade C dan D gratis Rp0 melalui Material Connect dengan ongkir pabrik; Grade E diarahkan ke Residual Routing), UMKM mengolah bahan menjadi kelas workshop dan produk siap jual, masyarakat umum mendaftar workshop atau membeli produk, dan Admin mengatur verifikasi serta pemantauan kurir.
+Kainara adalah platform ekonomi sirkular sisa tekstil dari hulu ke hilir: pabrik menyalurkan kain terpilah (Grade A dan B dijual terjangkau; Grade C, D, dan E gratis Rp0 melalui Material Connect dengan ongkir pabrik), UMKM mengolah bahan menjadi kelas workshop dan produk siap jual, masyarakat umum mendaftar workshop atau membeli produk, dan Admin mengatur verifikasi akun (UMKM, Pabrik, Pengguna) serta pemantauan kurir.
 Ini front-end demo: Next.js static export (`output: "export"`), Firebase Hosting, Firebase Auth (Google) dan Firestore untuk peran akun, serta dukungan opsional Supabase Storage untuk unggahan gambar.
 Belum ada backend untuk pesanan, pembayaran, atau stok. Semua pesanan, profil, dan stok tersimpan di `localStorage` browser.
 
@@ -8,7 +8,7 @@ Belum ada backend untuk pesanan, pembayaran, atau stok. Semua pesanan, profil, d
 
 ```
 app/
-  (admin)/      Dashboard admin: sidebar kiri tanpa navbar atas. /admin (ringkasan), /admin/umkm, /pabrik, /pesanan, dan detail tiap baris.
+  (admin)/      Dashboard admin: sidebar kiri tanpa navbar atas. /admin (ringkasan), /admin/umkm, /pabrik, /pengguna, /pesanan, dan detail tiap baris.
   (site)/
     (publik)/   Beranda (/), Tentang (/tentang), Alur kerja (/alur-kerja), Kontak (/kontak)
     (umkm)/     Katalog, Detail lot, Checkout, Pesanan saya, Usaha saya (Pendapatan, Kelola Workshop, Produk Saya) — khusus peran UMKM
@@ -48,7 +48,7 @@ Pesanan dibuat, Pembayaran berhasil, Barang dipersiapkan, Dikirim atau siap diam
 - **Stok:** stok tersedia = stok lot dikurangi jumlah pesanan (`useAvailable` di `features/umkm/pesanan/orders.ts`). Stok fisik tidak berkurang
   sampai barang keluar.
 - **Komisi 2%** dihitung dari nilai barang dan ditanggung pabrik untuk transaksi jual Grade A dan B. UMKM tidak kena biaya platform.
-- **Dua jalur distribusi lot:** Harga tetap regional (Grade A & B) dan Material Connect (Grade C & D serta Mixed Textile Scraps — gratis Rp0, tanpa checkout, tanpa komisi, ongkir ditanggung pabrik). Grade E tidak masuk katalog (Residual Routing).
+- **Dua jalur distribusi lot:** Harga tetap regional (Grade A & B) dan Material Connect (Grade C, D, dan E serta Mixed Textile Scraps — gratis Rp0, tanpa checkout, tanpa komisi, ongkir ditanggung pabrik).
 
 ## Verifikasi akun
 

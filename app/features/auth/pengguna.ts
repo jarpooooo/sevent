@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { notify } from "../notif/store";
 import { login, useSession } from "./session";
 import { makeStore } from "../../lib/local-store";
 
@@ -8,7 +9,7 @@ import { makeStore } from "../../lib/local-store";
  * Akun Pengguna (peserta workshop): daftar dan masuk dengan email + kata sandi.
  * shortcut: disimpan di localStorage browser ini (sama seperti pesanan dan profil demo), kata sandi
  * di-hash SHA-256; ganti ke Firebase Auth email/password + sendEmailVerification saat ada backend.
- * `verifiedAt` kosong = belum terverifikasi: tidak boleh membeli tiket workshop.
+ * `verifiedAt` kosong atau `suspendedAt` terisi = belum aktif untuk membeli tiket workshop / produk.
  */
 export type PenggunaAkun = {
   id: string;
@@ -18,6 +19,9 @@ export type PenggunaAkun = {
   createdAt: string;
   verifiedAt?: string;
   provider?: "google" | "email";
+  /** ISO, terisi bila akun ditangguhkan sementara oleh Admin */
+  suspendedAt?: string;
+  suspendReason?: string;
 };
 
 const KEY = "kn-pengguna-v1";
@@ -116,7 +120,48 @@ export function ensureGooglePengguna(p: { uid: string; name: string; email: stri
 }
 
 /** Dibaca langsung dari daftar akun, bukan dari sesi, supaya status tidak bisa dipalsukan lewat sesi. */
-export const isVerified = (id: string | undefined) => !!id && !!read().find((a) => a.id === id)?.verifiedAt;
+export const isVerified = (id: string | undefined) => {
+  if (!id) return false;
+  const a = read().find((x) => x.id === id);
+  return !!a && !!a.verifiedAt && !a.suspendedAt;
+};
+
+/** Semua akun Pengguna yang tersimpan di browser ini (dipakai Panel Admin). */
+export const useAllPengguna = () => useSyncExternalStore(subscribe, read, () => EMPTY);
+
+/** Tindakan Admin: verifikasi manual akun Pengguna. */
+export function adminVerifyPengguna(id: string) {
+  const now = new Date().toISOString();
+  write(
+    read().map((a) =>
+      a.id === id ? { ...a, verifiedAt: a.verifiedAt ?? now, suspendedAt: undefined, suspendReason: undefined } : a,
+    ),
+  );
+  notify(id, "Akun diverifikasi Admin", "Akunmu kini aktif untuk mendaftar workshop dan belanja produk UMKM.", "/workshop");
+}
+
+/** Tindakan Admin: cabut status verifikasi akun Pengguna agar perlu verifikasi ulang. */
+export function adminRevokePengguna(id: string) {
+  write(read().map((a) => (a.id === id ? { ...a, verifiedAt: undefined } : a)));
+  notify(id, "Verifikasi akun perlu diperbarui", "Admin meminta verifikasi ulang akunmu sebelum bertransaksi kembali.", "/verifikasi");
+}
+
+/** Tindakan Admin: tangguhkan akun Pengguna sementara. */
+export function adminSuspendPengguna(id: string, reason: string) {
+  const clean = reason.trim() || "Aktivitas akun sedang ditinjau oleh Admin Kainara.";
+  write(
+    read().map((a) =>
+      a.id === id ? { ...a, suspendedAt: new Date().toISOString(), suspendReason: clean } : a,
+    ),
+  );
+  notify(id, "Akun ditangguhkan sementara", clean, "/profil");
+}
+
+/** Tindakan Admin: aktifkan kembali akun Pengguna yang ditangguhkan. */
+export function adminUnsuspendPengguna(id: string) {
+  write(read().map((a) => (a.id === id ? { ...a, suspendedAt: undefined, suspendReason: undefined } : a)));
+  notify(id, "Akun diaktifkan kembali", "Penangguhan selesai. Kamu bisa kembali mendaftar workshop dan belanja produk UMKM.", "/workshop");
+}
 
 /** Akun Pengguna yang sedang masuk (undefined = belum diketahui, null = bukan Pengguna). */
 export function usePengguna(): PenggunaAkun | null | undefined {

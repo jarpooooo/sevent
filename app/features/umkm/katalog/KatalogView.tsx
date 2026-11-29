@@ -25,13 +25,13 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   connect: {
     place: "DI Yogyakarta",
     title: "Material Connect",
-    text: "Perca Grade C dan D serta potongan campuran, disalurkan gratis (Rp0) langsung dari pabrik ke UMKM pengolah. Tanpa checkout dan ongkir ditanggung pabrik.",
+    text: "Perca Grade C, D, dan E serta potongan campuran, disalurkan gratis (Rp0) langsung dari pabrik ke UMKM pengolah. Tanpa checkout dan ongkir ditanggung pabrik.",
   },
 };
 
-/** Kategori dan grade yang tampil per tab: Mixed Textile Scraps dan Grade C-D hanya di Material Connect; Grade E tidak masuk katalog. */
+/** Kategori dan grade yang tampil per tab: Mixed Textile Scraps dan Grade C-E di Material Connect. */
 const catsOf = (t: Tab) => (t === "connect" ? CATEGORIES : CATEGORIES.filter((c) => c !== "Mixed Textile Scraps"));
-const gradesOf = (t: Tab) => (t === "connect" ? (["C", "D"] as Grade[]) : (["A", "B"] as Grade[]));
+const gradesOf = (t: Tab) => (t === "connect" ? (["C", "D", "E"] as Grade[]) : (["A", "B"] as Grade[]));
 
 const TYPES: { id: "semua" | LotType; label: string }[] = [
   { id: "semua", label: "Semua tipe" },

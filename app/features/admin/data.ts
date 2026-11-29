@@ -2,10 +2,15 @@
 
 import { useMemo } from "react";
 import type { Order } from "../../lib/domain/types";
+import type { ProductOrder } from "../../lib/domain/commerce";
+import type { WorkshopTicket } from "../../lib/domain/workshop";
 import { initialProfil, type Profil, useProfil } from "../akun/profil";
+import { DEMO_PENGGUNA, type PenggunaAkun, useAllPengguna } from "../auth/pengguna";
 import { ACCOUNTS } from "../auth/session";
+import { useProductOrders } from "../produk/store";
 import { SAMPLES } from "../umkm/pesanan/samples";
 import { useOrders } from "../umkm/pesanan/orders";
+import { useTickets } from "../workshop/store";
 
 export type Kind = "umkm" | "pabrik";
 /** Status verifikasi akun, dari yang sudah selesai sampai belum dikirim. */
@@ -78,3 +83,84 @@ export function usePesanan(): Pesanan[] {
 
 export const kotaOf = (p: Profil) => p.kota || p.address.split(",").pop()?.trim() || "-";
 export const tgl = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+
+/* ───────── Pengguna (Masyarakat Umum) untuk Panel Admin ───────── */
+
+export type PenggunaStatus = "aktif" | "belum" | "ditangguhkan";
+export const PG_LABEL: Record<PenggunaStatus, string> = {
+  aktif: "Terverifikasi",
+  belum: "Belum verifikasi",
+  ditangguhkan: "Ditangguhkan",
+};
+export const PG_TONE: Record<PenggunaStatus, "ok" | "wait" | "idle"> = {
+  aktif: "ok",
+  belum: "wait",
+  ditangguhkan: "wait",
+};
+
+export type AdminPengguna = {
+  id: string;
+  sample: boolean;
+  akun: PenggunaAkun;
+  status: PenggunaStatus;
+  metode: "Google" | "Email" | "Demo";
+  ticketCount: number;
+  orderCount: number;
+  paidTotal: number;
+  tickets: WorkshopTicket[];
+  orders: ProductOrder[];
+};
+
+const SAMPLE_PENGGUNA: PenggunaAkun[] = [
+  { id: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", hash: "", provider: "google", createdAt: at("2026-11-05"), verifiedAt: at("2026-11-05") },
+  { id: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", hash: "", provider: "email", createdAt: at("2026-11-11"), verifiedAt: at("2026-11-11") },
+  { id: "demo-ayu", name: "Ayu Contoh", email: "ayu@contoh.id", hash: "", provider: "google", createdAt: at("2026-11-19"), verifiedAt: at("2026-11-19") },
+  { id: "demo-budi", name: "Budi Santoso", email: "budi@contoh.id", hash: "", provider: "email", createdAt: at("2026-11-26") },
+];
+
+const pgStatus = (a: PenggunaAkun): PenggunaStatus =>
+  a.suspendedAt ? "ditangguhkan" : a.verifiedAt ? "aktif" : "belum";
+
+const pgMetode = (a: PenggunaAkun): AdminPengguna["metode"] =>
+  a.provider === "google" ? "Google" : a.email === DEMO_PENGGUNA.email ? "Demo" : "Email";
+
+const PAID_TICKET = new Set(["lunas", "dikonfirmasi", "terdaftar"]);
+const PAID_ORDER = new Set(["lunas", "dikirim", "selesai"]);
+
+export function usePenggunaAdmin(): AdminPengguna[] {
+  const realUsers = useAllPengguna();
+  const tickets = useTickets();
+  const orders = useProductOrders();
+
+  return useMemo(() => {
+    const seen = new Set(realUsers.map((u) => u.email.toLowerCase()));
+    const combined: { akun: PenggunaAkun; sample: boolean }[] = [
+      ...realUsers.map((akun) => ({ akun, sample: false })),
+      ...SAMPLE_PENGGUNA.filter((s) => !seen.has(s.email.toLowerCase())).map((akun) => ({ akun, sample: true })),
+    ];
+
+    return combined.map(({ akun, sample }) => {
+      const email = akun.email.toLowerCase();
+      const myTickets = tickets.filter((t) => t.userId === akun.id || t.email.toLowerCase() === email);
+      const myOrders = orders.filter((o) => o.buyerId === akun.id || o.email.toLowerCase() === email);
+      const paidTickets = myTickets.filter((t) => PAID_TICKET.has(t.status)).reduce((n, t) => n + t.amount, 0);
+      const paidOrders = myOrders.filter((o) => PAID_ORDER.has(o.status)).reduce((n, o) => n + o.amount, 0);
+      return {
+        id: akun.id,
+        sample,
+        akun,
+        status: pgStatus(akun),
+        metode: pgMetode(akun),
+        ticketCount: myTickets.filter((t) => t.status !== "dibatalkan").length,
+        orderCount: myOrders.filter((o) => o.status !== "dibatalkan").length,
+        paidTotal: paidTickets + paidOrders,
+        tickets: myTickets,
+        orders: myOrders,
+      };
+    });
+  }, [realUsers, tickets, orders]);
+}
+
+export function usePenggunaById(id: string | null): AdminPengguna | undefined {
+  return usePenggunaAdmin().find((u) => u.id === id);
+}

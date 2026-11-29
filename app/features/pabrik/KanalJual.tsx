@@ -15,7 +15,7 @@ export const KANAL_AWAL: Kanal = { harga: "Rp12.000" };
 
 const num = (s: string) => Number(s.replace(/\D/g, "")) || 0;
 
-/** Pesan galat per isian. Material Connect (Grade C dan D) selalu Rp0 tanpa input harga. */
+/** Pesan galat per isian. Material Connect (Grade C, D, dan E) selalu Rp0 tanpa input harga. */
 export function kanalErrors(k: Kanal, connect = false): Partial<Record<"harga", string>> {
   if (connect) return {};
   const e: Partial<Record<"harga", string>> = {};
@@ -30,7 +30,7 @@ export const kanalHarga = (k: Kanal, connect = false) => (connect ? "Gratis (Rp0
 /**
  * Pengaturan harga dan jalur distribusi:
  * - Grade A & B masuk ke Harga tetap regional (berbayar, komisi 2% pabrik).
- * - Grade C & D serta Mixed Textile Scraps otomatis masuk ke Material Connect (Rp0 gratis, tanpa komisi, ongkir pabrik).
+ * - Grade C, D, dan E serta Mixed Textile Scraps otomatis masuk ke Material Connect (Rp0 gratis, tanpa komisi, ongkir pabrik).
  */
 export default function KanalJual({
   k,
@@ -71,7 +71,7 @@ export default function KanalJual({
           </span>
           <span className={`text-[13px] leading-5 ${connect ? "text-text-soft" : "text-on-dark-muted"}`}>
             {connect
-              ? "Lot Grade C dan D serta potongan campuran disalurkan gratis (Rp0) langsung ke jaringan UMKM pengolah. Tanpa checkout, tanpa komisi 2%, tanpa pencatatan omzet, dan ongkir ditanggung pabrik."
+              ? "Lot Grade C, D, dan E serta potongan campuran disalurkan gratis (Rp0) langsung ke jaringan UMKM pengolah. Tanpa checkout, tanpa komisi 2%, tanpa pencatatan omzet, dan ongkir ditanggung pabrik."
               : "Satu harga tetap per kg. Terlihat UMKM dalam radius 50 km dari pabrik dan bisa dibeli sebagian sesuai MOQ."}
           </span>
         </div>

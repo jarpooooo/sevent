@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowUpRight, PackageCheck, PencilLine, ShieldAlert, Truck, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, PackageCheck, ShieldAlert, Truck, Users, type LucideIcon } from "lucide-react";
 import { m as motion } from "motion/react";
 import Link from "next/link";
 import Counter from "../../components/ui/Counter";
 import { useSafeReducedMotion } from "../../components/motion/useSafeReducedMotion";
-import { num } from "../../lib/format";
-import { V_LABEL, type VStatus, useAkun, usePesanan, vstatus } from "./data";
+import { num, rupiah } from "../../lib/format";
+import { PG_LABEL, type PenggunaStatus, V_LABEL, type VStatus, useAkun, usePenggunaAdmin, usePesanan, vstatus } from "./data";
 import { Card, PageHead } from "./ui";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -88,9 +88,57 @@ function StackBar({ label, href, items }: { label: string; href: string; items: 
   );
 }
 
+const PG_SEG: { v: PenggunaStatus; bg: string }[] = [
+  { v: "aktif", bg: "bg-brand" },
+  { v: "belum", bg: "bg-brand-soft" },
+  { v: "ditangguhkan", bg: "bg-warn-soft" },
+];
+
+function PenggunaStackBar({ items }: { items: PenggunaStatus[] }) {
+  const reduce = useSafeReducedMotion();
+  const total = items.length || 1;
+  return (
+    <div className="flex flex-col gap-2.5">
+      <p className="flex items-baseline justify-between text-[13px]">
+        <Link href="/admin/pengguna" className="font-medium hover:text-brand">
+          Pengguna (Masyarakat Umum)
+        </Link>
+        <span className="tabular-nums text-text-muted">{items.length} akun</span>
+      </p>
+      <div
+        role="img"
+        aria-label={`Pengguna: ${PG_SEG.map((s) => `${items.filter((x) => x === s.v).length} ${PG_LABEL[s.v]}`).join(", ")}`}
+        className="flex h-3 w-full overflow-hidden bg-brand-soft"
+      >
+        {PG_SEG.map((s, i) => {
+          const n = items.filter((x) => x === s.v).length;
+          return n ? (
+            <motion.div
+              key={s.v}
+              className={s.bg}
+              initial={reduce ? false : { width: 0 }}
+              animate={{ width: `${(n / total) * 100}%` }}
+              transition={{ duration: 0.7, ease: EASE, delay: 0.2 + i * 0.08 }}
+            />
+          ) : null;
+        })}
+      </div>
+      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-text-muted">
+        {PG_SEG.map((s) => (
+          <li key={s.v} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className={`block size-2.5 ${s.bg} ${s.v === "ditangguhkan" ? "border border-accent" : ""}`} />
+            {PG_LABEL[s.v]} <span className="tabular-nums text-text">{items.filter((x) => x === s.v).length}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function Ringkasan() {
   const umkm = useAkun("umkm");
   const pabrik = useAkun("pabrik");
+  const pengguna = usePenggunaAdmin();
   const pesanan = usePesanan();
   const reduce = useSafeReducedMotion();
 
@@ -99,29 +147,36 @@ export default function Ringkasan() {
   const revisi = akun.filter((a) => vstatus(a.p) === "revisi").length;
   const berjalan = pesanan.filter(({ o }) => o.status >= 1 && o.status <= 3).length;
   const kurir = pesanan.filter(({ o, sample }) => !sample && o.pickup === "kirim" && o.status === 3);
+  const pgPending = pengguna.filter((u) => !u.sample && u.status === "belum");
+  const pgAktif = pengguna.filter((u) => u.status === "aktif").length;
+  const totalTiket = pengguna.reduce((n, u) => n + u.ticketCount, 0);
+  const totalProduk = pengguna.reduce((n, u) => n + u.orderCount, 0);
+  const totalHilir = pengguna.reduce((n, u) => n + u.paidTotal, 0);
 
   const maxN = Math.max(0, ...SHORT.map((_, s) => pesanan.filter(({ o }) => o.status === s).length));
   const queue = [
     ...menunggu.map((a) => ({ id: a.id, href: `/admin/${a.kind}/detail?id=${a.id}`, t: `Periksa ${a.p.business}`, d: a.kind === "umkm" ? "Verifikasi UMKM" : "Verifikasi pabrik" })),
+    ...pgPending.map((u) => ({ id: u.id, href: `/admin/pengguna/detail?id=${encodeURIComponent(u.id)}`, t: `Tinjau akun ${u.akun.name}`, d: "Pengguna belum verifikasi" })),
     ...kurir.map(({ o }) => ({ id: o.id, href: `/admin/pesanan/detail?id=${o.id}`, t: `Teruskan konfirmasi kurir #${o.id}`, d: `Diantar ${o.courier ?? "kurir"}` })),
   ];
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHead title="Ringkasan" desc="Yang perlu diputuskan hari ini: verifikasi akun dan konfirmasi kurir, plus gambaran status akun dan pesanan." />
+      <PageHead title="Ringkasan" desc="Yang perlu diputuskan hari ini: verifikasi akun UMKM, pabrik, dan pengguna, konfirmasi kurir, serta aktivitas hilir." />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi i={0} Icon={ShieldAlert} label="Menunggu verifikasi" value={menunggu.length} of={akun.length} hint={`dari ${akun.length} akun UMKM dan pabrik`} />
-        <Kpi i={1} Icon={PencilLine} label="Perlu revisi" value={revisi} of={akun.length} hint="menunggu pengguna melengkapi data" />
-        <Kpi i={2} Icon={Truck} label="Pesanan berjalan" value={berjalan} of={pesanan.length} hint={`dari ${pesanan.length} pesanan`} />
-        <Kpi i={3} Icon={PackageCheck} label="Konfirmasi kurir" value={kurir.length} of={pesanan.length} hint="paket terkirim, menunggu diteruskan" />
+        <Kpi i={1} Icon={Users} label="Pengguna aktif" value={pgAktif} of={pengguna.length} hint={`dari ${pengguna.length} akun masyarakat umum`} />
+        <Kpi i={2} Icon={Truck} label="Pesanan berjalan" value={berjalan} of={pesanan.length} hint={`dari ${pesanan.length} pesanan lot pabrik`} />
+        <Kpi i={3} Icon={PackageCheck} label="Konfirmasi kurir" value={kurir.length} of={pesanan.length} hint={`${revisi} akun usaha perlu revisi`} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <Card title="Status verifikasi" desc="Sebaran akun menurut status. Lebar bar mengikuti jumlah, jadi tetap terbaca untuk ratusan akun.">
+        <Card title="Status verifikasi" desc="Sebaran akun UMKM, pabrik, dan masyarakat umum menurut status verifikasi.">
           <div className="flex flex-col gap-6">
             <StackBar label="UMKM" href="/admin/umkm" items={umkm.map((a) => vstatus(a.p))} />
             <StackBar label="Pabrik" href="/admin/pabrik" items={pabrik.map((a) => vstatus(a.p))} />
+            <PenggunaStackBar items={pengguna.map((u) => u.status)} />
           </div>
         </Card>
 
@@ -154,6 +209,40 @@ export default function Ringkasan() {
           )}
         </Card>
       </div>
+
+      <Card
+        title="Aktivitas masyarakat di hilir"
+        desc="Pendaftaran workshop dan pembelian produk UMKM oleh akun Pengguna."
+        aside={
+          <Link href="/admin/pengguna" className="flex shrink-0 items-center gap-1 text-[13px] font-medium text-brand hover:text-brand-hover">
+            Kelola Pengguna
+            <ArrowUpRight aria-hidden="true" className="size-3.5" strokeWidth={2} />
+          </Link>
+        }
+      >
+        <dl className="grid gap-4 sm:grid-cols-4">
+          <div className="flex flex-col gap-1 border-t border-line pt-3 sm:border-t-0 sm:pt-0">
+            <dt className="text-[12px] text-text-muted">Total Pengguna</dt>
+            <dd className="font-display text-[28px] leading-none tabular-nums text-text">{num(pengguna.length)}</dd>
+            <dd className="text-[12px] text-text-muted">{pgAktif} terverifikasi</dd>
+          </div>
+          <div className="flex flex-col gap-1 border-t border-line pt-3 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+            <dt className="text-[12px] text-text-muted">Tiket workshop</dt>
+            <dd className="font-display text-[28px] leading-none tabular-nums text-brand">{num(totalTiket)}</dd>
+            <dd className="text-[12px] text-text-muted">pendaftaran aktif</dd>
+          </div>
+          <div className="flex flex-col gap-1 border-t border-line pt-3 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+            <dt className="text-[12px] text-text-muted">Pesanan produk</dt>
+            <dd className="font-display text-[28px] leading-none tabular-nums text-brand">{num(totalProduk)}</dd>
+            <dd className="text-[12px] text-text-muted">produk olahan UMKM</dd>
+          </div>
+          <div className="flex flex-col gap-1 border-t border-line pt-3 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+            <dt className="text-[12px] text-text-muted">Perputaran hilir</dt>
+            <dd className="font-display text-[28px] leading-none tabular-nums text-text">{rupiah(totalHilir)}</dd>
+            <dd className="text-[12px] text-text-muted">transaksi terbayar (demo)</dd>
+          </div>
+        </dl>
+      </Card>
 
       <Card title="Pesanan per tahap" desc="Tinggi batang mengikuti jumlah pesanan di tiap tahap. Klik batang untuk membuka daftar pesanan yang sudah disaring ke tahap itu.">
         <div className="grid grid-cols-6 items-end gap-3 sm:gap-5" role="list" aria-label="Pesanan per tahap">
