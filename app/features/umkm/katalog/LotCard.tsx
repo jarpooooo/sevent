@@ -128,7 +128,7 @@ export function LotCard({ lot, index = 0, aboveFold = false }: { lot: Lot; index
           // kartu di layar pertama: gambar pertama biasanya elemen LCP katalog
           loading={aboveFold ? "eager" : "lazy"}
           fetchPriority={aboveFold && index === 0 ? "high" : "auto"}
-          className="object-cover"
+          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
           style={{ objectPosition: lot.focus }}
         />
         <span
@@ -187,8 +187,12 @@ export function LotRow({ lot, index = 0 }: { lot: Lot; index?: number }) {
           alt={lot.alt}
           fill
           sizes="(min-width: 640px) 148px, 92vw"
-          className="object-cover"
+          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
           style={{ objectPosition: lot.focus }}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[2px] ring-1 ring-inset ring-black/10"
         />
         <MosaicCover
           cols={4}

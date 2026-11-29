@@ -21,6 +21,7 @@ export default function Gallery({ lot }: { lot: Lot }) {
           className="object-cover"
           style={{ objectPosition: lot.focus }}
         />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ring-black/10" />
         <MosaicCover
           cols={8}
           rows={4}
