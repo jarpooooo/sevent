@@ -315,3 +315,105 @@ export function buildContext(kind: DocKind, i: DocInput): Record<string, unknown
 
 /** Nama berkas unduhan, mis. invoice-KN-ABC123.docx */
 export const fileNameOf = (prefix: string, o: Order) => `${prefix}-${o.id}.docx`;
+
+
+/* ------------------------------------------------------------------ */
+/* Nota dan tiket untuk Pengguna (pembeli produk dan workshop UMKM)     */
+/* ------------------------------------------------------------------ */
+
+/** Satu pembelian Pengguna, bentuk seragam untuk pesanan produk dan tiket workshop. */
+export type PembelianInput = {
+  sale: "produk" | "workshop";
+  /** nomor pesanan (produk) atau kode tiket (workshop) */
+  id: string;
+  /** nomor nota, sama dengan nomor invoice di halaman bayar */
+  nomor: string;
+  penjual: string;
+  pembeli: { nama: string; email: string; alamat?: string };
+  items: { uraian: string; qty: number; satuan: string; harga: number; nilai: number }[];
+  total: number;
+  va?: string;
+  createdAt: string;
+  paidAt?: string;
+  statusLabel: string;
+  catatan?: string;
+  /** hanya workshop */
+  acara?: { judul: string; penyelenggara: string; tanggal: string; start: string; end: string; venue: string; address: string; harga: number };
+  now: Date;
+};
+
+const stamp = (iso?: string) =>
+  iso ? new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const ymd = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const DEMO_NOTE = "Data contoh demo: bukan transaksi sungguhan dan tidak ada uang yang bergerak.";
+
+function notaBase(i: PembelianInput) {
+  return {
+    nomor_nota: i.nomor,
+    tanggal_nota: tanggal(i.paidAt ?? i.createdAt),
+    penjual_nama: filled(i.penjual) || "-",
+    pembeli_nama: filled(i.pembeli.nama) || "-",
+    pembeli_email: filled(i.pembeli.email) || "-",
+    items: i.items.map((it, n) => ({
+      no: String(n + 1),
+      uraian: it.uraian,
+      jumlah: `${num(it.qty)} ${it.satuan}`,
+      harga: num(it.harga),
+      nilai: num(it.nilai),
+    })),
+    // UMKM menanggung komisi platform; pembeli tidak membayar biaya platform
+    biaya_platform: "0",
+    total_bayar: num(i.total),
+    waktu_pesan: stamp(i.createdAt),
+    waktu_bayar: i.paidAt ? stamp(i.paidAt) : "Belum dibayar",
+    nomor_va: filled(i.va) || "-",
+    status_label: i.statusLabel,
+    catatan_pembeli: filled(i.catatan) || "-",
+    catatan_demo: DEMO_NOTE,
+    tanggal_cetak: tanggal(i.now),
+  };
+}
+
+export function notaProdukContext(i: PembelianInput) {
+  return { ...notaBase(i), nomor_pesanan: i.id, alamat_kirim: filled(i.pembeli.alamat) || "-" };
+}
+
+export function notaWorkshopContext(i: PembelianInput) {
+  const a = i.acara;
+  return {
+    ...notaBase(i),
+    kode_tiket: i.id,
+    jadwal_acara: a ? `${ymd(a.tanggal)}, ${a.start} sampai ${a.end}` : "-",
+    lokasi_acara: a ? `${a.venue}, ${a.address}` : "-",
+  };
+}
+
+export function tiketContext(i: PembelianInput) {
+  const a = i.acara;
+  return {
+    nomor_tiket: i.id,
+    status_label: i.statusLabel,
+    peserta_nama: filled(i.pembeli.nama) || "-",
+    tanggal_cetak: tanggal(i.now),
+    workshop_judul: a?.judul ?? "-",
+    penyelenggara: a?.penyelenggara ?? i.penjual,
+    tanggal_acara: a ? ymd(a.tanggal) : "-",
+    jam_acara: a ? `${a.start} sampai ${a.end}` : "-",
+    lokasi_nama: a?.venue ?? "-",
+    lokasi_alamat: a?.address ?? "-",
+    peserta_email: filled(i.pembeli.email) || "-",
+    jumlah_tiket: i.items.reduce((n, it) => n + it.qty, 0) ? `${i.items.reduce((n, it) => n + it.qty, 0)} tiket` : "1 tiket",
+    harga_tiket: !a || a.harga <= 0 ? "Gratis" : rupiah(a.harga),
+    waktu_daftar: stamp(i.createdAt),
+    waktu_bayar: !a || a.harga <= 0 ? "Gratis, tanpa pembayaran" : i.paidAt ? stamp(i.paidAt) : "Belum dibayar",
+    catatan_peserta: filled(i.catatan) || "-",
+    catatan_demo: DEMO_NOTE,
+  };
+}
+
+export type PembelianKind = "nota-produk" | "nota-workshop" | "tiket-workshop";
+export const isPembelianKind = (k: string | null): k is PembelianKind => k === "nota-produk" || k === "nota-workshop" || k === "tiket-workshop";
+
+export function buildPembelianContext(kind: PembelianKind, i: PembelianInput): Record<string, unknown> {
+  return kind === "nota-produk" ? notaProdukContext(i) : kind === "nota-workshop" ? notaWorkshopContext(i) : tiketContext(i);
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { dokUrl } from "../dokumen/links";
 import { isVerified } from "../auth/pengguna";
 import { readSession } from "../auth/session";
 import { notify } from "../notif/store";
@@ -176,7 +177,7 @@ export function payOrder(id: string): Result<ProductOrder> {
   if (o.status !== "menunggu") return { ok: false, error: "Pesanan ini tidak menunggu pembayaran." };
   const next: ProductOrder = { ...o, status: "lunas", paidAt: new Date().toISOString() };
   po.write(po.read().map((x) => (x.id === id ? next : x)));
-  notify(o.buyerId, "Pembayaran berhasil", `${rupiah(o.amount)} untuk ${o.title}. Penjual menyiapkan pesananmu.`, `/pembayaran/berhasil?jenis=produk&id=${o.id}`);
+  notify(o.buyerId, "Pembayaran berhasil", `${rupiah(o.amount)} untuk ${o.title}. Penjual menyiapkan pesananmu.`, dokUrl("nota-produk", o.id));
   notify(o.sellerId, "Pesanan produk dibayar", `${o.name} membayar ${rupiah(o.amount)} untuk ${o.qty} ${o.unit} ${o.title}.`, `/pendapatan/detail?jenis=produk&id=${o.id}`);
   return { ok: true, value: next };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { m as motion } from "motion/react";
+import { dokUrl } from "../dokumen/links";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -46,7 +47,7 @@ export default function WorkshopDetailView() {
       return;
     }
     // berbayar: lanjut ke virtual account; gratis: tiket langsung terbit
-    router.push(r.value.status === "menunggu" ? `/pembayaran?jenis=tiket&id=${r.value.code}` : `/workshop-saya/receipt?kode=${r.value.code}`);
+    router.push(r.value.status === "menunggu" ? `/pembayaran?jenis=tiket&id=${r.value.code}` : dokUrl("tiket-workshop", r.value.code));
   };
 
   const rows: [string, string][] = [
@@ -143,7 +144,7 @@ export default function WorkshopDetailView() {
                   <strong className="font-semibold">Sudah terdaftar.</strong> Kode tiket {mine.code}.
                 </p>
                 <Link
-                  href={`/workshop-saya/receipt?kode=${mine.code}`}
+                  href={dokUrl("tiket-workshop", mine.code)}
                   className="flex h-12 items-center justify-center rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover"
                 >
                   Lihat tiket

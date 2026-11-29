@@ -4,11 +4,16 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { panel } from "../../components/ui/styles";
-import { buildContext, fileNameOf } from "../../lib/documents/context";
+import { buildContext, buildPembelianContext, fileNameOf, isPembelianKind, type PembelianKind } from "../../lib/documents/context";
 import { renderDocx } from "../../lib/documents/render";
 import { DOC_SPECS, type DocKind, docsFor } from "../../lib/documents/specs";
 import type { Order, Role } from "../../lib/domain/types";
+import { PageSkeleton } from "../../components/ui/Skeleton";
+import { usePengguna } from "../auth/pengguna";
 import { useRole } from "../auth/session";
+import { useHydrated } from "../workshop/store";
+import { dokUrl } from "./links";
+import { usePembelianDok } from "./pembelian";
 import { useOrder } from "../umkm/pesanan/orders";
 import { SAMPLES } from "../umkm/pesanan/samples";
 import { pendingCount, useDocInput } from "./DokumenMenu";
@@ -79,7 +84,95 @@ function Preview({ order, role, kind }: { order: Order; role: Role; kind: DocKin
   );
 }
 
-export default function PratinjauView() {
+const Kosong = ({ t, d, href, cta }: { t: string; d: string; href: string; cta: string }) => (
+  <section className="pt-[72px]">
+    <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
+      <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">{t}</h1>
+      <p className="max-w-[520px] text-[15px] leading-[22px] text-text-muted">{d}</p>
+      <Link href={href} className="rounded-[2px] bg-brand px-6 py-3.5 text-[14px] font-medium text-surface hover:bg-brand-hover">
+        {cta}
+      </Link>
+    </div>
+  </section>
+);
+
+/**
+ * Tinjauan nota dan tiket untuk Pengguna. Dibuka langsung dari Pembelian saya (Tiket, Nota) dan dari halaman berhasil:
+ * tampil sebagai dokumen dengan zoom, Unduh DOCX, dan Unduh PDF, sama seperti dokumen pesanan.
+ */
+function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind }) {
+  const me = usePengguna();
+  const hydrated = useHydrated();
+  const sale = jenis === "nota-produk" ? "produk" : "workshop";
+  const dok = usePembelianDok(sale, id);
+
+  if (!hydrated || me === undefined) return <PageSkeleton />;
+  if (!dok || !me || dok.buyerId !== me.id) {
+    return <Kosong t="Dokumen tidak ditemukan" d="Nota dan tiket hanya bisa dibuka oleh pembelinya, di browser tempat pembelian dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
+  }
+  if (dok.waiting) {
+    return <Kosong t="Dokumen belum terbit" d="Nota dan tiket terbit setelah pembayaran ke virtual account diterima." href={`/pembayaran?jenis=${sale === "workshop" ? "tiket" : "produk"}&id=${id}`} cta="Bayar sekarang" />;
+  }
+  if (dok.cancelled) {
+    return <Kosong t="Pembelian dibatalkan" d="Pembelian yang dibatalkan tidak punya nota atau tiket." href="/pembelian" cta="Ke Pembelian saya" />;
+  }
+
+  // workshop gratis tidak punya nota (tidak ada pembayaran), hanya tiket
+  const gratis = sale === "workshop" && (dok.input.acara?.harga ?? dok.input.total) <= 0;
+  const tabs: PembelianKind[] = sale === "produk" ? ["nota-produk"] : gratis ? ["tiket-workshop"] : ["tiket-workshop", "nota-workshop"];
+  const kind = tabs.includes(jenis) ? jenis : tabs[0];
+  const spec = DOC_SPECS[kind];
+  const make = () => buildPembelianContext(kind, { ...dok.input, now: new Date() });
+
+  return (
+    <section aria-label={`Tinjauan ${spec.title}`} className="pt-[72px]">
+      <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
+        <Link href="/pembelian" className="text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
+          Kembali ke Pembelian saya
+        </Link>
+        <DocxPreview
+          build={() => renderDocx(kind, make())}
+          buildKey={`${kind}-${JSON.stringify(dok.input)}`}
+          fileBase={`${spec.prefix}-${id}`}
+          header={(actions) => (
+            <header className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex flex-col gap-2.5">
+                <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">{spec.title}</h1>
+                <p className="max-w-[640px] text-[15px] leading-[22px] text-text-muted">
+                  {dok.input.items[0]?.uraian ?? id}. {spec.desc}
+                </p>
+              </div>
+              {actions}
+            </header>
+          )}
+        >
+          {tabs.length > 1 && (
+            <nav aria-label="Pilih dokumen" className="mt-6 flex flex-wrap gap-x-6 gap-y-1 border-b border-line">
+              {tabs.map((k) => (
+                <Link
+                  key={k}
+                  href={dokUrl(k, id)}
+                  aria-current={k === kind ? "page" : undefined}
+                  className={`-mb-px border-b-2 py-3 text-[14px] transition-colors ${k === kind ? "border-brand font-medium text-text" : "border-transparent text-text-muted hover:text-text"}`}
+                >
+                  {DOC_SPECS[k].title}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <p className={`${panel} mt-6 px-4 py-3 text-[13px] leading-5`}>
+            {kind === "tiket-workshop"
+              ? "Tunjukkan tiket ini di lokasi. Penyelenggara mencocokkan nomor tiket dengan daftar peserta."
+              : "Nota ini bukti pembayaranmu kepada UMKM lewat Kainara. Komisi platform dipotong dari pendapatan UMKM, bukan dibebankan ke pembeli."}{" "}
+            Pembayaran adalah simulasi.
+          </p>
+        </DocxPreview>
+      </div>
+    </section>
+  );
+}
+
+function PratinjauOrder() {
   const params = useSearchParams();
   const id = params.get("id");
   const jenis = params.get("jenis");
@@ -111,4 +204,13 @@ export default function PratinjauView() {
     );
   }
   return <Preview key={`${order.id}-${kind}`} order={order} role={role as Exclude<typeof role, "pengguna">} /* kind ada = peran punya dokumen, jadi bukan Pengguna */ kind={kind} />;
+}
+
+/** Satu pintu: nota dan tiket Pengguna ke tinjauan pembelian, dokumen pesanan lot ke tinjauan pesanan. */
+export default function PratinjauView() {
+  const params = useSearchParams();
+  const jenis = params.get("jenis");
+  const id = params.get("id");
+  if (isPembelianKind(jenis) && id) return <PratinjauPembelian key={`${id}-${jenis}`} id={id} jenis={jenis} />;
+  return <PratinjauOrder />;
 }

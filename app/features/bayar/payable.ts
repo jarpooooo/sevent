@@ -5,6 +5,7 @@ import { TICKET_STATUS_LABEL } from "../../lib/domain/workshop";
 import { useProductOrders, useProducts } from "../produk/store";
 import { useTickets, useWorkshops } from "../workshop/store";
 import { fmtDate, fmtTime } from "../workshop/ui";
+import { dokUrl } from "../dokumen/links";
 
 /**
  * Satu tagihan yang dibayar ke UMKM: tiket workshop berbayar atau pesanan produk.
@@ -72,7 +73,7 @@ export function usePayable(kind: SaleKind | null, id: string | null): Payable | 
       paidAt: t.paidAt,
       note: t.note,
       extra: w ? [["Jadwal", `${fmtDate(w.date)}, ${fmtTime(w)}`], ["Lokasi", `${w.venue}, ${w.address}`], ["Kode tiket", t.code]] : [["Kode tiket", t.code]],
-      ticketHref: `/workshop-saya/receipt?kode=${t.code}`,
+      ticketHref: dokUrl("tiket-workshop", t.code),
     };
   }
   const o = orders.find((x) => x.id === id);

@@ -103,3 +103,16 @@ Nilainya disusun di `app/lib/documents/context.ts`, diisi ke template oleh `app/
 | Stock opname, stok fisik, IT Inventory, resi atau kode pickup | Pabrik | Detail pesanan masuk |
 | Klasifikasi, dokumen pengeluaran, persetujuan, status fiskal, kode billing, NTPN | EXIM | Panel EXIM, Periksa pesanan |
 | Status "Persyaratan terpenuhi" | **hanya EXIM**, dan hanya bila semua komponen fiskal sudah ditentukan | Panel EXIM |
+
+## Nota dan tiket untuk Pengguna (pembeli produk dan workshop UMKM)
+
+Template: `nota-produk.docx`, `nota-workshop.docx`, `tiket-workshop.docx`. Nilainya disusun di `app/lib/documents/context.ts`
+(`notaProdukContext`, `notaWorkshopContext`, `tiketContext`) dari satu pembelian (`PembelianInput`, diisi `features/dokumen/pembelian.ts`
+dari tagihan `usePayable` dan data workshop). Hanya pemilik pembelian yang bisa membukanya.
+
+- **Tinjauan langsung:** tombol Tiket dan Nota di Pembelian saya, tombol Lihat tiket di halaman berhasil, dan notifikasi membuka
+  `/dokumen?id=<kode atau nomor>&jenis=tiket-workshop|nota-workshop|nota-produk`: pratinjau dengan zoom, Unduh DOCX, dan Unduh PDF.
+- **Nota:** nomor nota = nomor invoice halaman bayar; biaya platform untuk pembeli selalu 0 (komisi 5% dipotong dari UMKM);
+  waktu bayar "Belum dibayar" bila belum lunas (nota hanya terbit setelah lunas).
+- **Workshop gratis:** hanya tiket, tanpa nota (tidak ada pembayaran); harga tertulis "Gratis".
+- **Catatan demo:** `catatan_demo` selalu berisi pernyataan data contoh. Isian kosong tertulis "-".

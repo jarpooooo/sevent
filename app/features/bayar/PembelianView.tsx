@@ -14,6 +14,7 @@ import { cancelOrder, useProductOrders, useProducts } from "../produk/store";
 import { cancelTicket, useHydrated, useTickets, useWorkshops } from "../workshop/store";
 import { DateTile, fmtDate, fmtStamp, fmtTime, priceLabel, VerifyBanner } from "../workshop/ui";
 import { PageSkeleton } from "../../components/ui/Skeleton";
+import { dokUrl } from "../dokumen/links";
 
 type Tab = "workshop" | "produk";
 
@@ -125,12 +126,12 @@ export default function PembelianView({ initial = "workshop" }: { initial?: Tab 
                       </Link>
                     )}
                     {!off && !wait && (
-                      <Link href={`/workshop-saya/receipt?kode=${t.code}`} className={`${act} bg-brand text-on-dark hover:bg-brand-hover`}>
+                      <Link href={dokUrl("tiket-workshop", t.code)} className={`${act} bg-brand text-on-dark hover:bg-brand-hover`}>
                         Tiket
                       </Link>
                     )}
                     {!off && !wait && t.amount > 0 && (
-                      <Link href={`/pembayaran/berhasil?jenis=tiket&id=${t.code}`} className={`${act} bg-brand-soft text-brand hover:bg-[#cfe6e2]`}>
+                      <Link href={dokUrl("nota-workshop", t.code)} className={`${act} bg-brand-soft text-brand hover:bg-[#cfe6e2]`}>
                         Nota
                       </Link>
                     )}
@@ -168,7 +169,7 @@ export default function PembelianView({ initial = "workshop" }: { initial?: Tab 
                     </Link>
                   )}
                   {!off && !wait && (
-                    <Link href={`/pembayaran/berhasil?jenis=produk&id=${o.id}`} className={`${act} bg-brand text-on-dark hover:bg-brand-hover`}>
+                    <Link href={dokUrl("nota-produk", o.id)} className={`${act} bg-brand text-on-dark hover:bg-brand-hover`}>
                       Nota
                     </Link>
                   )}

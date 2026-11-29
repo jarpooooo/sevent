@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { dokUrl } from "../dokumen/links";
 import { isVerified } from "../auth/pengguna";
 import { readSession } from "../auth/session";
 import { notify } from "../notif/store";
@@ -214,7 +215,7 @@ export function bookTicket(workshopId: string, note: string): Result<WorkshopTic
   };
   tk.write([t, ...tickets]);
   if (free) {
-    notify(t.userId, "Pendaftaran berhasil", `Tiket ${t.code} untuk ${w.title} sudah terbit.`, `/workshop-saya/receipt?kode=${t.code}`);
+    notify(t.userId, "Pendaftaran berhasil", `Tiket ${t.code} untuk ${w.title} sudah terbit.`, dokUrl("tiket-workshop", t.code));
     notify(w.ownerId, "Peserta baru", `${t.name} mendaftar ${w.title} (gratis).`, `/kelola-workshop/peserta?id=${w.id}`);
   }
   return { ok: true, value: t };
@@ -232,7 +233,7 @@ export function payTicket(code: string): Result<WorkshopTicket> {
   const w = ws.read().find((x) => x.id === t.workshopId);
   const next: WorkshopTicket = { ...t, status: "lunas", paidAt: new Date().toISOString() };
   tk.write(tk.read().map((x) => (x.code === code ? next : x)));
-  notify(t.userId, "Pembayaran berhasil", `${rupiah(t.amount)} untuk ${w?.title ?? "workshop"}. Tiket ${t.code} sudah terbit.`, `/pembayaran/berhasil?jenis=tiket&id=${t.code}`);
+  notify(t.userId, "Pembayaran berhasil", `${rupiah(t.amount)} untuk ${w?.title ?? "workshop"}. Tiket ${t.code} sudah terbit.`, dokUrl("nota-workshop", t.code));
   if (w) notify(w.ownerId, "Pembayaran tiket masuk", `${t.name} membayar ${rupiah(t.amount)} untuk ${w.title}.`, `/pendapatan/detail?jenis=workshop&id=${t.code}`);
   return { ok: true, value: next };
 }
