@@ -57,7 +57,7 @@ const ORDER_STAGES: OrderStage[] = [
   {
     code: "02",
     label: "Disiapkan",
-    note: "Pabrik menimbang lot dan mengirim bukti foto beserta dokumen keluar.",
+    note: "Pabrik menimbang lot, menyelesaikan pemeriksaan EXIM, dan menyiapkan 3 dokumen keluar.",
   },
   {
     code: "03",
@@ -191,13 +191,12 @@ export default function AsalBahan() {
             Asal yang jelas.
           </h3>
           <p className="text-[15px] leading-[22px] text-text-muted">
-            Setiap lot mencantumkan pabrik asal dan daerahnya, jadi sumber bahan terlihat sebelum kamu
-            membeli.
+            Setiap lot mencantumkan pabrik asal, grade kain, dan daerahnya agar sumber bahan terlihat sebelum dipilih.
           </p>
           <StockDots />
         </article>
 
-        {/* Harga yang jelas */}
+        {/* Jalur yang jelas */}
         <article className="flex flex-col gap-[18px] lg:min-h-[580px]">
           <div className="relative h-[280px] overflow-hidden rounded-[2px] sm:h-[340px]">
             <motion.div
@@ -221,11 +220,11 @@ export default function AsalBahan() {
             />
           </div>
           <h3 className="font-display text-[clamp(26px,2.5vw,34px)] leading-[1.1] tracking-[-0.02em]">
-            Harga yang jelas.
+            Jalur sesuai grade.
           </h3>
           <p className="text-[15px] leading-[22px] text-text-muted">
-            Harga tetap atau harga lelang terlihat sebelum membeli, lengkap dengan total sampai
-            tempatmu.
+            Kain Grade A dan B dijual terjangkau lewat harga tetap regional atau lelang terbalik. Perca Grade C ke bawah
+            disambungkan lewat Material Connect.
           </p>
         </article>
 
@@ -235,7 +234,7 @@ export default function AsalBahan() {
             Statusnya selalu terlihat.
           </h3>
           <p className="text-[15px] leading-[22px] text-on-dark-muted">
-            Pantau pesananmu dari dipesan sampai bahan tiba. Tim kami yang memperbarui statusnya.
+            Pantau pesanan dari dibayar sampai bahan diterima. Status diperbarui pabrik, kurir, dan admin.
           </p>
           <OrderLedger />
         </article>

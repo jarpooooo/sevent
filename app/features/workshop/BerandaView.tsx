@@ -14,8 +14,8 @@ import { EASE, VerifyBanner, WorkshopCard } from "./ui";
 
 const STEPS = [
   { t: "Verifikasi akun", d: "Cocokkan email dan kata sandi, sekali saja." },
-  { t: "Bayar tiket", d: "Bayar ke virtual account; nota dan tiket terbit otomatis." },
-  { t: "Tunjukkan tiket", d: "Penyelenggara mencocokkan nomor tiket di lokasi." },
+  { t: "Bayar lewat virtual account", d: "Nota pembelian produk dan tiket workshop terbit otomatis." },
+  { t: "Ikut kelas atau terima produk", d: "Tunjukkan tiket di lokasi workshop, atau pantau pengiriman produkmu." },
 ];
 
 /** Beranda Pengguna: pengenalan singkat, workshop terdekat, lalu ajakan ke Workshop dan Kontak. */
@@ -59,8 +59,8 @@ export default function BerandaView() {
               <Link href="/workshop" className="rounded-[2px] bg-brand px-6 py-3.5 text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover">
                 Lihat workshop
               </Link>
-              <Link href="/kontak" className="rounded-[2px] border border-border-strong px-6 py-3.5 text-[15px] font-medium transition-colors hover:bg-brand-soft">
-                Tanya kami
+              <Link href="/produk" className="rounded-[2px] border border-border-strong px-6 py-3.5 text-[15px] font-medium transition-colors hover:bg-brand-soft">
+                Belanja produk
               </Link>
             </div>
           </div>

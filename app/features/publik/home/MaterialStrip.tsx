@@ -1,5 +1,5 @@
-// Strip bahan yang dijual. "Pakaian reject" dihapus: fokus bahan perca, sisa gulungan, offcut non-branded.
-const MATERIALS = ["Kain reject", "Katun", "Poliester", "Denim", "Sisa potongan"];
+// Strip kategori & ekosistem Kainara dari hulu ke hilir.
+const MATERIALS = ["Cutting Offcuts", "End-of-roll", "Defective Fabric", "Material Connect", "Workshop & Produk"];
 
 export default function MaterialStrip() {
   return (

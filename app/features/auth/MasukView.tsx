@@ -72,6 +72,7 @@ export default function MasukView() {
 
   const switchTab = (t: Tab) => {
     setTab(t);
+    if (t === "daftar" && role === "admin") setRole("umkm");
     setNote("");
   };
 
@@ -136,11 +137,13 @@ export default function MasukView() {
   };
 
   const roles: { id: Role; t: string; d: string }[] = [
-    { id: "umkm", t: "UMKM penjahit", d: "Cari dan beli bahan" },
-    { id: "pabrik", t: "Pabrik", d: "Jual sisa produksi" },
-    { id: "pengguna", t: "Pengguna", d: "Ikut workshop" },
+    { id: "umkm", t: "UMKM", d: "Cari bahan, buka workshop, jual produk" },
+    { id: "pabrik", t: "Pabrik", d: "Kelola lot sisa, EXIM, komisi" },
+    { id: "pengguna", t: "Pengguna", d: "Ikut workshop dan beli produk" },
+    { id: "admin", t: "Admin", d: "Verifikasi akun dan pantau pesanan" },
   ];
   const isPengguna = role === "pengguna";
+  const isAdmin = role === "admin";
   const field =
     "h-12 w-full rounded-[2px] border border-border bg-card px-3.5 text-[15px] outline-none placeholder:text-text-muted focus:border-brand md:h-[clamp(40px,5.4svh,46px)]";
 
@@ -159,7 +162,7 @@ export default function MasukView() {
         <Image src="/images/umkm.webp" alt="" fill priority sizes="50vw" className="object-cover" />
         <MosaicLoop cols={6} rows={8} seed={7} line={1} slow={1.2} keeps={KEEPS} className="absolute inset-0" />
         <p className="font-display absolute bottom-[14%] left-[60px] max-w-[480px] text-[clamp(26px,2.4vw,34px)] leading-[1.12] tracking-[-0.03em]">
-          Bahan jelas asalnya. Harga jelas. Status terlihat.
+          Dari sisa kain pabrik, jadi kelas dan karya UMKM.
         </p>
       </div>
 
@@ -230,26 +233,28 @@ export default function MasukView() {
               exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }}
             >
               <h1 className="font-display text-[clamp(32px,3vw,40px)] leading-[1.1] tracking-[-0.03em] md:text-[clamp(24px,min(3vw,4.4svh),40px)]">
-                {tab === "masuk" ? "Masuk ke Kainara" : "Daftar ke Kainara"}
+                {isAdmin ? "Masuk ke Panel Admin" : tab === "masuk" ? "Masuk ke Kainara" : "Daftar ke Kainara"}
               </h1>
               <p className="text-[16px] leading-6 text-text-muted md:text-[clamp(14px,2svh,16px)] md:[@media(max-height:760px)]:hidden">
-                {isPengguna
-                  ? tab === "masuk"
-                    ? "Masuk dengan email dan kata sandi untuk membeli tiket workshop."
-                    : "Daftar dengan email dan kata sandi. Verifikasi akun sebelum membeli tiket."
-                  : tab === "masuk"
-                    ? "Pilih peranmu lalu masuk dengan akun Google yang dipakai usahamu."
-                    : "Pilih peran usahamu dulu, lalu lanjutkan pendaftaran dengan Google."}
+                {isAdmin
+                  ? "Panel pengatur Kainara untuk memverifikasi akun UMKM dan pabrik serta meneruskan konfirmasi kurir."
+                  : isPengguna
+                    ? tab === "masuk"
+                      ? "Masuk dengan email dan kata sandi untuk mendaftar workshop dan membeli produk UMKM."
+                      : "Daftar sebagai masyarakat umum. Verifikasi akun sebelum mendaftar workshop atau membeli produk."
+                    : tab === "masuk"
+                      ? "Pilih peran usahamu, lalu masuk dengan akun Google atau coba akun demo."
+                      : "Pilih peran usahamu dulu, lalu lanjutkan pendaftaran dengan Google."}
               </p>
             </motion.div>
           </AnimatePresence>
 
-          {/* Pemilih peran tampil di atas tombol Google di kedua tab supaya pilihan peran selalu jelas */}
+          {/* Empat peran utama tampil setara: UMKM, Pabrik, Pengguna (masyarakat umum), dan Admin */}
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-[14px] font-medium">
-              {tab === "masuk" ? "Masuk sebagai" : "Daftar sebagai"}
+              {isAdmin ? "Pilih peran" : tab === "masuk" ? "Masuk sebagai" : "Daftar sebagai"}
             </legend>
-            <div role="radiogroup" aria-label="Pilih peran" className="grid grid-cols-3 gap-3">
+            <div role="radiogroup" aria-label="Pilih peran" className="grid grid-cols-2 gap-2.5">
               {roles.map((r) => (
                 <button
                   key={r.id}
@@ -257,21 +262,40 @@ export default function MasukView() {
                   role="radio"
                   aria-checked={role === r.id}
                   disabled={busy}
-                  onClick={() => setRole(r.id)}
-                  className={`flex min-w-0 flex-col items-start gap-0.5 rounded-[2px] px-3 py-3 sm:px-4 text-left transition-colors md:py-[clamp(8px,1.6svh,13px)] ${
+                  onClick={() => {
+                    setRole(r.id);
+                    if (r.id === "admin") setTab("masuk");
+                    setNote("");
+                  }}
+                  className={`flex min-w-0 flex-col items-start gap-0.5 rounded-[2px] px-3.5 py-3 text-left transition-colors md:py-[clamp(8px,1.5svh,12px)] ${
                     role === r.id
                       ? "border-2 border-brand bg-brand-soft"
                       : "border border-border bg-card hover:bg-brand-soft/50"
                   }`}
                 >
-                  <span className="font-display text-[18px] tracking-[-0.02em] sm:text-[19px]">{r.t}</span>
-                  <span className="text-[13px] text-text-muted">{r.d}</span>
+                  <span className="font-display text-[17px] tracking-[-0.02em] sm:text-[18px]">{r.t}</span>
+                  <span className="text-[12px] leading-4 text-text-muted">{r.d}</span>
                 </button>
               ))}
             </div>
           </fieldset>
 
-          {isPengguna ? (
+          {isAdmin ? (
+            <div className="flex flex-col gap-4 rounded-[2px] border border-border bg-panel p-5">
+              <p className="text-[14px] leading-6 text-text-muted">
+                Akun Administrator hanya memakai akses demo untuk meninjau verifikasi UMKM, pabrik, dan status pengiriman di Panel Admin.
+              </p>
+              <motion.button
+                type="button"
+                disabled={busy}
+                whileTap={busy ? undefined : { scale: 0.96 }}
+                onClick={signInAdmin}
+                className="h-[50px] rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60"
+              >
+                Masuk sebagai Admin (demo)
+              </motion.button>
+            </div>
+          ) : isPengguna ? (
             <form className="flex flex-col gap-4 md:gap-[clamp(8px,1.7svh,16px)]" onSubmit={submitPengguna}>
               {tab === "daftar" && (
                 <div className="flex flex-col gap-1.5">
@@ -306,7 +330,7 @@ export default function MasukView() {
                 type="submit"
                 disabled={busy}
                 whileTap={busy ? undefined : { scale: 0.96 }}
-                className="h-[50px] rounded-full bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60 md:h-[clamp(42px,5.6svh,50px)]"
+                className="h-[50px] rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60 md:h-[clamp(42px,5.6svh,50px)]"
               >
                 {busy ? "Memproses..." : tab === "masuk" ? "Masuk" : "Daftar sebagai Pengguna"}
               </motion.button>
@@ -375,20 +399,10 @@ export default function MasukView() {
                 type="submit"
                 disabled={busy}
                 whileTap={busy ? undefined : { scale: 0.96 }}
-                className="h-[50px] rounded-full bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60 md:h-[clamp(42px,5.6svh,50px)]"
+                className="h-[50px] rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60 md:h-[clamp(42px,5.6svh,50px)]"
               >
                 Masuk dengan akun demo ({role === "pabrik" ? "Pabrik Contoh" : "Sari Jahit"})
               </motion.button>
-              <div className="flex flex-wrap gap-x-5 gap-y-1">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={signInAdmin}
-                  className="text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
-                >
-                  Masuk sebagai admin (demo)
-                </button>
-              </div>
             </form>
           ) : (
             <p className="text-[14px] leading-[22px] text-text-muted">
@@ -415,14 +429,16 @@ export default function MasukView() {
             </AnimatePresence>
           </p>
 
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => switchTab(tab === "masuk" ? "daftar" : "masuk")}
-            className="w-fit text-[15px] font-medium text-brand hover:underline"
-          >
-            {tab === "masuk" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk"}
-          </button>
+          {!isAdmin && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => switchTab(tab === "masuk" ? "daftar" : "masuk")}
+              className="w-fit text-[15px] font-medium text-brand hover:underline"
+            >
+              {tab === "masuk" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk"}
+            </button>
+          )}
         </div>
       </div>
     </main>

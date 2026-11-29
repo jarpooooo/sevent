@@ -89,8 +89,8 @@ export default function UmkmDemo() {
           Jahitanmu tetap jalan.
         </h2>
         <p className="mt-6 text-[16px] leading-6 text-text-muted">
-          Ketik daerahmu dan geser kebutuhan kainmu. Biaya dihitung dari harga tetap regional. Demo ini
-          belum membuat transaksi.
+          Simulasi biaya bahan Grade A dan B untuk UMKM. Pilih daerah dan geser kebutuhan per bulan. Perca Grade C ke
+          bawah disalurkan lewat Material Connect.
         </p>
 
         {/* Wilayah */}

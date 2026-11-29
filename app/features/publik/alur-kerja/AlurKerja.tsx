@@ -14,81 +14,114 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
   Banknote,
-  Gavel,
-  Scale,
+  ClipboardCheck,
+  Layers,
   Search,
   ShieldCheck,
-  Split,
-  Truck,
+  ShoppingBag,
+  Store,
+  Ticket,
+  UserCheck,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
-type Role = "umkm" | "pabrik";
+type Role = "pabrik" | "umkm" | "pengguna";
 type Step = { icon: LucideIcon; t: string; d: string; tag: string };
 
 const FLOWS: Record<
   Role,
   { label: string; steps: Step[]; cta: { label: string; href: string } }
 > = {
-  umkm: {
-    label: "Alur UMKM",
-    steps: [
-      {
-        icon: Search,
-        t: "Cari & Pilih Bahan",
-        d: "Temukan berbagai jenis kain berkualitas langsung dari mitra pabrik dengan spesifikasi stok yang jelas.",
-        tag: "Katalog Real-time",
-      },
-      {
-        icon: Gavel,
-        t: "Pilih Cara Beli",
-        d: "Beli langsung dengan harga tetap untuk mendapatkan penawaran terbaik.",
-        tag: "Harga Tetap",
-      },
-      {
-        icon: ShieldCheck,
-        t: "Bayar & Pantau",
-        d: "Lakukan pembayaran aman dan pantau status produksi serta pengiriman pesanan secara real-time.",
-        tag: "Pembayaran Aman & Tracking",
-      },
-      {
-        icon: Truck,
-        t: "Terima di Tempat",
-        d: "Pesanan kain dikirim langsung dan aman ke lokasi workshop atau tempat usaha Anda.",
-        tag: "Pengiriman Terjadwal",
-      },
-    ],
-    cta: { label: "Cari Bahan Sekarang", href: "/katalog" },
-  },
   pabrik: {
-    label: "Alur Pabrik",
+    label: "Pabrik",
     steps: [
       {
         icon: BadgeCheck,
-        t: "Daftar dan verifikasi",
-        d: "Data pabrik dan dokumen pendukung diperiksa untuk menjamin kredibilitas mitra produksi.",
-        tag: "Verifikasi Mitra",
+        t: "Verifikasi profil pabrik",
+        d: "Lengkapi data usaha, NPWP, dan izin Kawasan Berikat agar akun siap menayangkan lot sisa kain.",
+        tag: "Verifikasi Admin",
       },
       {
-        icon: Scale,
-        t: "Buat halaman lot",
-        d: "Isi kategori kain, total berat, dan harga per kg dengan cepat dan terstruktur.",
-        tag: "Manajemen Lot / Kg",
+        icon: Layers,
+        t: "Pilah lot sesuai grade",
+        d: "Unggah kategori kain, berat, dan grade: A dan B dijual terjangkau, C ke bawah disambungkan lewat Material Connect.",
+        tag: "Grade A sampai E",
       },
       {
-        icon: Split,
-        t: "Pilih kanal jual",
-        d: "Pasarkan melalui kanal Regional harga tetap.",
-        tag: "Regional",
+        icon: ClipboardCheck,
+        t: "Pemeriksaan EXIM dan 3 dokumen",
+        d: "Lakukan stock opname dan verifikasi kepabeanan sampai 3 dokumen keluar siap diunduh.",
+        tag: "Compliance Lock",
       },
       {
         icon: Banknote,
-        t: "Terima hasil",
-        d: "Pembayaran masuk langsung ke pabrik setelah transaksi selesai. Komisi 2% ditanggung pabrik.",
-        tag: "Komisi Transparan 2%",
+        t: "Kirim bahan dan pantau komisi",
+        d: "Kirim lewat kurir atau pickup gudang, lalu pantau tagihan komisi 2% yang ditanggung pabrik.",
+        tag: "Komisi pabrik 2%",
       },
     ],
-    cta: { label: "Daftar sebagai pabrik", href: "/masuk" },
+    cta: { label: "Masuk sebagai Pabrik", href: "/masuk" },
+  },
+  umkm: {
+    label: "UMKM",
+    steps: [
+      {
+        icon: UserCheck,
+        t: "Daftar dan verifikasi usaha",
+        d: "Masuk dengan akun Google atau demo, lalu lengkapi bukti usaha untuk membuka akses transaksi.",
+        tag: "Akun UMKM",
+      },
+      {
+        icon: Search,
+        t: "Ambil bahan sesuai kebutuhan",
+        d: "Pilih lot Grade A dan B lewat harga tetap regional atau lelang terbalik, atau terima perca via Material Connect.",
+        tag: "Katalog dan Material Connect",
+      },
+      {
+        icon: Store,
+        t: "Buka workshop dan jual produk",
+        d: "Jadwalkan kelas mengolah limbah untuk warga dan unggah produk jadi ke etalase Kainara.",
+        tag: "Workshop dan Produk",
+      },
+      {
+        icon: Wallet,
+        t: "Pantau omzet dan laporan",
+        d: "Lihat transaksi workshop maupun produk di satu dashboard, lalu unduh laporan penghasilan (komisi 5%).",
+        tag: "Laporan penghasilan",
+      },
+    ],
+    cta: { label: "Masuk sebagai UMKM", href: "/masuk" },
+  },
+  pengguna: {
+    label: "Pengguna",
+    steps: [
+      {
+        icon: UserCheck,
+        t: "Buat dan verifikasi akun",
+        d: "Daftar sebagai masyarakat umum dengan email dan kata sandi, lalu selesaikan verifikasi singkat.",
+        tag: "Masyarakat umum",
+      },
+      {
+        icon: ShoppingBag,
+        t: "Pilih workshop atau produk",
+        d: "Jelajahi jadwal kelas menjahit dan patchwork di dekatmu atau belanja karya olahan UMKM.",
+        tag: "Workshop dan E-commerce",
+      },
+      {
+        icon: ShieldCheck,
+        t: "Bayar lewat virtual account",
+        d: "Selesaikan pembayaran dengan aman. Nota pembelian dan tiket workshop terbit otomatis.",
+        tag: "Nota dan tiket otomatis",
+      },
+      {
+        icon: Ticket,
+        t: "Hadir di kelas atau terima paket",
+        d: "Tunjukkan nomor tiket ke penyelenggara di lokasi workshop, atau pantau pengiriman produkmu.",
+        tag: "Pengalaman langsung",
+      },
+    ],
+    cta: { label: "Masuk sebagai Pengguna", href: "/masuk" },
   },
 };
 
@@ -333,7 +366,7 @@ function DotWave() {
 }
 
 export default function AlurKerja() {
-  const [role, setRole] = useState<Role>("umkm");
+  const [role, setRole] = useState<Role>("pabrik");
   // `from` = langkah sebelumnya, untuk jeda benang yang mengalir ruas demi ruas
   const [{ active, from }, setStep] = useState<{
     active: number | null;
@@ -406,7 +439,7 @@ export default function AlurKerja() {
   return (
     <section
       aria-labelledby="alur-judul"
-      className="relative px-6 pb-24 pt-[calc(var(--nav-h)+28px)] md:pb-28 md:pt-[calc(var(--nav-h)+40px)]"
+      className="relative overflow-x-clip px-6 pb-24 pt-[calc(var(--nav-h)+28px)] md:pb-28 md:pt-[calc(var(--nav-h)+40px)]"
     >
       {/* Hanya >=1360px: talang samping kontainer 1040px baru muat satu kotak 112px tanpa kena kartu */}
       {PIECES.map((pc, i) => (
@@ -449,25 +482,18 @@ export default function AlurKerja() {
         animate="show"
         variants={{ show: { transition: { staggerChildren: 0.08 } } }}
       >
-        <motion.p
-          variants={RISE}
-          className="text-[13px] font-medium uppercase tracking-[0.14em] text-brand"
-        >
-          Cara kerja platform
-        </motion.p>
         <motion.h1
           variants={RISE}
           id="alur-judul"
-          className="mt-3 font-display text-[clamp(34px,4.6vw,58px)] leading-[1.04] tracking-[-0.035em] md:whitespace-nowrap"
+          className="font-display text-[clamp(34px,4.6vw,58px)] leading-[1.04] tracking-[-0.035em] md:whitespace-nowrap"
         >
-          Bagaimana Alur Kerjanya?
+          Bagaimana alur kerjanya?
         </motion.h1>
         <motion.p
           variants={RISE}
-          className="mx-auto mt-3 max-w-[560px] text-[clamp(16px,1.3vw,18px)] leading-[1.55] text-text-muted"
+          className="mx-auto mt-4 max-w-[580px] text-[clamp(16px,1.3vw,18px)] leading-[1.55] text-text-muted"
         >
-          Empat langkah, dari sisa produksi pabrik sampai kain tiba di tempat
-          usaha. Pilih peranmu.
+          Dari sisa kain di gudang pabrik, diolah UMKM, sampai menjadi kelas dan karya bagi masyarakat. Pilih peranmu.
         </motion.p>
 
         <motion.div variants={RISE} className="mt-6 flex justify-center">
@@ -677,6 +703,9 @@ export default function AlurKerja() {
           >
             {flow.cta.label}
           </Link>
+          <p className="mt-4 text-[13px] leading-5 text-text-muted">
+            Setiap akun pabrik dan UMKM serta konfirmasi kurir ditinjau oleh Admin di Panel Admin.
+          </p>
         </motion.div>
       </div>
     </section>

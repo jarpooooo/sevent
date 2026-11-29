@@ -1,7 +1,7 @@
 # Prompt untuk Claude (web): audit kritis dan rencana revisi ClearanceLoop
 
 Salin semua isi di bawah garis ini ke Claude. Kalau Claude-nya punya akses ke repo atau Figma, bilang di awal supaya dia membaca sumber aslinya dulu. Kalau tidak, dia hanya boleh memakai fakta di prompt ini.
-
+m
 ---
 
 Kamu bertindak sebagai reviewer produk dan front-end senior yang kritis. Jangan menyetujui apa pun hanya karena sudah dikerjakan. Tugasmu: menilai kondisi website ClearanceLoop saat ini terhadap desain Figma dan kebutuhan lomba, lalu memberi daftar yang harus **ditambah**, **direvisi**, atau **dibuang**, berurutan menurut prioritas. Jangan mengarang isi file, angka pasar, atau aturan bisnis yang tidak ada di prompt ini. Kalau butuh data yang tidak kuberikan, tulis sebagai pertanyaan.

@@ -22,23 +22,23 @@ const PERAN: { v: Peran; t: string; d: string; seed: number; tips: string }[] = 
   {
     v: "umkm",
     t: "UMKM penjahit",
-    d: "Cari bahan",
+    d: "Cari bahan, buka workshop, jual produk",
     seed: 3,
-    tips: "Sebut jenis kain, perkiraan kebutuhan per bulan, dan kota. Kami arahkan ke lot yang cocok.",
+    tips: "Sebut jenis kain, perkiraan kebutuhan per bulan, atau rencanamu membuka kelas dan menjual produk.",
   },
   {
     v: "pabrik",
     t: "Pabrik",
     d: "Punya sisa produksi",
     seed: 8,
-    tips: "Sebut jenis sisa, perkiraan jumlah, dan lokasi pabrik. Kami jelaskan cara menayangkan lot dan dokumen yang diminta.",
+    tips: "Sebut jenis sisa, perkiraan berat, grade, dan lokasi pabrik. Kami jelaskan cara menayangkan lot dan 3 dokumen keluar.",
   },
   {
     v: "peserta",
-    t: "Peserta workshop",
-    d: "Tanya soal workshop",
+    t: "Pengguna",
+    d: "Tanya soal workshop atau produk",
     seed: 11,
-    tips: "Pilih workshop yang ditanyakan. Pesanmu juga tampil untuk UMKM penyelenggaranya.",
+    tips: "Pilih workshop yang ditanyakan atau tulis pertanyaan soal produk UMKM. Pesan workshop juga tampil untuk penyelenggaranya.",
   },
   {
     v: "lain",
@@ -175,7 +175,7 @@ export default function KontakView() {
                 ))}
               </h1>
               <p className="mt-6 max-w-[500px] text-[18px] leading-7 text-text-muted">
-                Penjahit yang cari bahan, pabrik yang punya sisa produksi, atau peserta workshop: tulis saja. Kami balas lewat WhatsApp atau email.
+                UMKM yang cari bahan atau kelola usaha, pabrik yang punya sisa kain, atau masyarakat umum: tulis saja. Kami balas lewat WhatsApp atau email.
               </p>
             </div>
 
@@ -399,7 +399,7 @@ export default function KontakView() {
                     <textarea
                       id={fid("pesan")}
                       rows={5}
-                      placeholder="Ceritakan kebutuhan atau stokmu"
+                      placeholder="Ceritakan kebutuhan, stok kain, atau pertanyaanmu"
                       value={pesan}
                       onChange={(e) => setPesan(e.target.value)}
                       aria-invalid={tried && !!errs.pesan}

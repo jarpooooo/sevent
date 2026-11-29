@@ -11,28 +11,28 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 const ITEMS = [
   {
-    q: "Dari mana bahannya?",
-    a: "Dari sisa produksi pabrik yang sudah terdaftar. Setiap lot mencantumkan pabrik asal dan daerahnya, jadi kamu tahu sumbernya sebelum membeli.",
+    q: "Apa bedanya Grade A dan B dengan Material Connect (Grade C ke bawah)?",
+    a: "Kain Grade A dan B masih mendekati baru atau hanya cacat minor, sehingga pabrik boleh menjualnya murah ke UMKM lewat harga tetap regional atau lelang terbalik. Perca Grade C ke bawah dan potongan campuran masuk ke Material Connect agar disalurkan ke jaringan UMKM pengolah saat satu penerima penuh.",
   },
   {
-    q: "Apa bedanya harga tetap regional dan lelang terbalik?",
-    a: "Harga tetap regional dipakai untuk pabrik dalam radius 50 km darimu: harganya tetap dan bisa langsung checkout jika stok tersedia. Lelang terbalik berjalan 72 jam: harga turun tiap 6 jam selama stok masih ada, dan batas harga terendah pabrik tidak ditampilkan.",
+    q: "Apa fungsi Workshop dan Produk di Kainara?",
+    a: "UMKM pengolah dapat membuka kelas workshop mengolah limbah kain untuk masyarakat umum sekaligus menjual produk jadinya. Pembeli mendapat tiket atau nota otomatis, sementara UMKM mendapat rekap omzet, invoice, dan laporan penghasilan.",
   },
   {
-    q: "Boleh beli sebagian lot?",
-    a: "Boleh. Misalnya 40 kg dari lot 500 kg, sisanya 460 kg tetap tersedia untuk pembeli lain. Batas minimum beli (MOQ) default 5 kg, dan angkanya tertera di halaman lot.",
+    q: "Boleh mengambil atau membeli sebagian lot saja?",
+    a: "Boleh. Misalnya 40 kg dari lot 500 kg, sisanya 460 kg tetap tersedia bagi UMKM lain. Batas minimum (MOQ) tertera jelas di halaman tiap lot.",
   },
   {
-    q: "Ada biaya tambahan untuk UMKM?",
-    a: "Tidak ada fee platform untuk UMKM. Komisi 2% ditanggung pabrik. Kamu hanya membayar harga barang, ditambah ongkir bila memilih diantar (ongkir ditanggung pembeli).",
+    q: "Bagaimana aturan komisi di Kainara?",
+    a: "Untuk transaksi lot pabrik (Grade A dan B), komisi 2% ditanggung pabrik dan UMKM tidak kena biaya platform. Untuk penjualan kelas workshop dan produk jadi, komisi 5% dihitung otomatis pada laporan penghasilan UMKM; pembeli umum tidak membayar biaya tambahan.",
   },
   {
-    q: "Bagaimana bahannya sampai?",
-    a: "Pilih ambil sendiri atau diantar ke alamatmu; ongkir ditanggung pembeli. Kamu membayar ke virtual account lewat PJP, dan dana ditahan sampai barang diterima. Setelah barang tiba, penerimaan dikonfirmasi (oleh kamu bila ambil sendiri, oleh kurir bila diantar), lalu dana diteruskan ke pabrik. Komplain terbuka 48 jam setelah barang diterima.",
+    q: "Bagaimana pemeriksaan dokumen pabrik sebelum barang dikirim?",
+    a: "Pabrik (termasuk Kawasan Berikat) melengkapi data kepabeanan dan pemeriksaan EXIM sebelum tombol kirim aktif. Sistem membantu menyusun 3 dokumen internal: Invoice Komersial, Laporan Pendukung Kepabeanan, dan Rekonsiliasi Fiskal dan Stok.",
   },
   {
-    q: "Siapa yang bisa daftar?",
-    a: "UMKM penjahit dan pengrajin yang lolos verifikasi empat tingkat: identitas usaha, bukti aktivitas, NIB atau dokumen lain, serta kebutuhan dan kapasitas. Admin memeriksa setiap tingkat. Pabrik yang ingin menjual sisa produksi juga mendaftar dan melalui pengecekan.",
+    q: "Siapa saja yang bisa masuk ke Kainara?",
+    a: "Ada empat peran: Pabrik sebagai penyuplai sisa kain, UMKM sebagai pengolah bahan sekaligus penyelenggara workshop dan penjual produk, Pengguna (masyarakat umum) untuk ikut workshop dan belanja produk, serta Admin sebagai pengatur verifikasi dan pemantau pengiriman.",
   },
 ];
 
@@ -56,7 +56,7 @@ export default function Faq() {
           </p>
           <Link
             href="/kontak"
-            className="mt-5 inline-block rounded-full bg-brand px-6 py-3 text-[16px] font-medium text-on-dark transition-colors hover:bg-brand-hover"
+            className="mt-5 inline-block rounded-[2px] bg-brand px-6 py-3 text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover"
           >
             Buka Kontak
           </Link>

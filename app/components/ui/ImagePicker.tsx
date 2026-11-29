@@ -2,33 +2,38 @@
 
 import { ImagePlus } from "lucide-react";
 import Image from "next/image";
+import { useState } from "react";
+import { type MediaFolder, uploadMediaImage } from "../../lib/supabase-storage";
 
 /** Foto contoh yang bisa dipilih tanpa mengunggah (workshop dan produk UMKM). */
 export const IMAGE_PRESETS = ["/images/umkm.webp", "/images/stage-1.webp", "/images/handoff.webp", "/images/stage-2.webp"];
-const MAX_KB = 900; // data URL disimpan di localStorage; batasi supaya kuota browser tidak habis
+const MAX_KB = 900; // batas data URL bila jatuh kembali ke localStorage
 
-/** Pilih foto contoh atau unggah gambar sendiri (disimpan sebagai data URL). Galat dilaporkan lewat `onError`. */
+/** Pilih foto contoh atau unggah gambar sendiri (Supabase Storage dengan fallback data URL lokal). */
 export default function ImagePicker({
   label,
   value,
   onChange,
   onError,
+  folder = "products",
 }: {
   label: string;
   value: string;
   onChange: (src: string) => void;
   onError: (msg: string) => void;
+  folder?: MediaFolder;
 }) {
-  const upload = (file: File | undefined) => {
+  const [uploading, setUploading] = useState(false);
+
+  const upload = async (file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) return onError("Berkas harus gambar (JPG, PNG, atau WebP).");
-    if (file.size > MAX_KB * 1024) return onError(`Ukuran gambar maksimal ${MAX_KB} KB.`);
-    const r = new FileReader();
-    r.onload = () => {
-      onChange(String(r.result));
-      onError("");
-    };
-    r.readAsDataURL(file);
+    setUploading(true);
+    onError("Mengunggah gambar...");
+    const res = await uploadMediaImage(file, folder, { maxMb: 5, localFallback: "data-url", maxLocalKb: MAX_KB });
+    setUploading(false);
+    if (!res.ok) return onError(res.error);
+    onChange(res.url);
+    onError(res.via === "supabase" ? "Foto tersimpan di Supabase Storage." : "");
   };
 
   return (
@@ -40,7 +45,7 @@ export default function ImagePicker({
             key={i}
             type="button"
             aria-pressed={value === src}
-            aria-label={src.startsWith("data:") ? "Gambar unggahanmu" : `Gambar contoh ${i + 1}`}
+            aria-label={src.startsWith("data:") || src.startsWith("http") ? "Gambar unggahanmu" : `Gambar contoh ${i + 1}`}
             onClick={() => onChange(src)}
             className={`relative h-16 w-24 overflow-hidden rounded-[2px] ${value === src ? "outline outline-2 outline-offset-2 outline-brand" : "opacity-80 hover:opacity-100"}`}
           >
@@ -49,7 +54,7 @@ export default function ImagePicker({
         ))}
         <label className="inline-flex h-16 cursor-pointer items-center gap-1.5 rounded-[2px] border border-dashed border-border-strong px-4 text-[13px] font-medium text-brand hover:bg-brand-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand">
           <ImagePlus aria-hidden="true" className="size-4" strokeWidth={1.9} />
-          Unggah gambar
+          {uploading ? "Mengunggah..." : "Unggah gambar"}
           <input
             type="file"
             accept="image/*"
