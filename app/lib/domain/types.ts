@@ -1,3 +1,5 @@
+import type { GradeMeasure } from "./grading";
+
 /**
  * Data katalog. SEMUA lot, harga, stok, MOQ, lokasi, dan ulasan di bawah ADALAH CONTOH DEMO untuk
  * mock up (bukan harga pasar, bukan stok asli). UI wajib menandainya. Foto adalah ilustrasi.
@@ -24,12 +26,12 @@ export const MATERIALS = [
 ] as const;
 export type Material = (typeof MATERIALS)[number];
 
-/** Grade: tingkat kelayakan pemanfaatan. */
+/** Grade: tingkat kelayakan pemanfaatan. Grade A/B dihitung dari pengukuran lewat assessGrade (grading.ts). */
 export type Grade = "A" | "B" | "C" | "D" | "E";
 export const GRADES: Grade[] = ["A", "B", "C", "D", "E"];
 export const GRADE_HELP: Record<Grade, string> = {
-  A: "Kain utuh mendekati kualitas baru",
-  B: "Kain dengan keterbatasan panjang atau cacat minor",
+  A: "Siap potong, mendekati baru: minimal 95% layak pakai",
+  B: "Layak pakai dengan batas ukuran atau cacat minor: minimal 80% layak pakai",
   C: "Perca yang masih dapat dijahit secara langsung",
   D: "Perca yang membutuhkan pengolahan tambahan",
   E: "Potongan mikro atau majun untuk isian dan daur ulang (gratis Perca gratis)",
@@ -61,6 +63,8 @@ export type Lot = {
   /** subkategori bahan */
   material: Material;
   grade: Grade;
+  /** hasil ukur untuk Grade A/B; kosong berarti "Belum dinilai" */
+  measure?: GradeMeasure;
   unit: Unit;
   /** minimum beli (contoh demo) */
   moq: number;

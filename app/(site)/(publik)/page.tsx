@@ -9,7 +9,7 @@ import StickyScrollStory from "../../features/publik/home/StickyScrollStory";
 const Pernyataan = dynamic(() => import("../../features/publik/home/Pernyataan"));
 const StageSteps = dynamic(() => import("../../features/publik/home/StageSteps"));
 const UmkmDemo = dynamic(() => import("../../features/publik/home/UmkmDemo"));
-const AsalBahan = dynamic(() => import("../../features/publik/home/AsalBahan"));
+const GradeKain = dynamic(() => import("../../features/publik/home/GradeKain"));
 const Faq = dynamic(() => import("../../features/publik/home/Faq"));
 const CtaFooter = dynamic(() => import("../../features/publik/home/CtaFooter"));
 
@@ -45,7 +45,7 @@ export default function Home() {
         <StageSteps />
         <MaterialStrip />
         <UmkmDemo />
-        <AsalBahan />
+        <GradeKain />
         <Faq />
       </main>
       <CtaFooter />

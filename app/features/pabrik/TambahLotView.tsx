@@ -12,6 +12,7 @@ import {
   CATEGORIES, CATEGORY_HELP, type Category, type Grade, GRADE_HELP, GRADES, isMaterialConnect, type LotCustoms,
   type Material, MATERIALS,
 } from "../../lib/domain/types";
+import { assessGrade, type GradeMeasure, gradeLine } from "../../lib/domain/grading";
 import { num, rupiah } from "../../lib/format";
 import { uploadMediaImage } from "../../lib/supabase-storage";
 import { customsComplete, EMPTY_CUSTOMS, saveLotCustoms } from "./lotdoc";
@@ -42,6 +43,11 @@ const FOTO = [
 const MAX_MB = 8;
 
 const digits = (s: string) => Number(s.replace(/\D/g, "")) || 0;
+/** Angka ukur: kosong atau bukan angka = belum diisi (bukan 0). */
+const ukur = (s: string) => {
+  const v = Number(s.trim().replace(",", "."));
+  return s.trim() && Number.isFinite(v) ? v : undefined;
+};
 
 function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
   return (
@@ -87,7 +93,12 @@ export default function TambahLotView() {
   const [bahan, setBahan] = useState("Perca katun polos");
   const [category, setCategory] = useState<Category>("Sisa potongan");
   const [material, setMaterial] = useState<Material>("Katun");
-  const [grade, setGrade] = useState<Grade>("B");
+  // Grade C-E dipilih setelah penilaian Perca gratis; A/B selalu dari hasil ukur
+  const [gradeCde, setGradeCde] = useState<Grade>("C");
+  const [ukuran, setUkuran] = useState({ shape: "potongan" as "potongan" | "gulungan", p: "35", l: "35", m: "", w: "", pct: "100" });
+  const [defect, setDefect] = useState<NonNullable<GradeMeasure["defect"]>>("bersih");
+  const [hazard, setHazard] = useState(false);
+  const setU = (k: keyof typeof ukuran, v: string) => setUkuran((u) => ({ ...u, [k]: v }));
   const [berat, setBerat] = useState("300 kg");
   const [moq, setMoq] = useState("5 kg");
   const [lokasi, setLokasi] = useState("Kab. Bantul, DI Yogyakarta");
@@ -108,6 +119,19 @@ export default function TambahLotView() {
 
   const kg = digits(berat) || 25;
 
+  const pj = ukur(ukuran.p), lb = ukur(ukuran.l);
+  const nilai = assessGrade({
+    shape: ukuran.shape,
+    usablePct: ukur(ukuran.pct),
+    pieceCm: pj != null && lb != null ? [pj, lb] : undefined,
+    rollM: ukur(ukuran.m),
+    widthPct: ukur(ukuran.w),
+    defect,
+    hazard,
+  });
+  const gradeAB = nilai.result === "A" || nilai.result === "B";
+  const graded = gradeAB || nilai.result === "connect";
+  const grade: Grade = gradeAB ? (nilai.result as Grade) : gradeCde;
   const connect = isMaterialConnect({ category, grade });
   const codeShort = kode.replace(/\s*\(contoh demo\)\s*$/i, "");
   const moqKg = digits(moq) || 5;
@@ -141,6 +165,10 @@ export default function TambahLotView() {
   const thumbUrl = thumb ?? fotos[0];
 
   const submit = () => {
+    if (!graded) {
+      document.getElementById(`${id}-grade`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     setKanalTried(true);
     if (Object.keys(kanalErrors(kanal, connect)).length) {
       document.getElementById(`${id}-kanal`)?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -291,33 +319,100 @@ export default function TambahLotView() {
                     ))}
                   </select>
                 </Field>
-                <div id={`${id}-grade`}>
+                <div>
                   <span className="block text-[12px] font-medium text-text-muted">Grade</span>
                   <div role="radiogroup" aria-label="Grade" className="mt-1.5 flex gap-1.5">
-                    {GRADES.map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        role="radio"
-                        aria-checked={grade === g}
-                        title={GRADE_HELP[g]}
-                        onClick={() => {
-                          setGrade(g);
-                        }}
-                        className={`h-9 w-10 rounded-[2px] text-[13px] font-medium transition-colors duration-300 ${
-                          grade === g ? "bg-brand text-surface" : "bg-brand-soft text-brand hover:bg-brand-soft/70"
-                        }`}
-                      >
-                        {g}
-                      </button>
-                    ))}
+                    {GRADES.map((g) => {
+                      const on = graded && grade === g;
+                      return (
+                        <button
+                          key={g}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          // A/B terkunci ke hasil ukur; C-E hanya dipilih bila lot perlu penilaian Perca gratis
+                          disabled={g <= "B" || nilai.result !== "connect"}
+                          title={GRADE_HELP[g]}
+                          onClick={() => setGradeCde(g)}
+                          className={`h-9 w-10 rounded-[2px] text-[13px] font-medium transition-colors duration-300 disabled:cursor-not-allowed ${
+                            on ? "bg-brand text-surface" : "bg-brand-soft text-brand enabled:hover:bg-brand-soft/70 disabled:opacity-50"
+                          }`}
+                        >
+                          {g}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
-              <p className="-mt-2 text-[13px] text-text-muted">
-                Grade {grade}: {GRADE_HELP[grade]}.
-                {connect && " Lot ini masuk Perca gratis: gratis (Rp0), tanpa potongan marketplace, diantar pabrik."}
-              </p>
+              <fieldset id={`${id}-grade`} className="flex flex-col gap-4 border-t border-line pt-5">
+                <legend className="sr-only">Pengukuran grade</legend>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-2 text-[12px] font-medium text-text-muted">Bentuk kain</span>
+                  {(["potongan", "gulungan"] as const).map((sh) => (
+                    <button
+                      key={sh}
+                      type="button"
+                      aria-pressed={ukuran.shape === sh}
+                      onClick={() => setU("shape", sh)}
+                      className={`h-9 rounded-[2px] px-4 text-[13px] font-medium transition-colors duration-300 ${
+                        ukuran.shape === sh ? "bg-brand text-surface" : "bg-brand-soft text-brand hover:bg-brand-soft/70"
+                      }`}
+                    >
+                      {sh === "potongan" ? "Potongan" : "Sisa gulungan"}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {ukuran.shape === "potongan" ? (
+                    <>
+                      <Field label="Bidang utuh terbesar, panjang (cm)">
+                        <input className={inputBox} value={ukuran.p} onChange={(e) => setU("p", e.target.value)} inputMode="decimal" aria-label="Panjang bidang utuh terbesar dalam cm" />
+                      </Field>
+                      <Field label="Bidang utuh terbesar, lebar (cm)">
+                        <input className={inputBox} value={ukuran.l} onChange={(e) => setU("l", e.target.value)} inputMode="decimal" aria-label="Lebar bidang utuh terbesar dalam cm" />
+                      </Field>
+                    </>
+                  ) : (
+                    <>
+                      <Field label="Panjang kain utuh (m)">
+                        <input className={inputBox} value={ukuran.m} onChange={(e) => setU("m", e.target.value)} inputMode="decimal" aria-label="Panjang kain utuh dalam meter" />
+                      </Field>
+                      <Field label="Lebar efektif (% lebar asli)">
+                        <input className={inputBox} value={ukuran.w} onChange={(e) => setU("w", e.target.value)} inputMode="decimal" aria-label="Lebar efektif dalam persen lebar asli" />
+                      </Field>
+                    </>
+                  )}
+                  <Field label="Luas layak pakai (%)">
+                    <input className={inputBox} value={ukuran.pct} onChange={(e) => setU("pct", e.target.value)} inputMode="decimal" aria-label="Persentase luas layak pakai" />
+                  </Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+                  <Field label="Cacat di bidang pakai">
+                    <select className={inputBox} value={defect} onChange={(e) => setDefect(e.target.value as typeof defect)} aria-label="Cacat di bidang pakai">
+                      <option value="bersih">Bersih, tanpa cacat</option>
+                      <option value="tepi">Hanya di tepi, ikut dipotong</option>
+                      <option value="lokal">Noda, lubang, atau sobek kecil yang bisa dihindari</option>
+                    </select>
+                  </Field>
+                  <label className="flex min-h-9 items-center gap-2 text-[13px]">
+                    <input type="checkbox" checked={hazard} onChange={(e) => setHazard(e.target.checked)} className="size-4 accent-brand" />
+                    Ada jamur, kontaminasi, atau bau menyengat
+                  </label>
+                </div>
+                <p role="status" className="rounded-[2px] bg-brand-soft px-3 py-2.5 text-[13px] text-brand">
+                  <span className="font-medium">{gradeLine(nilai)}</span>
+                  {nilai.result === "connect" && ". Pilih Grade C, D, atau E sesuai penilaian untuk Perca gratis."}
+                  {nilai.result === "tahan" && ". Lot belum bisa dijual atau disalurkan sampai lolos pemeriksaan."}
+                  {nilai.result === "belum" && ". Lengkapi ukuran dan luas layak pakai sebelum mengirim."}
+                </p>
+              </fieldset>
+              {graded && (
+                <p className="-mt-2 text-[13px] text-text-muted">
+                  Grade {grade}: {GRADE_HELP[grade]}.
+                  {connect && " Lot ini masuk Perca gratis: gratis (Rp0), tanpa potongan marketplace, diantar pabrik."}
+                </p>
+              )}
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Berat total">
                   <input className={inputBox} value={berat} onChange={(e) => setBerat(e.target.value)} aria-label="Berat total" inputMode="numeric" />
@@ -500,7 +595,7 @@ export default function TambahLotView() {
             </p>
             <p className="font-display mt-4 text-[26px] leading-[28px] tracking-[-0.02em]">{bahan || "Nama bahan"}</p>
             <p className="mt-4 text-[13px] text-text-muted">
-              {connect ? "Perca gratis" : "Bahan pilihan"}, {category}, {material}, grade {grade},{" "}
+              {connect ? "Perca gratis" : "Bahan pilihan"}, {category}, {material}, {graded ? `grade ${grade}` : nilai.label.toLowerCase()},{" "}
               {connect ? "min. ambil" : "MOQ"} {num(moqKg)} kg
             </p>
             {connect ? (

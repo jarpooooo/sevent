@@ -1,3 +1,4 @@
+import { assessGrade, gradeLine } from "../../../../lib/domain/grading";
 import { GRADE_HELP, isMaterialConnect, type Lot } from "../../../../lib/domain/types";
 import { h2, rule } from "./shared";
 
@@ -7,7 +8,8 @@ export function Specs({ lot }: { lot: Lot }) {
   const rows: [string, string][] = [
     ["Kategori", lot.category],
     ["Subkategori bahan", lot.material],
-    ["Grade", `${lot.grade}, ${GRADE_HELP[lot.grade].toLowerCase()}`],
+    // A/B wajib dari hasil ukur; tanpa data tampil "Belum dinilai", bukan grade tebakan
+    ["Grade", connect ? `${lot.grade}, ${GRADE_HELP[lot.grade].toLowerCase()}` : gradeLine(assessGrade(lot.measure))],
     ["Jenis material", lot.spec.jenis],
     ["Komposisi", lot.spec.komposisi],
     ["Ukuran potongan", lot.spec.ukuran],
