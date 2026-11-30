@@ -1,11 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { makeStore } from "../../../lib/local-store";
+import { CLOUD } from "../../../lib/cloud/config";
+import { makeDataStore } from "../../../lib/cloud/store";
+import { readSession } from "../../auth/session";
 
 /**
- * Permintaan penerimaan Material Connect (Grade C & D, gratis Rp0, tanpa pembayaran, diantar pabrik).
- * Disimpan di localStorage browser untuk demo; akan disambungkan ke halaman Material Connection pabrik di Tahap 2.
+ * Permintaan penerimaan Perca gratis (Grade C & D, gratis Rp0, tanpa pembayaran, diantar pabrik).
+ * Disimpan di localStorage browser untuk demo; akan disambungkan ke halaman Perca gratision pabrik di Tahap 2.
  */
 export type ConnectRequestStatus = "menunggu" | "disetujui" | "selesai";
 
@@ -23,11 +25,21 @@ export type ConnectRequest = {
   requesterBusiness: string;
   status: ConnectRequestStatus;
   createdAt: string;
+  /** mode Firebase: uid UMKM pemohon dan uid pabrik pemilik lot */
+  requesterId?: string;
+  factoryId?: string;
 };
 
 const KEY = "kn-connect-req-v1";
 const EMPTY: ConnectRequest[] = [];
-const { read, write, subscribe } = makeStore<ConnectRequest>(KEY, EMPTY);
+const { read, write, subscribe } = makeDataStore<ConnectRequest>({
+  local: { key: KEY, seed: EMPTY },
+  cloud: {
+    collection: "connect_requests",
+    idField: "id",
+    scope: (s) => (!s?.uid ? null : s.role === "admin" ? [] : s.role === "pabrik" ? [["factoryId", "==", s.uid]] : [["requesterId", "==", s.uid]]),
+  },
+});
 
 export const useConnectRequests = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 
@@ -39,6 +51,7 @@ export function addConnectRequest(
     id: `MC-${Date.now().toString(36).toUpperCase().slice(-6)}`,
     status: "menunggu",
     createdAt: new Date().toISOString(),
+    ...(CLOUD && readSession()?.uid ? { requesterId: readSession()!.uid! } : {}),
   };
   write([item, ...read()]);
   return item;

@@ -45,7 +45,7 @@ export default function BerhasilView() {
     ["Penerimaan", o.pickup === "ambil" ? "Ambil sendiri di pabrik, gratis" : `Diantar pabrik ke ${o.address ?? "alamatmu"}, gratis`],
     [eta.label, eta.range],
     ...(o.price === 0
-      ? ([["Biaya", "Gratis (Material Connect), tanpa pembayaran"], ["Waktu konfirmasi", stamp(o.paidAt)]] as [string, string][])
+      ? ([["Biaya", "Gratis (Perca gratis), tanpa pembayaran"], ["Waktu konfirmasi", stamp(o.paidAt)]] as [string, string][])
       : ([["Metode bayar", "Virtual account lewat PJP (simulasi)"], ["Nomor virtual account", o.va ?? "-"], ["Waktu bayar", stamp(o.paidAt)]] as [string, string][])),
   ];
 

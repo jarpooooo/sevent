@@ -1,6 +1,9 @@
 rules_version = '2';
 
 // Kainara (proyek kainara-id). Prinsip: tolak semua, lalu buka seperlunya.
+//  - Peran admin TIDAK bisa dibuat dari klien: tetapkan `role: "admin"` langsung di dokumen users/{uid} lewat Firebase Console.
+//  - Tahap integrasi: akun (users), profil (profiles), bukti usaha (bukti), workshop, tiket, notifikasi, produk, lot, pesanan, dan pesan sudah memakai aturan di bawah. Koleksi lain
+//    masih aturan lama dan akan disesuaikan saat modulnya dipindah dari localStorage ke Firestore (lihat docs/backend-firebase.md).
 //  - users/{uid}  : dibuat sekali oleh pemiliknya saat login pertama (peran tidak bisa diubah klien).
 //  - lots/{id}    : katalog bisa dibaca siapa saja; hanya pabrik pemilik yang menulis.
 //  - orders/{id}  : hanya pembeli dan pabrik terkait yang membaca; UMKM membuat; pabrik mengubah status.
@@ -10,7 +13,6 @@ rules_version = '2';
 //  - messages/{id}          : siapa saja boleh mengirim pesan Kontak; tidak bisa dibaca dari klien.
 //  - products/{id}          : dibaca siapa saja; hanya UMKM pemilik yang menulis.
 //  - product_orders/{id}    : Pengguna terverifikasi membuat pesanan "menunggu"; status lunas hanya dari server (webhook PJP).
-// Catatan: aplikasi demo masih menyimpan workshop dan tiket di localStorage; aturan ini berlaku saat datanya pindah ke Firestore.
 // Catatan demo: peran dipilih pengguna saat login pertama. Untuk produksi, peran harus ditetapkan admin.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -21,37 +23,162 @@ service cloud.firestore {
     function roleOf(uid) {
       return get(/databases/$(database)/documents/users/$(uid)).data.role;
     }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && roleOf(request.auth.uid) == 'admin';
+    }
 
+    // Akun. Dibuat sekali oleh pemiliknya saat daftar atau masuk pertama. Peran umkm, pabrik, atau pengguna dipilih saat itu
+    // dan tidak bisa diubah. Pemilik hanya boleh mengganti nama dan foto, serta menandai email terverifikasi bila token
+    // Firebase Auth-nya memang email_verified. Admin menyetujui atau menangguhkan akun lewat tiga kolom status.
     match /users/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['role', 'name', 'email', 'photoURL', 'createdAt'])
-        && request.resource.data.role in ['umkm', 'pabrik', 'pengguna'];
-      allow update, delete: if false;
-    }
-
-    match /lots/{lotId} {
-      allow read: if true;
-      allow create: if signedIn()
-        && roleOf(request.auth.uid) == 'pabrik'
-        && request.resource.data.ownerId == request.auth.uid;
-      allow update, delete: if signedIn()
-        && roleOf(request.auth.uid) == 'pabrik'
-        && resource.data.ownerId == request.auth.uid;
-    }
-
-    match /orders/{orderId} {
-      allow read: if signedIn()
-        && (resource.data.buyerId == request.auth.uid || resource.data.factoryId == request.auth.uid);
-      allow create: if signedIn()
-        && roleOf(request.auth.uid) == 'umkm'
-        && request.resource.data.buyerId == request.auth.uid;
-      allow update: if signedIn()
-        && (resource.data.buyerId == request.auth.uid || resource.data.factoryId == request.auth.uid);
+        && request.resource.data.role in ['umkm', 'pabrik', 'pengguna']
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120;
+      allow update: if signedIn() && (
+        (request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photoURL']))
+        || (request.auth.uid == uid && request.auth.token.email_verified == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['emailVerifiedAt']))
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminVerifiedAt', 'emailVerifiedAt', 'suspendedAt', 'suspendReason']))
+      );
       allow delete: if false;
     }
 
+    // Profil usaha UMKM dan pabrik. Pemilik mengisi dan memperbarui; hanya Admin yang menyetujui atau meminta revisi
+    // (approvedAt, revisionNote). Pemilik tidak bisa mengubah kedua kolom itu.
+    match /profiles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && roleOf(uid) in ['umkm', 'pabrik']
+        && !('approvedAt' in request.resource.data)
+        && !('revisionNote' in request.resource.data)
+        && request.resource.data.keys().size() <= 40;
+      allow update: if signedIn() && (
+        (request.auth.uid == uid
+          && roleOf(uid) in ['umkm', 'pabrik']
+          && request.resource.data.get('approvedAt', null) == resource.data.get('approvedAt', null)
+          && request.resource.data.get('revisionNote', null) == resource.data.get('revisionNote', null)
+          && request.resource.data.keys().size() <= 40)
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvedAt', 'revisionNote', 'submittedAt']))
+      );
+      allow delete: if false;
+    }
+
+    // Berkas bukti usaha (gambar atau PDF kecil sebagai data URL, di bawah 1 MB). Tidak publik: hanya pemilik dan Admin.
+    match /bukti/{fileId} {
+      allow read: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create, update: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && fileId.matches(request.auth.uid + '_.*')
+        && request.resource.data.keys().hasOnly(['name', 'type', 'data', 'size', 'ownerId'])
+        && request.resource.data.type in ['image', 'pdf']
+        && request.resource.data.data is string && request.resource.data.data.size() < 950000;
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Lot pabrik. Katalog publik membaca lot berstatus "tayang". Lot baru dari pabrik yang akunnya belum disetujui Admin
+    // berstatus "menunggu" dan hanya terlihat oleh pemiliknya dan Admin. `held` (jumlah yang ditahan pesanan aktif) adalah
+    // penghitung publik yang hanya sah berubah bersama pesanan dalam satu batch (lihat orders).
+    match /lots/{slug} {
+      function approved(uid) {
+        return exists(/databases/$(database)/documents/profiles/$(uid))
+          && get(/databases/$(database)/documents/profiles/$(uid)).data.get('approvedAt', null) != null;
+      }
+      allow read: if resource.data.status == 'tayang'
+        || (signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()));
+      allow create: if signedIn()
+        && roleOf(request.auth.uid) == 'pabrik'
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.held == 0
+        && request.resource.data.stock is int && request.resource.data.stock >= 0
+        && ((request.resource.data.status == 'tayang' && approved(request.auth.uid)) || request.resource.data.status == 'menunggu');
+      allow update: if signedIn() && (
+        (resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.held == resource.data.held
+          && request.resource.data.stock is int && request.resource.data.stock >= request.resource.data.held
+          && (request.resource.data.status == resource.data.status
+            || (request.resource.data.status == 'tayang' && approved(request.auth.uid))))
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        || (roleOf(request.auth.uid) == 'umkm'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])
+          && request.resource.data.held is int
+          && request.resource.data.held >= 0 && request.resource.data.held <= resource.data.stock)
+      );
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Data kepabeanan per lot (HS Code, kemasan, dokumen pemasukan). Ditulis pabrik pemilik; dibaca akun yang masuk
+    // karena dipakai dokumen pesanan. Berisi tidak ada NPWP atau data pribadi.
+    match /lot_docs/{slug} {
+      allow read: if signedIn();
+      allow create: if signedIn() && roleOf(request.auth.uid) == 'pabrik' && request.resource.data.ownerId == request.auth.uid;
+      allow update: if signedIn() && roleOf(request.auth.uid) == 'pabrik'
+        && resource.data.ownerId == request.auth.uid && request.resource.data.ownerId == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Pesanan lot (UMKM ke pabrik). buyerId = UMKM, sellerId = pabrik pemilik lot. Harga mengikuti dokumen lot.
+    // Pesanan dan penahan stok `held` harus satu batch (getAfter). Status naik satu tahap dan tiap pihak hanya boleh
+    // memajukan tahap miliknya. shortcut: pembayaran masih simulasi di klien (UMKM sendiri menandai tahap 1).
+    match /orders/{orderId} {
+      function lotB(slug) {
+        return get(/databases/$(database)/documents/lots/$(slug)).data;
+      }
+      function lotA(slug) {
+        return getAfter(/databases/$(database)/documents/lots/$(slug)).data;
+      }
+      allow read: if signedIn()
+        && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && roleOf(request.auth.uid) == 'umkm'
+        && request.resource.data.buyerId == request.auth.uid
+        && lotB(request.resource.data.slug).status == 'tayang'
+        && request.resource.data.sellerId == lotB(request.resource.data.slug).ownerId
+        && request.resource.data.qty is int && request.resource.data.qty >= 1
+        && request.resource.data.price == lotB(request.resource.data.slug).get('price', 0)
+        && ((request.resource.data.price > 0 && request.resource.data.status == 0)
+          || (request.resource.data.price == 0 && request.resource.data.status == 1))
+        && lotA(request.resource.data.slug).held == lotB(request.resource.data.slug).held + request.resource.data.qty
+        && lotA(request.resource.data.slug).held <= lotB(request.resource.data.slug).stock;
+      allow update: if signedIn()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['buyerId', 'sellerId', 'slug', 'qty', 'price', 'createdAt'])
+        && (
+          (resource.data.buyerId == request.auth.uid
+            && (request.resource.data.status == resource.data.status
+              || (resource.data.status == 0 && request.resource.data.status == 1)
+              || (resource.data.status == 3 && request.resource.data.status == 4)
+              || (resource.data.status == 4 && request.resource.data.status == 5)))
+          || (resource.data.sellerId == request.auth.uid
+            && (request.resource.data.status == resource.data.status
+              || ((resource.data.status == 1 || resource.data.status == 2) && request.resource.data.status == resource.data.status + 1)
+              || (resource.data.status == 4 && request.resource.data.status == 5)))
+          || (isAdmin()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt', 'receivedBy', 'receivedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // Permintaan Perca gratis dari UMKM ke pabrik pemilik lot.
+    match /connect_requests/{id} {
+      allow read: if signedIn()
+        && (resource.data.requesterId == request.auth.uid || resource.data.factoryId == request.auth.uid || isAdmin());
+      allow create: if signedIn() && roleOf(request.auth.uid) == 'umkm' && request.resource.data.requesterId == request.auth.uid;
+      allow update: if signedIn() && resource.data.factoryId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if signedIn() && resource.data.requesterId == request.auth.uid;
+    }
+
+    // Workshop: dibaca siapa saja. UMKM pemilik menulis. `sold` (kursi terpakai) adalah penghitung publik: akun mana pun
+    // yang masuk boleh menaikkan atau menurunkannya tepat satu, dan perubahan itu hanya sah bila disertai tiket (lihat bawah).
     match /workshops/{workshopId} {
       allow read: if true;
       allow create: if signedIn()
@@ -59,100 +186,158 @@ service cloud.firestore {
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.quota is int && request.resource.data.quota >= 1
         && request.resource.data.price is int && request.resource.data.price >= 0
-        && request.resource.data.status in ['buka', 'tutup'];
-      allow update: if signedIn()
-        && roleOf(request.auth.uid) == 'umkm'
-        && resource.data.ownerId == request.auth.uid
-        && request.resource.data.ownerId == resource.data.ownerId
-        && request.resource.data.quota is int && request.resource.data.quota >= 1
-        && request.resource.data.status in ['buka', 'tutup'];
+        && request.resource.data.status in ['buka', 'tutup']
+        && request.resource.data.sold == 0;
+      allow update: if signedIn() && (
+        (roleOf(request.auth.uid) == 'umkm'
+          && resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.sold == resource.data.sold
+          && request.resource.data.quota is int && request.resource.data.quota >= request.resource.data.sold
+          && request.resource.data.price is int && request.resource.data.price >= 0
+          && request.resource.data.status in ['buka', 'tutup'])
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        || (roleOf(request.auth.uid) == 'pengguna'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sold'])
+          && request.resource.data.sold is int
+          && request.resource.data.sold >= 0 && request.resource.data.sold <= resource.data.quota
+          && (request.resource.data.sold == resource.data.sold + 1 || request.resource.data.sold == resource.data.sold - 1))
+      );
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
 
-    // Kode receipt dipakai sebagai id dokumen; id {workshopId}_{uid} di `workshop_seats` mencegah tiket ganda.
+    // Tiket. Kode receipt = id dokumen. Dibaca pembeli, UMKM penyelenggara (ownerId), dan Admin.
+    // Tiket dan kenaikan `sold` workshop harus ditulis dalam satu batch (getAfter), jadi kuota tidak bisa dilewati.
+    // shortcut: pembayaran masih simulasi di klien, jadi pembeli sendiri yang menandai tiketnya "lunas" (tanpa server PJP).
     match /workshop_tickets/{code} {
-      function ws(id) {
+      function wsB(id) {
         return get(/databases/$(database)/documents/workshops/$(id)).data;
       }
+      function wsA(id) {
+        return getAfter(/databases/$(database)/documents/workshops/$(id)).data;
+      }
       allow read: if signedIn()
-        && (resource.data.userId == request.auth.uid || ws(resource.data.workshopId).ownerId == request.auth.uid);
+        && (resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid || isAdmin());
       allow create: if signedIn()
         && roleOf(request.auth.uid) == 'pengguna'
         && request.auth.token.email_verified == true
         && request.resource.data.userId == request.auth.uid
-        && ws(request.resource.data.workshopId).status == 'buka'
-        // tiket berbayar dibuat "menunggu"; "lunas" hanya dari server setelah webhook PJP. Tiket gratis langsung "terdaftar".
-        && ((ws(request.resource.data.workshopId).price == 0 && request.resource.data.status == 'terdaftar')
-          || (ws(request.resource.data.workshopId).price > 0 && request.resource.data.status == 'menunggu'))
-        && request.resource.data.amount == ws(request.resource.data.workshopId).price
-        && existsAfter(/databases/$(database)/documents/workshop_seats/$(request.resource.data.workshopId + '_' + request.auth.uid));
-      // Pemilik tiket hanya boleh membatalkan; UMKM penyelenggara hanya boleh mengonfirmasi hadir.
-      allow update: if signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && (
-          (resource.data.userId == request.auth.uid && request.resource.data.status == 'dibatalkan'
-            && resource.data.status in ['menunggu', 'terdaftar', 'lunas'])
-          || (ws(resource.data.workshopId).ownerId == request.auth.uid && request.resource.data.status == 'dikonfirmasi')
-        );
+        && request.resource.data.ownerId == wsB(request.resource.data.workshopId).ownerId
+        && wsB(request.resource.data.workshopId).status == 'buka'
+        && ((wsB(request.resource.data.workshopId).price == 0 && request.resource.data.status == 'terdaftar')
+          || (wsB(request.resource.data.workshopId).price > 0 && request.resource.data.status == 'menunggu'))
+        && request.resource.data.amount == wsB(request.resource.data.workshopId).price
+        && wsA(request.resource.data.workshopId).sold == wsB(request.resource.data.workshopId).sold + 1
+        && wsA(request.resource.data.workshopId).sold <= wsB(request.resource.data.workshopId).quota;
+      allow update: if signedIn() && (
+        // pembeli membatalkan: kursi kembali (sold turun satu dalam batch yang sama)
+        (resource.data.userId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'dibatalkan'
+          && resource.data.status in ['menunggu', 'terdaftar', 'lunas']
+          && wsA(resource.data.workshopId).sold == wsB(resource.data.workshopId).sold - 1)
+        // pembeli menandai pembayaran simulasi
+        || (resource.data.userId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt'])
+          && resource.data.status == 'menunggu' && request.resource.data.status == 'lunas')
+        // UMKM penyelenggara: konfirmasi hadir, atau membatalkan saat workshop dihapus
+        || (resource.data.ownerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['dikonfirmasi', 'dibatalkan'])
+      );
       allow delete: if false;
     }
 
-    // Satu kursi per Pengguna per workshop: dokumen dibuat bersama tiket dalam satu batch; tidak bisa dibuat dua kali.
-    // shortcut: kuota maksimum belum ditegakkan di aturan (butuh penghitung transaksional atau Cloud Function).
-    match /workshop_seats/{seatId} {
-      allow read: if signedIn() && seatId.split('_')[1] == request.auth.uid;
+    // Notifikasi: dibaca dan dihapus penerimanya (field `to` = uid). Akun mana pun yang masuk boleh mengirim ke akun lain.
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.to == request.auth.uid;
       allow create: if signedIn()
-        && roleOf(request.auth.uid) == 'pengguna'
-        && request.auth.token.email_verified == true
-        && seatId == request.resource.data.workshopId + '_' + request.auth.uid;
-      allow update, delete: if false;
+        && request.resource.data.keys().hasOnly(['to', 't', 'd', 'href', 'at', 'read'])
+        && request.resource.data.to is string
+        && request.resource.data.t is string && request.resource.data.t.size() <= 120
+        && request.resource.data.d is string && request.resource.data.d.size() <= 400;
+      allow update: if signedIn() && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if signedIn() && resource.data.to == request.auth.uid;
     }
 
+    // Produk: dibaca siapa saja. UMKM pemilik menulis. `held` (jumlah yang ditahan pesanan aktif) adalah penghitung publik
+    // yang hanya sah berubah bersama pesanan dalam satu batch (lihat product_orders).
     match /products/{productId} {
       allow read: if true;
       allow create: if signedIn()
         && roleOf(request.auth.uid) == 'umkm'
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.price is int && request.resource.data.price >= 1000
-        && request.resource.data.stock is int && request.resource.data.stock >= 0;
-      allow update: if signedIn()
-        && resource.data.ownerId == request.auth.uid
-        && request.resource.data.ownerId == resource.data.ownerId
-        && request.resource.data.price is int && request.resource.data.stock is int && request.resource.data.stock >= 0;
+        && request.resource.data.stock is int && request.resource.data.stock >= 0
+        && request.resource.data.held == 0;
+      allow update: if signedIn() && (
+        (resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.held == resource.data.held
+          && request.resource.data.price is int && request.resource.data.price >= 1000
+          && request.resource.data.stock is int && request.resource.data.stock >= request.resource.data.held)
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        || (roleOf(request.auth.uid) == 'pengguna'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])
+          && request.resource.data.held is int
+          && request.resource.data.held >= 0 && request.resource.data.held <= resource.data.stock)
+      );
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
 
-    // Harga diambil dari dokumen produk, bukan dari klien. "lunas" ditetapkan Cloud Function setelah webhook PJP terverifikasi.
-    // shortcut: stok belum dikurangi secara transaksional di aturan; butuh Cloud Function atau transaksi.
+    // Pesanan produk. Harga diambil dari dokumen produk. Pesanan dan penahan stok (`held`) harus satu batch (getAfter).
+    // shortcut: pembayaran simulasi di klien, jadi pembeli sendiri yang menandai "lunas" (tanpa server PJP).
     match /product_orders/{orderId} {
-      function prod(id) {
+      function prB(id) {
         return get(/databases/$(database)/documents/products/$(id)).data;
       }
-      allow read: if signedIn() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid);
+      function prA(id) {
+        return getAfter(/databases/$(database)/documents/products/$(id)).data;
+      }
+      allow read: if signedIn() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid || isAdmin());
       allow create: if signedIn()
         && roleOf(request.auth.uid) == 'pengguna'
         && request.auth.token.email_verified == true
         && request.resource.data.buyerId == request.auth.uid
         && request.resource.data.status == 'menunggu'
-        && prod(request.resource.data.productId).status == 'aktif'
-        && request.resource.data.sellerId == prod(request.resource.data.productId).ownerId
+        && prB(request.resource.data.productId).status == 'aktif'
+        && request.resource.data.sellerId == prB(request.resource.data.productId).ownerId
         && request.resource.data.qty is int && request.resource.data.qty >= 1
-        && request.resource.data.price == prod(request.resource.data.productId).price
-        && request.resource.data.amount == request.resource.data.qty * request.resource.data.price;
-      // Pembeli hanya membatalkan pesanan yang belum dibayar; penjual hanya menandai lunas menjadi dikirim.
-      allow update: if signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && (
-          (resource.data.buyerId == request.auth.uid && resource.data.status == 'menunggu' && request.resource.data.status == 'dibatalkan')
-          || (resource.data.sellerId == request.auth.uid && resource.data.status == 'lunas' && request.resource.data.status == 'dikirim')
-        );
+        && request.resource.data.price == prB(request.resource.data.productId).price
+        && request.resource.data.amount == request.resource.data.qty * request.resource.data.price
+        && prA(request.resource.data.productId).held == prB(request.resource.data.productId).held + request.resource.data.qty
+        && prA(request.resource.data.productId).held <= prB(request.resource.data.productId).stock;
+      allow update: if signedIn() && (
+        // pembeli membatalkan pesanan belum dibayar: stok kembali dalam batch yang sama
+        (resource.data.buyerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && resource.data.status == 'menunggu' && request.resource.data.status == 'dibatalkan'
+          && prA(resource.data.productId).held == prB(resource.data.productId).held - resource.data.qty)
+        // pembeli menandai pembayaran simulasi
+        || (resource.data.buyerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt'])
+          && resource.data.status == 'menunggu' && request.resource.data.status == 'lunas')
+        // penjual: kirim pesanan lunas, atau batalkan pesanan belum dibayar saat produk dihapus
+        || (resource.data.sellerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && ((resource.data.status == 'lunas' && request.resource.data.status == 'dikirim')
+            || (resource.data.status == 'menunggu' && request.resource.data.status == 'dibatalkan')))
+      );
       allow delete: if false;
     }
 
+    // Pesan Kontak: siapa saja (juga tanpa akun) boleh mengirim. Dibaca pengirimnya (bila masuk), UMKM penyelenggara
+    // workshop yang disebut pesan itu, dan Admin.
     match /messages/{messageId} {
       allow create: if request.resource.data.keys().hasAll(['nama', 'kontak', 'pesan'])
-        && request.resource.data.pesan is string && request.resource.data.pesan.size() <= 5000;
-      allow read, update, delete: if false;
+        && request.resource.data.keys().hasOnly(['peran', 'nama', 'kontak', 'topik', 'pesan', 'workshopId', 'userId', 'ownerId', 'createdAt'])
+        && request.resource.data.pesan is string && request.resource.data.pesan.size() <= 5000
+        && request.resource.data.nama is string && request.resource.data.nama.size() <= 200
+        && request.resource.data.kontak is string && request.resource.data.kontak.size() <= 200;
+      allow read: if signedIn()
+        && (resource.data.get('userId', '') == request.auth.uid || resource.data.get('ownerId', '') == request.auth.uid || isAdmin());
+      allow update, delete: if false;
     }
 
     match /{document=**} {

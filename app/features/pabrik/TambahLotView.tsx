@@ -17,6 +17,10 @@ import { uploadMediaImage } from "../../lib/supabase-storage";
 import { customsComplete, EMPTY_CUSTOMS, saveLotCustoms } from "./lotdoc";
 import FotoSlot from "./FotoSlot";
 import KanalJual, { KANAL_AWAL, type Kanal, kanalErrors, kanalHarga, kanalLabel } from "./KanalJual";
+import { CLOUD } from "../../lib/cloud/config";
+import { readSession } from "../auth/session";
+import { useProfil } from "../akun/profil";
+import { saveCloudLot } from "../umkm/katalog/lots-cloud";
 import { addLot } from "./lots-store";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -76,11 +80,12 @@ function ThumbButton({ url, onFile }: { url: string | null; onFile: (f: File | u
 
 export default function TambahLotView() {
   const id = useId();
+  const profil = useProfil("pabrik");
   const router = useRouter();
 
   const [kode, setKode] = useState("KN-BTG-0412 (contoh demo)");
   const [bahan, setBahan] = useState("Perca katun polos");
-  const [category, setCategory] = useState<Category>("Cutting Offcuts");
+  const [category, setCategory] = useState<Category>("Sisa potongan");
   const [material, setMaterial] = useState<Material>("Katun");
   const [grade, setGrade] = useState<Grade>("B");
   const [berat, setBerat] = useState("300 kg");
@@ -146,15 +151,61 @@ export default function TambahLotView() {
       document.getElementById(`${id}-bukti`)?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
-    const created = addLot({
-      name: bahan.trim() || "Lot baru",
-      code: codeShort,
-      channel: kanalLabel(connect),
-      price: kanalHarga(kanal, connect),
-      stock: kg,
-      capacity: kg,
-    });
-    saveLotCustoms(created.id, kb);
+    if (CLOUD) {
+      const uid = readSession()?.uid;
+      const photo = thumbUrl ?? fotos[0]!;
+      if (!uid) {
+        setFotoErr("Masuk dulu sebagai pabrik untuk menambah lot.");
+        return;
+      }
+      if ([photo, fotos[1], fotos[2], fotos[3]].some((u) => u && (u.startsWith("blob:") || u.startsWith("data:")))) {
+        setFotoErr("Foto belum tersimpan di penyimpanan online. Periksa koneksi lalu unggah ulang.");
+        return;
+      }
+      const title = bahan.trim() || "Lot baru";
+      const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "lot"}-${Date.now().toString(36)}`;
+      const [kota, ...sisa] = lokasi.split(",").map((x) => x.trim()).filter(Boolean);
+      const belum = "Belum diisi pabrik";
+      saveCloudLot({
+        slug,
+        code: codeShort || slug.toUpperCase().slice(-6),
+        title,
+        category,
+        material,
+        grade,
+        unit: "kg",
+        moq: moqKg,
+        stock: kg,
+        capacity: kg,
+        origin: (kota ?? "").replace(/^(Kab\.|Kabupaten|Kota)\s+/i, ""),
+        province: sisa.join(", "),
+        model: "tetap",
+        ...(connect ? {} : { price: digits(kanal.harga) }),
+        photo,
+        ...(fotos[1] || fotos[2] || fotos[3]
+          ? { gallery: { ...(fotos[1] ? { tekstur: fotos[1] } : {}), ...(fotos[2] ? { skala: fotos[2] } : {}), ...(fotos[3] ? { kode: fotos[3] } : {}) } }
+          : {}),
+        focus: "50% 50%",
+        alt: `Foto lot ${title}`,
+        spec: { jenis: title, komposisi: belum, ukuran: belum, warna: belum, kondisi: belum, kontaminasi: belum },
+        notes: `Lot ${category.toLowerCase()} ${material.toLowerCase()} grade ${grade} dari pabrik.`,
+        ownerId: uid,
+        ownerName: profil?.business || readSession()?.name || "",
+        status: profil?.approvedAt ? "tayang" : "menunggu",
+        held: 0,
+      });
+      saveLotCustoms(slug, kb);
+    } else {
+      const created = addLot({
+        name: bahan.trim() || "Lot baru",
+        code: codeShort,
+        channel: kanalLabel(connect),
+        price: kanalHarga(kanal, connect),
+        stock: kg,
+        capacity: kg,
+      });
+      saveLotCustoms(created.id, kb);
+    }
     setSent(true);
     window.setTimeout(() => router.push("/lot-saya"), 1400);
   };
@@ -265,7 +316,7 @@ export default function TambahLotView() {
               </div>
               <p className="-mt-2 text-[13px] text-text-muted">
                 Grade {grade}: {GRADE_HELP[grade]}.
-                {connect && " Lot ini masuk Material Connect: gratis (Rp0), tanpa potongan marketplace, diantar pabrik."}
+                {connect && " Lot ini masuk Perca gratis: gratis (Rp0), tanpa potongan marketplace, diantar pabrik."}
               </p>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Berat total">
@@ -449,7 +500,7 @@ export default function TambahLotView() {
             </p>
             <p className="font-display mt-4 text-[26px] leading-[28px] tracking-[-0.02em]">{bahan || "Nama bahan"}</p>
             <p className="mt-4 text-[13px] text-text-muted">
-              {connect ? "Material Connect" : "Harga tetap regional"}, {category}, {material}, grade {grade},{" "}
+              {connect ? "Perca gratis" : "Bahan pilihan"}, {category}, {material}, grade {grade},{" "}
               {connect ? "min. ambil" : "MOQ"} {num(moqKg)} kg
             </p>
             {connect ? (
@@ -467,7 +518,7 @@ export default function TambahLotView() {
             )}
             <p className="mt-4 rounded-[2px] bg-brand-soft px-3 py-[8px] text-[12px] font-medium leading-[15px] text-brand">
               {connect
-                ? "Disalurkan gratis (Rp0) lewat Material Connect, tanpa potongan marketplace, diantar pabrik"
+                ? "Disalurkan gratis (Rp0) lewat jalur perca gratis, tanpa potongan marketplace, diantar pabrik"
                 : "Pembelian kecil 5 sampai 25 kg dilayani lebih dulu"}
             </p>
 

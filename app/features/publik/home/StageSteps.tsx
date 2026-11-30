@@ -40,14 +40,14 @@ const STEPS: Step[] = [
     cards: [
       {
         title: "Grade A dan B",
-        body: "Kain mendekati baru atau cacat minor dijual murah lewat harga tetap regional.",
+        body: "Kain mendekati baru atau cacat minor dijual murah di jalur bahan pilihan.",
         label: "Katalog bahan pabrik",
         chart: [{ color: "teal", heights: [40, 40, 40, 40, 40] }],
       },
       {
         title: "Grade C, D, dan E",
-        body: "Perca, potongan campuran, dan serpihan mikro disalurkan gratis (Rp0) lewat Material Connect dan diantar pabrik.",
-        label: "Material Connect",
+        body: "Perca, potongan campuran, dan serpihan mikro disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik.",
+        label: "Perca gratis",
         chart: [{ color: "ochre", heights: [24, 34, 44, 54, 64] }],
       },
     ],

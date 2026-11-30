@@ -14,6 +14,8 @@ import { num, rupiah } from "../../../lib/format";
 import { useProfil, phoneValid, type Profil } from "../../akun/profil";
 import { useAccount, useRole } from "../../auth/session";
 import { etaOf } from "./eta";
+import { CLOUD } from "../../../lib/cloud/config";
+import { lotHref, useLotList, useLotsReady } from "../katalog/lots-cloud";
 import { addOrder, type Pickup, useAvailable } from "./orders";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -27,7 +29,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
   const gratis = isMaterialConnect(lot);
   const price = unitPriceOf(lot);
 
-  const stock = useAvailable(lot.slug, lot.stock);
+  const stock = useAvailable(lot);
   const min = Math.min(lot.moq, stock);
   const qty = Math.max(min, Math.min(stock, initialQty));
   const [pickup, setPickup] = useState<Pickup>("ambil");
@@ -75,7 +77,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
       price,
       pickup,
       address: pickup === "kirim" ? address.trim() : undefined,
-      sellerId: "pabrik",
+      sellerId: lot.ownerId ?? "pabrik",
       // NIB tidak tampil di checkout; ikut tersimpan hanya agar invoice bisa mencetaknya bila ada
       buyer: {
         person: person.trim(),
@@ -130,7 +132,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
             </div>
           </div>
           <Link
-            href={`/katalog/${lot.slug}`}
+            href={lotHref(lot.slug)}
             className="mt-4 inline-block text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
           >
             Ubah jumlah di halaman lot
@@ -306,11 +308,11 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
         <p className="mt-4 text-[12px] leading-[1.45] text-text-muted">{eta.note} Angka hari adalah contoh demo.</p>
         <p className="mt-3 text-[13px] leading-[1.45] text-text-soft">
           {gratis
-            ? "Material Connect (Grade C sampai E) gratis: tidak ada pembayaran, pesananmu langsung dikonfirmasi dan pabrik menyiapkannya."
+            ? "Perca gratis (Grade C sampai E) gratis: tidak ada pembayaran, pesananmu langsung dikonfirmasi dan pabrik menyiapkannya."
             : "Kamu membayar ke virtual account lewat PJP di langkah berikutnya. Dana ditahan sampai barang diterima, lalu diteruskan ke pabrik."}
         </p>
         <p className="mt-3 text-[12px] leading-[1.45] text-text-muted">
-          {gratis ? "Tanpa potongan marketplace. Demo: pesanan tersimpan di browser ini." : "Potongan marketplace 2% diambil dari penjualan pabrik, bukan darimu. Demo: tidak ada uang yang bergerak."}
+          {gratis ? (CLOUD ? "Tanpa potongan marketplace." : "Tanpa potongan marketplace. Demo: pesanan tersimpan di browser ini.") : "Potongan marketplace 2% diambil dari penjualan pabrik, bukan darimu. Demo: tidak ada uang yang bergerak."}
         </p>
       </aside>
     </form>
@@ -324,12 +326,15 @@ export default function CheckoutView({ lots }: { lots: Lot[] }) {
   const saved = useProfil(role ?? "umkm");
   const slug = params.get("lot");
   const qty = Number(params.get("qty")) || 0;
-  const lot = slug ? lots.find((l) => l.slug === slug) : undefined;
+  const cloudLots = useLotList();
+  const ready = useLotsReady();
+  const lot = slug ? (CLOUD ? cloudLots : lots).find((l) => l.slug === slug) : undefined;
+  if (CLOUD && slug && !lot && !ready) return <section aria-label="Checkout" className="min-h-svh pt-[72px]" />;
   return (
     <section aria-label="Checkout" className="pt-[72px]">
       <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-6 sm:px-10 lg:px-16">
         <Link
-          href={lot ? `/katalog/${lot.slug}` : "/katalog"}
+          href={lot ? lotHref(lot.slug) : "/katalog"}
           className="inline-flex items-center gap-1.5 py-2 text-[13px] font-medium text-brand hover:text-brand-hover"
         >
           <Icon name="arrow-left" size={14} />

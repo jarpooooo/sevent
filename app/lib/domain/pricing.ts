@@ -8,15 +8,15 @@ import type { Lot } from "./types";
 
 const isConnectLot = (lot: Partial<Pick<Lot, "category" | "grade">>) =>
   lot.grade !== undefined &&
-  (lot.category === "Mixed Textile Scraps" || lot.grade >= "C");
+  (lot.category === "Perca campuran" || lot.grade >= "C");
 
-/** Potongan marketplace 2% dari tiap penjualan lot, diambil dari penjualan pabrik (bukan UMKM). Tidak berlaku untuk Material Connect (Rp0). */
+/** Potongan marketplace 2% dari tiap penjualan lot, diambil dari penjualan pabrik (bukan UMKM). Tidak berlaku untuk Perca gratis (Rp0). */
 export const MARKETPLACE_CUT_RATE = 0.02;
 export const marketplaceCut = (total: number) => Math.round(total * MARKETPLACE_CUT_RATE);
 /** Yang diterima pabrik dari satu penjualan setelah potongan marketplace. */
 export const factoryNet = (total: number) => total - marketplaceCut(total);
 
-/** Harga satuan per kg untuk satu lot. Lot Material Connect (Grade C, D, dan E) selalu Rp0. */
+/** Harga satuan per kg untuk satu lot. Lot Perca gratis (Grade C, D, dan E) selalu Rp0. */
 export const unitPriceOf = (lot: Lot) => (isConnectLot(lot) ? 0 : (lot.price ?? 0));
 
 /** Langkah ubah jumlah: 5 kg, atau 1 kg untuk lot ber-MOQ kecil. */
@@ -40,7 +40,7 @@ export type Quote =
     }
   | { ok: false; errors: string[] };
 
-/** Menghitung dan memvalidasi pesanan berbayar (Grade A dan B). Lot Material Connect (Grade C, D, dan E) tidak melalui checkout. */
+/** Menghitung dan memvalidasi pesanan berbayar (Grade A dan B). Lot Perca gratis (Grade C, D, dan E) tidak melalui checkout. */
 export function quote(lot: Lot, qty: number): Quote {
   // Lot Grade C sampai E dipesan seperti lot biasa lewat checkout, hanya harganya Rp0 (unitPriceOf) dan potongan marketplace-nya 0.
   const errors: string[] = [];

@@ -1,4 +1,5 @@
 import type { Lot } from "../domain/types";
+import { CLOUD } from "../cloud/config";
 import { LOTS } from "./seed/lots";
 
 /**
@@ -19,7 +20,16 @@ export const localLotsRepo: LotsRepo = {
   },
 };
 
-/** Titik tukar backend: kembalikan repositori Firestore di sini setelah data dipindah. */
+/** Mode Firebase: lot dibaca dari Firestore di klien (lihat lots-cloud.ts), jadi build statis tidak memuat lot contoh. */
+const emptyLotsRepo: LotsRepo = {
+  async list() {
+    return [];
+  },
+  async bySlug() {
+    return undefined;
+  },
+};
+
 export function getLotsRepo(): LotsRepo {
-  return localLotsRepo;
+  return CLOUD ? emptyLotsRepo : localLotsRepo;
 }

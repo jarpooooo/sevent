@@ -7,7 +7,7 @@
  * Bila konfigurasi/bucket belum aktif atau jaringan gagal, fungsi otomatis jatuh kembali (fallback)
  * ke penyimpanan lokal browser (data URL / object URL) agar alur demo tidak pernah terputus.
  */
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "") ?? "";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "").replace(/\/(rest|storage)\/v1$/, "") ?? "";
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 const SUPABASE_BUCKET = process.env.NEXT_PUBLIC_SUPABASE_BUCKET || "kainara-media";
 
@@ -45,9 +45,31 @@ async function trySupabaseUpload(file: File, folder: MediaFolder): Promise<strin
       headers: {
         apikey: SUPABASE_KEY,
         Authorization: `Bearer ${SUPABASE_KEY}`,
-        "x-upsert": "true",
         "Content-Type": file.type || "application/octet-stream",
       },
+      body: file,
+    });
+    if (!res.ok) return null;
+    return `${SUPABASE_URL}/storage/v1/object/public/${encodeURIComponent(SUPABASE_BUCKET)}/${path}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Unggah berkas bukti usaha (KTP, NIB, dan sejenisnya). Bucket kita publik, jadi berkasnya dibuat tidak bisa ditebak:
+ * nama acak 128 bit di bawah folder `bukti/<uid>/`, dan alamatnya hanya disimpan di dokumen Firestore `bukti`
+ * (dibaca pemilik dan Admin saja). Bucket tidak punya policy SELECT, jadi isinya tidak bisa didaftar. Mengembalikan null
+ * bila Supabase belum siap.
+ */
+export async function uploadBuktiFile(file: Blob, ownerId: string, ext: string): Promise<string | null> {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return null;
+  const rnd = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const path = `bukti/${encodeURIComponent(ownerId)}/${rnd}.${ext.replace(/[^a-z0-9]/gi, "").toLowerCase() || "bin"}`;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(SUPABASE_BUCKET)}/${path}`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": file.type || "application/octet-stream" },
       body: file,
     });
     if (!res.ok) return null;

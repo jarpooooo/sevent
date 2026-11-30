@@ -4,8 +4,9 @@ import { m as motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { CLOUD } from "../../lib/cloud/config";
 import { StatusPill } from "../../components/ui/table";
-import { LOTS } from "../../lib/data/seed/lots";
+import { useLotBySlug } from "../umkm/katalog/lots-cloud";
 import { ORDER_STATUS_LABEL } from "../../lib/domain/commerce";
 import { PENGELUARAN_LABEL } from "../../lib/domain/types";
 import { activeTickets, seatsLeft, TICKET_STATUS_LABEL, type Workshop } from "../../lib/domain/workshop";
@@ -145,7 +146,7 @@ export function DetailAkun({ kind }: { kind: Kind }) {
               {p.docs.length ? (
                 <ul className="flex flex-col gap-2">
                   {p.docs.map((d) => {
-                    const b = a.sample ? undefined : bukti.find((x) => x.key === buktiKey(kind, d));
+                    const b = a.sample ? undefined : bukti.find((x) => x.key === buktiKey(kind, d, a.id));
                     return (
                       <li key={d} className="flex items-center justify-between gap-3 rounded-[2px] border border-line bg-card px-3.5 py-2 text-[13px]">
                         <span className="min-w-0 truncate">{d}</span>
@@ -176,7 +177,7 @@ export function DetailAkun({ kind }: { kind: Kind }) {
                 noteHint="Contoh: tambahkan foto tempat produksi."
                 onApply={(nv, note) => setAkunStatus(a, nv as VStatus, note)}
               />
-              {!a.sample && <p className="text-[12px] leading-5 text-text-muted">Akun demo menerima notifikasi tiap kali status berubah.</p>}
+              {!a.sample && <p className="text-[12px] leading-5 text-text-muted">{CLOUD ? "Pemilik akun menerima notifikasi tiap kali status berubah." : "Akun demo menerima notifikasi tiap kali status berubah."}</p>}
             </div>
             <p className="text-[12px] text-text-muted">Bergabung {tgl(a.joined)}.</p>
           </Card>
@@ -192,10 +193,10 @@ const SHORT = ["Dibuat", "Dibayar", "Disiapkan", "Dikirim", "Diterima", "Selesai
 export function DetailPesanan() {
   const id = useSearchParams().get("id");
   const r = usePesanan().find(({ o }) => o.id === id);
+  const lot = useLotBySlug(r?.o.slug);
   if (!r) return <NotFound href="/admin/pesanan" label="Kembali ke daftar pesanan" />;
   const { o, sample } = r;
   const kirim = o.pickup === "kirim";
-  const lot = LOTS.find((l) => l.slug === o.slug);
   const lock = o.statusPengeluaran ?? "draf";
   const steps = ORDER_STEPS(o.pickup, o.price === 0);
 

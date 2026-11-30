@@ -1,9 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { notify } from "../notif/store";
 import { login, useSession } from "./session";
+import { CLOUD } from "../../lib/cloud/config";
+import { makeDataStore } from "../../lib/cloud/store";
 import { makeStore } from "../../lib/local-store";
+import { type CloudUserDoc, cloudVerified, useCloudUser, verifiedAtOf } from "./cloud-state";
 
 /**
  * Akun Pengguna (peserta workshop): daftar dan masuk dengan email + kata sandi.
@@ -29,6 +32,43 @@ const EMPTY: PenggunaAkun[] = [];
 export const DEMO_PENGGUNA = { name: "Peserta Contoh", email: "peserta@contoh.id", password: "demo1234" };
 
 const { read, write, subscribe } = makeStore<PenggunaAkun>(KEY, EMPTY);
+
+/* ---- mode Firebase: akun Pengguna ada di koleksi `users` (hanya Admin yang membaca semuanya) ---- */
+type UserRow = CloudUserDoc & { id: string };
+const usersStore = makeDataStore<UserRow>({
+  local: { key: "kn-cloud-users-unused", seed: [] },
+  cloud: { collection: "users", idField: "id", scope: (s) => (s?.role === "admin" ? [["role", "==", "pengguna"]] : null) },
+});
+const rowToAkun = (r: UserRow): PenggunaAkun => ({
+  id: r.id,
+  name: r.name,
+  email: r.email,
+  hash: "",
+  createdAt: r.createdAt ?? "",
+  verifiedAt: r.emailVerifiedAt ?? r.adminVerifiedAt,
+  provider: "email",
+  suspendedAt: r.suspendedAt,
+  suspendReason: r.suspendReason,
+});
+const cloudAkun = (() => {
+  let src: UserRow[] | undefined;
+  let out: PenggunaAkun[] = EMPTY;
+  return {
+    read: () => {
+      const cur = usersStore.read();
+      if (cur !== src) {
+        src = cur;
+        out = cur.map(rowToAkun);
+      }
+      return out;
+    },
+    subscribe: usersStore.subscribe,
+  };
+})();
+
+/** Tindakan Admin di mode Firebase: ditulis ke `users/{id}`; aturan Firestore memastikan hanya Admin yang boleh. */
+const cloudAdmin = (id: string, status: "aktif" | "belum" | "ditangguhkan", reason: string) =>
+  void import("./cloud-auth").then((m) => m.cloudAdminSetPengguna(id, status, reason)).catch((e) => console.warn("Tindakan Admin gagal", e));
 
 const norm = (email: string) => email.trim().toLowerCase();
 
@@ -91,6 +131,8 @@ export function markVerified(id: string) {
  * Email Google sudah terverifikasi oleh penyedia OAuth, sehingga `verifiedAt` otomatis terisi.
  */
 export function ensureGooglePengguna(p: { uid: string; name: string; email: string }): PenggunaAkun {
+  // mode Firebase: akun sudah ada di `users/{uid}` (dibuat saat masuk Google), tidak ada daftar lokal
+  if (CLOUD) return { id: p.uid, name: p.name, email: norm(p.email), hash: "", createdAt: new Date().toISOString(), provider: "google" };
   const list = read();
   const now = new Date().toISOString();
   const email = norm(p.email);
@@ -122,15 +164,18 @@ export function ensureGooglePengguna(p: { uid: string; name: string; email: stri
 /** Dibaca langsung dari daftar akun, bukan dari sesi, supaya status tidak bisa dipalsukan lewat sesi. */
 export const isVerified = (id: string | undefined) => {
   if (!id) return false;
+  if (CLOUD) return cloudVerified(id);
   const a = read().find((x) => x.id === id);
   return !!a && !!a.verifiedAt && !a.suspendedAt;
 };
 
 /** Semua akun Pengguna yang tersimpan di browser ini (dipakai Panel Admin). */
-export const useAllPengguna = () => useSyncExternalStore(subscribe, read, () => EMPTY);
+export const useAllPengguna = () =>
+  useSyncExternalStore(CLOUD ? cloudAkun.subscribe : subscribe, CLOUD ? cloudAkun.read : read, () => EMPTY);
 
 /** Tindakan Admin: verifikasi manual akun Pengguna. */
 export function adminVerifyPengguna(id: string) {
+  if (CLOUD) return cloudAdmin(id, "aktif", "");
   const now = new Date().toISOString();
   write(
     read().map((a) =>
@@ -142,6 +187,14 @@ export function adminVerifyPengguna(id: string) {
 
 /** Tindakan Admin: ubah status akun Pengguna secara manual (terverifikasi, belum verifikasi, ditangguhkan). */
 export function adminSetPengguna(id: string, status: "aktif" | "belum" | "ditangguhkan", reason = "") {
+  if (CLOUD) {
+    const why = reason.trim() || "Aktivitas akun sedang ditinjau oleh Admin Kainara.";
+    cloudAdmin(id, status, why);
+    if (status === "aktif") notify(id, "Akun diverifikasi Admin", "Akunmu kini aktif untuk mendaftar workshop dan belanja produk UMKM.", "/workshop");
+    else if (status === "belum") notify(id, "Verifikasi akun perlu diperbarui", "Admin meminta verifikasi ulang akunmu sebelum bertransaksi kembali.", "/verifikasi");
+    else notify(id, "Akun ditangguhkan sementara", why, "/profil");
+    return;
+  }
   const now = new Date().toISOString();
   const clean = reason.trim() || "Aktivitas akun sedang ditinjau oleh Admin Kainara.";
   write(
@@ -159,12 +212,14 @@ export function adminSetPengguna(id: string, status: "aktif" | "belum" | "ditang
 
 /** Tindakan Admin: cabut status verifikasi akun Pengguna agar perlu verifikasi ulang. */
 export function adminRevokePengguna(id: string) {
+  if (CLOUD) return cloudAdmin(id, "belum", "");
   write(read().map((a) => (a.id === id ? { ...a, verifiedAt: undefined } : a)));
   notify(id, "Verifikasi akun perlu diperbarui", "Admin meminta verifikasi ulang akunmu sebelum bertransaksi kembali.", "/verifikasi");
 }
 
 /** Tindakan Admin: tangguhkan akun Pengguna sementara. */
 export function adminSuspendPengguna(id: string, reason: string) {
+  if (CLOUD) return cloudAdmin(id, "ditangguhkan", reason.trim() || "Aktivitas akun sedang ditinjau oleh Admin Kainara.");
   const clean = reason.trim() || "Aktivitas akun sedang ditinjau oleh Admin Kainara.";
   write(
     read().map((a) =>
@@ -176,6 +231,7 @@ export function adminSuspendPengguna(id: string, reason: string) {
 
 /** Tindakan Admin: aktifkan kembali akun Pengguna yang ditangguhkan. */
 export function adminUnsuspendPengguna(id: string) {
+  if (CLOUD) return cloudAdmin(id, "aktif", "");
   write(read().map((a) => (a.id === id ? { ...a, suspendedAt: undefined, suspendReason: undefined } : a)));
   notify(id, "Akun diaktifkan kembali", "Penangguhan selesai. Kamu bisa kembali mendaftar workshop dan belanja produk UMKM.", "/workshop");
 }
@@ -184,7 +240,24 @@ export function adminUnsuspendPengguna(id: string) {
 export function usePengguna(): PenggunaAkun | null | undefined {
   const s = useSession();
   const all = useSyncExternalStore(subscribe, read, () => EMPTY);
-  if (s === undefined) return undefined;
-  if (s?.role !== "pengguna") return null;
-  return all.find((a) => a.id === s.uid) ?? null;
+  const cu = useCloudUser();
+  return useMemo(() => {
+    if (s === undefined) return undefined;
+    if (s?.role !== "pengguna") return null;
+    if (CLOUD) {
+      if (cu === undefined || !cu || !cu.doc) return cu === undefined || (cu && !cu.doc) ? undefined : null;
+      return {
+        id: cu.uid,
+        name: cu.doc.name,
+        email: cu.doc.email,
+        hash: "",
+        createdAt: cu.doc.createdAt ?? "",
+        verifiedAt: verifiedAtOf({ ...cu, doc: { ...cu.doc, suspendedAt: undefined } }),
+        provider: s.provider === "google" ? "google" : "email",
+        suspendedAt: cu.doc.suspendedAt,
+        suspendReason: cu.doc.suspendReason,
+      };
+    }
+    return all.find((a) => a.id === s.uid) ?? null;
+  }, [s, all, cu]);
 }

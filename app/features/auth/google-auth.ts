@@ -131,16 +131,30 @@ export function authErrorMessage(e: unknown): string {
     case "auth/popup-blocked":
       return "Browser memblokir jendela pop-up. Mengalihkan ke halaman masuk Google...";
     case "auth/operation-not-allowed":
-      return "Login Google belum diaktifkan di Firebase Console.";
+      return "Metode masuk ini belum diaktifkan di Firebase Console (Authentication, Sign-in method).";
     case "auth/unauthorized-domain":
       return "Domain ini belum terdaftar di Authorized domains Firebase Auth.";
     case "auth/network-request-failed":
       return "Koneksi internet terganggu saat menghubungi Google. Coba lagi.";
     case "auth/account-exists-with-different-credential":
       return "Email ini sudah terdaftar dengan metode masuk lain.";
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "Email atau kata sandi salah.";
+    case "auth/invalid-email":
+      return "Format email belum benar.";
+    case "auth/email-already-in-use":
+      return "Email ini sudah terdaftar. Silakan masuk.";
+    case "auth/weak-password":
+      return "Kata sandi terlalu lemah. Pakai minimal 8 karakter.";
+    case "auth/too-many-requests":
+      return "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.";
+    case "auth/user-disabled":
+      return "Akun ini dinonaktifkan.";
     case "permission-denied":
       return "Aturan Firestore menolak penyimpanan profil. Coba lagi.";
     default:
-      return "Login Google belum berhasil. Coba lagi atau pakai akun demo.";
+      return "Belum berhasil masuk. Coba lagi.";
   }
 }

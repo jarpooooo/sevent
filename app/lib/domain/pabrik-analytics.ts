@@ -1,4 +1,3 @@
-import { MARKETPLACE_CUT_RATE } from "./pricing";
 import type { Category, Grade, Lot, Order, OrderStatus, Unit } from "./types";
 
 /**
@@ -8,37 +7,37 @@ import type { Category, Grade, Lot, Order, OrderStatus, Unit } from "./types";
  *  - Backend cukup mengembalikan array `PabrikLedgerRecord` (atau hasil `buildWeeklyHistogram` /
  *    `buildDailyHistogram` langsung dari server) tanpa mengubah komponen grafik di klien.
  *  - Hanya lot berbayar (Grade A & B) yang masuk omzet dan potongan marketplace 2%.
- *  - Lot Material Connect (Grade C, D, E atau Mixed Textile Scraps) selalu bernilai Rp0, tanpa potongan marketplace,
+ *  - Lot Perca gratis (Grade C, D, E atau Perca campuran) selalu bernilai Rp0, tanpa potongan marketplace,
  *    dan tidak dihitung ke omzet.
  */
 
-export type PabrikSeriesKey = "Cutting Offcuts" | "End-of-roll" | "Defective Fabric";
+export type PabrikSeriesKey = "Sisa potongan" | "Sisa gulungan" | "Kain cacat";
 
 export const PABRIK_SERIES_KEYS: PabrikSeriesKey[] = [
-  "Cutting Offcuts",
-  "End-of-roll",
-  "Defective Fabric",
+  "Sisa potongan",
+  "Sisa gulungan",
+  "Kain cacat",
 ];
 
 export const PABRIK_SERIES_META: Record<
   PabrikSeriesKey,
   { name: string; short: string; color: string; dark: boolean }
 > = {
-  "Cutting Offcuts": {
-    name: "Cutting Offcuts (Grade A–B)",
-    short: "Cutting Offcuts",
+  "Sisa potongan": {
+    name: "Sisa potongan (Grade A–B)",
+    short: "Sisa potongan",
     color: "#16746a",
     dark: false,
   },
-  "End-of-roll": {
-    name: "End-of-roll (Grade A–B)",
-    short: "End-of-roll",
+  "Sisa gulungan": {
+    name: "Sisa gulungan (Grade A–B)",
+    short: "Sisa gulungan",
     color: "#3f7f7a",
     dark: false,
   },
-  "Defective Fabric": {
-    name: "Defective Fabric (Grade A–B)",
-    short: "Defective Fabric",
+  "Kain cacat": {
+    name: "Kain cacat (Grade A–B)",
+    short: "Kain cacat",
     color: "#e8a33d",
     dark: true,
   },
@@ -102,24 +101,26 @@ export type HistogramSeries = {
 };
 
 const DAY_MS = 86_400_000;
+/** Sama dengan MARKETPLACE_CUT_RATE di pricing.ts; ditulis ulang di sini supaya berkas ini tetap bisa dijalankan sendiri oleh tes. */
+const MARKETPLACE_CUT_RATE = 0.02;
 
 const isConnectCategoryOrGrade = (category: Category, grade?: Grade) =>
-  category === "Mixed Textile Scraps" || (grade !== undefined && grade >= "C");
+  category === "Perca campuran" || (grade !== undefined && grade >= "C");
 
 const toSeriesKey = (category: Category): PabrikSeriesKey =>
-  category === "End-of-roll"
-    ? "End-of-roll"
-    : category === "Defective Fabric"
-      ? "Defective Fabric"
-      : "Cutting Offcuts";
+  category === "Sisa gulungan"
+    ? "Sisa gulungan"
+    : category === "Kain cacat"
+      ? "Kain cacat"
+      : "Sisa potongan";
 
-/** Konversi Order (dari localStorage / Firestore) ke PabrikLedgerRecord. Material Connect dipaksa Rp0. */
+/** Konversi Order (dari localStorage / Firestore) ke PabrikLedgerRecord. Perca gratis dipaksa Rp0. */
 export function orderToLedgerRecord(
   o: Order,
   lot?: Pick<Lot, "category" | "grade">,
   sample = false,
 ): PabrikLedgerRecord {
-  const category = lot?.category ?? o.category ?? "Cutting Offcuts";
+  const category = lot?.category ?? o.category ?? "Sisa potongan";
   const grade = lot?.grade;
   const connect = isConnectCategoryOrGrade(category, grade);
   const unitPrice = connect ? 0 : Math.max(0, o.price);

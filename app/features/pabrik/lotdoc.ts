@@ -1,6 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+import { CLOUD } from "../../lib/cloud/config";
+import { makeDataStore } from "../../lib/cloud/store";
+import { readSession } from "../auth/session";
 import type { LotCustoms } from "../../lib/domain/types";
 
 /**
@@ -63,15 +66,36 @@ function subscribe(cb: () => void) {
   };
 }
 
-export const readLotCustoms = (slug: string): LotCustoms => customsOf(read(), slug);
+// Mode Firebase: satu dokumen lot_docs/{slug} per lot. Pemilik (pabrik) menulis; akun yang masuk boleh membaca
+// (data kepabeanan dipakai dokumen pesanan, tanpa NPWP atau data pribadi).
+type CloudDoc = LotCustoms & { slug: string; ownerId: string };
+const cloudStore = makeDataStore<CloudDoc>({
+  local: { key: "kn-lotdoc-cloud-unused", seed: [] },
+  cloud: { collection: "lot_docs", idField: "slug", scope: (s) => (s?.uid ? [] : null) },
+});
+const EMPTY_DOCS: CloudDoc[] = [];
+const noSub = () => () => undefined;
+const toRecord = (docs: CloudDoc[]): Store => Object.fromEntries(docs.map(({ slug, ownerId, ...c }) => (void ownerId, [slug, c as LotCustoms])));
+
+export const readLotCustoms = (slug: string): LotCustoms => customsOf(CLOUD ? toRecord(cloudStore.read()) : read(), slug);
 
 export function saveLotCustoms(slug: string, c: LotCustoms) {
+  if (CLOUD) {
+    const uid = readSession()?.uid;
+    if (uid) cloudStore.write([{ ...c, slug, ownerId: uid }, ...cloudStore.read().filter((d) => d.slug !== slug)]);
+    return;
+  }
   window.localStorage.setItem(KEY, JSON.stringify({ ...read(), [slug]: c }));
   subs.forEach((f) => f());
 }
 
 /** Semua data kepabeanan lot. Pakai `{...EMPTY_CUSTOMS, ...store[slug]}` untuk satu lot. */
-export const useLotCustomsStore = () => useSyncExternalStore(subscribe, read, () => EMPTY_STORE);
+export function useLotCustomsStore(): Store {
+  const local = useSyncExternalStore(subscribe, read, () => EMPTY_STORE);
+  const docs = useSyncExternalStore(CLOUD ? cloudStore.subscribe : noSub, CLOUD ? cloudStore.read : () => EMPTY_DOCS, () => EMPTY_DOCS);
+  const cloud = useMemo(() => toRecord(docs), [docs]);
+  return CLOUD ? cloud : local;
+}
 
 /** true bila minimal HS Code, negara asal, dan asal bahan sudah diisi. */
 /** Negara asal boleh kosong bila asal bahan domestik: dokumen menuliskannya sebagai Indonesia. */

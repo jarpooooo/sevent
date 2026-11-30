@@ -35,7 +35,7 @@ function Ubin() {
  * Semua dihitung otomatis dari buku besar penjualan (pesanan nyata di browser ini ditambah contoh demo); siap diganti data backend.
  */
 export default function PendapatanPabrikView() {
-  const { weekly, daily, records, realPaidCount, connectKg, connectCount } = usePabrikAnalytics();
+  const { weekly, daily, records, realPaidCount, connectKg, connectCount, connectRows } = usePabrikAnalytics();
   const [range, setRange] = useState<"minggu" | "hari">("minggu");
 
   const rows = useMemo(
@@ -49,6 +49,22 @@ export default function PendapatanPabrikView() {
   const pendingValue = pending.reduce((n, r) => n + r.total, 0);
   const example = rows[0];
 
+  // Indikator SDG 12: dari buku besar yang sama dengan tabel (Grade A-B terjual) dan Pesanan masuk (Perca gratis C-E)
+  const soldKg = rows.reduce((n, r) => n + r.qty, 0);
+  const totalKg = soldKg + connectKg;
+  const receivedKg = rows.filter((r) => r.status >= 4).reduce((n, r) => n + r.qty, 0) + connectRows.filter((r) => r.status >= 4).reduce((n, r) => n + r.qty, 0);
+  const receivedPct = totalKg > 0 ? Math.round((receivedKg / totalKg) * 100) : 0;
+  const freePct = totalKg > 0 ? Math.round((connectKg / totalKg) * 100) : 0;
+  const filledTiles = Math.round(receivedPct / 5);
+  const umkmCount = new Set([...rows.map((r) => r.buyerName ?? "UMKM"), ...connectRows.map((r) => r.buyer)]).size;
+  const sdg: { k: string; v: string; d: string }[] = [
+    { k: "Bahan disalurkan", v: `${num(totalKg)} kg`, d: "Dijual Grade A–B ditambah Perca gratis C–E" },
+    { k: "Dijual (Grade A–B)", v: `${num(soldKg)} kg`, d: `${num(rows.length)} pesanan berbayar` },
+    { k: "Perca gratis (C–E)", v: `${num(connectKg)} kg`, d: connectCount ? `${num(connectCount)} pesanan, ${freePct}% dari seluruh bahan` : "Belum ada pesanan gratis" },
+    { k: "Sudah diterima UMKM", v: `${num(receivedKg)} kg`, d: `${receivedPct}% dari bahan yang disalurkan` },
+    { k: "UMKM terlayani", v: num(umkmCount), d: "Pembeli dan penerima, tanpa hitung ganda" },
+  ];
+
   const stats: { k: string; v: number; hint: string }[] = [
     { k: "Penjualan terbayar", v: total, hint: `Dari ${num(rows.length)} pesanan Grade A dan B${realPaidCount ? `, ${realPaidCount} nyata` : ", contoh demo"}` },
     { k: `Potongan marketplace ${PCT}`, v: cut, hint: "Dipotong dari setiap penjualan" },
@@ -61,7 +77,7 @@ export default function PendapatanPabrikView() {
     <PabrikPage
       label="Pendapatan pabrik"
       title="Pendapatan pabrik"
-      desc={`Penjualan lot Grade A dan B dari UMKM. Setiap penjualan dipotong ${PCT} untuk marketplace; sisanya diterima pabrik setelah barang diterima. Material Connect (Grade C, D, dan E) gratis dan tidak ada potongan.`}
+      desc={`Penjualan lot Grade A dan B dari UMKM. Setiap penjualan dipotong ${PCT} untuk marketplace; sisanya diterima pabrik setelah barang diterima. Perca gratis (Grade C, D, dan E) gratis dan tidak ada potongan.`}
       note="Ringkasan, grafik, dan tabel dihitung dari buku besar penjualan (siap disambungkan ke API atau Firestore). Pesanan nyata yang dibayar otomatis masuk ke sini; sisanya contoh demo."
     >
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -141,11 +157,35 @@ export default function PendapatanPabrikView() {
           )}
           <p className="text-[12px] leading-[15px] text-text-muted">
             {connectCount > 0
-              ? `Material Connect: ${connectCount} pesanan (${num(connectKg)} kg), gratis Rp0 dan tanpa potongan.`
-              : "Material Connect (Grade C, D, dan E) gratis Rp0 dan tanpa potongan, jadi tidak muncul di tabel ini."}
+              ? `Perca gratis: ${connectCount} pesanan (${num(connectKg)} kg), gratis Rp0 dan tanpa potongan.`
+              : "Perca gratis (Grade C, D, dan E) gratis Rp0 dan tanpa potongan, jadi tidak muncul di tabel ini."}
           </p>
         </div>
         <Ubin />
+      </section>
+
+      <section aria-label="Indikator pilot SDG 12" className={`${panel} flex flex-col gap-5 p-[25px]`}>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-[18px] font-medium leading-[22px]">Indikator pilot SDG 12</h2>
+          <p className="max-w-[760px] text-[13px] leading-5 text-text-muted">
+            Seberapa banyak sisa produksi pabrikmu benar-benar sampai ke UMKM. Angkanya dihitung dari data yang sama dengan tabel di bawah dan Pesanan masuk, jadi ikut berubah saat ada pesanan baru atau status berganti.
+          </p>
+        </div>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-5">
+          {sdg.map((x) => (
+            <div key={x.k} className="flex flex-col gap-1">
+              <dt className="text-[12px] leading-[15px] text-text-muted">{x.k}</dt>
+              <dd className="font-display text-[24px] leading-7 tabular-nums tracking-[-0.02em] text-brand">{x.v}</dd>
+              <dd className="text-[12px] leading-[15px] text-text-muted">{x.d}</dd>
+            </div>
+          ))}
+        </dl>
+        <div role="img" aria-label={`${filledTiles} dari 20 ubin sudah diterima UMKM, ${receivedPct}% dari bahan yang disalurkan`} className="flex flex-wrap gap-1">
+          {Array.from({ length: 20 }, (_, i) => (
+            <span key={i} className={`size-[22px] rounded-[2px] ${i < filledTiles ? "bg-brand" : "bg-accent"}`} />
+          ))}
+        </div>
+        <p className="text-[12px] leading-[15px] text-text-muted">Hijau sudah diterima UMKM, kuning masih dalam proses. 1 ubin = 5% dari bahan yang disalurkan.</p>
       </section>
 
       <section aria-label="Rincian penjualan" className="flex flex-col gap-3">

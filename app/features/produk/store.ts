@@ -15,7 +15,9 @@ import {
   vaNumber,
 } from "../../lib/domain/commerce";
 import { isoDaysAgo, rupiah } from "../../lib/format";
-import { makeStore } from "../../lib/local-store";
+import { media } from "../../lib/media";
+import { CLOUD } from "../../lib/cloud/config";
+import { commitBatch, makeDataStore } from "../../lib/cloud/store";
 
 /**
  * Produk UMKM dan pesanannya, disimpan di localStorage (demo, sama seperti workshop dan pesanan lot).
@@ -31,7 +33,7 @@ const SEED: Product[] = [
     seller: "Sari Jahit Rumahan",
     name: "Tote bag perca denim",
     description: "Tote bag dari potongan denim sisa produksi, dijahit tangan ganda. Ukuran 38 x 40 cm, tali 60 cm. Tiap tas punya susunan tambal yang berbeda.",
-    image: "/images/produk/tote-denim.webp",
+    image: media("produk/tote-denim.webp"),
     price: 85000,
     stock: 20,
     unit: "pcs",
@@ -44,7 +46,7 @@ const SEED: Product[] = [
     seller: "Sari Jahit Rumahan",
     name: "Pouch patchwork katun",
     description: "Pouch serbaguna 20 x 14 cm dari perca katun motif, ritsleting logam dan lapisan dalam polos.",
-    image: "/images/produk/pouch-patchwork.webp",
+    image: media("produk/pouch-patchwork.webp"),
     price: 35000,
     stock: 40,
     unit: "pcs",
@@ -57,7 +59,7 @@ const SEED: Product[] = [
     seller: "Kriya B",
     name: "Keset anyam majun",
     description: "Keset 40 x 60 cm dianyam dari perca majun. Tebal, menyerap air, bisa dicuci mesin.",
-    image: "/images/produk/keset-majun.webp",
+    image: media("produk/keset-majun.webp"),
     price: 45000,
     stock: 15,
     unit: "pcs",
@@ -78,22 +80,46 @@ const SEED_ORDERS: ProductOrder[] = [
 ];
 
 const LEGACY_PRODUCT_IMAGES: Record<string, [string, string]> = {
-  "pr-tote-denim": ["/images/umkm.webp", "/images/produk/tote-denim.webp"],
-  "pr-pouch-patchwork": ["/images/stage-1.webp", "/images/produk/pouch-patchwork.webp"],
-  "pr-keset-majun": ["/images/handoff.webp", "/images/produk/keset-majun.webp"],
+  "pr-tote-denim": ["/images/umkm.webp", media("produk/tote-denim.webp")],
+  "pr-pouch-patchwork": ["/images/stage-1.webp", media("produk/pouch-patchwork.webp")],
+  "pr-keset-majun": ["/images/handoff.webp", media("produk/keset-majun.webp")],
 };
 
-const pr = makeStore<Product>("kn-products-v1", SEED, (items) =>
-  items.map((p) => {
-    const pair = LEGACY_PRODUCT_IMAGES[p.id];
-    return pair && p.image === pair[0] ? { ...p, image: pair[1] } : p;
-  }),
-);
-const po = makeStore<ProductOrder>("kn-product-orders-v1", SEED_ORDERS);
+// Mode Firebase: produk dibaca publik; pesanan hanya oleh pembeli, penjual, dan Admin.
+const pr = makeDataStore<Product>({
+  local: {
+    key: "kn-products-v1",
+    seed: SEED,
+    migrate: (items) =>
+      items.map((p) => {
+        const pair = LEGACY_PRODUCT_IMAGES[p.id];
+        return pair && p.image === pair[0] ? { ...p, image: pair[1] } : p;
+      }),
+  },
+  cloud: { collection: "products", idField: "id", scope: () => [] },
+});
+const po = makeDataStore<ProductOrder>({
+  local: { key: "kn-product-orders-v1", seed: SEED_ORDERS },
+  cloud: {
+    collection: "product_orders",
+    idField: "id",
+    scope: (s) => (!s?.uid ? null : s.role === "admin" ? [] : s.role === "umkm" ? [["sellerId", "==", s.uid]] : [["buyerId", "==", s.uid]]),
+  },
+});
+const EMPTY_PR: Product[] = [];
+const EMPTY_PO: ProductOrder[] = [];
+const prToBatch = (p: Product) => {
+  const { id, ...rest } = p;
+  return { col: "products", id, data: rest as Record<string, unknown> };
+};
+const poToBatch = (o: ProductOrder) => {
+  const { id, ...rest } = o;
+  return { col: "product_orders", id, data: rest as Record<string, unknown> };
+};
 
 // Snapshot server = data contoh: katalog produk ikut dirender ke HTML statis, lalu diganti data browser setelah hidrasi.
-export const useProducts = () => useSyncExternalStore(pr.subscribe, pr.read, () => SEED);
-export const useProductOrders = () => useSyncExternalStore(po.subscribe, po.read, () => SEED_ORDERS);
+export const useProducts = () => useSyncExternalStore(pr.subscribe, pr.read, () => (CLOUD ? EMPTY_PR : SEED));
+export const useProductOrders = () => useSyncExternalStore(po.subscribe, po.read, () => (CLOUD ? EMPTY_PO : SEED_ORDERS));
 
 export type ProductInput = Pick<Product, "name" | "description" | "image" | "price" | "stock" | "unit" | "status">;
 
@@ -122,7 +148,7 @@ export function saveProduct(input: ProductInput, seller: string, id?: string): R
     pr.write(list.map((p) => (p.id === id ? next : p)));
     return { ok: true, value: next };
   }
-  const p: Product = { ...input, id: `pr-${Date.now().toString(36)}`, ownerId: owner, seller, createdAt: new Date().toISOString() };
+  const p: Product = { ...input, id: `pr-${Date.now().toString(36)}`, ownerId: owner, seller, createdAt: new Date().toISOString(), ...(CLOUD ? { held: 0 } : {}) };
   pr.write([p, ...list]);
   return { ok: true, value: p };
 }
@@ -142,8 +168,16 @@ export function setProductStatus(id: string, status: Product["status"]): Result<
 /** Hapus produk. Pesanan yang belum dibayar ikut dibatalkan; pesanan lunas tetap tersimpan (nota memakai salinan data). */
 export function deleteProduct(id: string): Result<null> {
   if (!ownProduct(id)) return { ok: false, error: "Produk ini bukan milikmu." };
+  const before = po.read();
+  const next = before.map((o) => (o.productId === id && o.status === "menunggu" ? { ...o, status: "dibatalkan" as ProductOrderStatus } : o));
+  if (CLOUD) {
+    pr.local(pr.read().filter((x) => x.id !== id));
+    po.local(next);
+    commitBatch([...next.filter((o, i) => o !== before[i]).map(poToBatch), { col: "products", id, data: null }]);
+    return { ok: true, value: null };
+  }
   pr.write(pr.read().filter((x) => x.id !== id));
-  po.write(po.read().map((o) => (o.productId === id && o.status === "menunggu" ? { ...o, status: "dibatalkan" as ProductOrderStatus } : o)));
+  po.write(next);
   return { ok: true, value: null };
 }
 
@@ -182,7 +216,13 @@ export function createOrder(productId: string, qty: number, address: string, not
     va: vaNumber(),
     createdAt: new Date().toISOString(),
   };
-  po.write([o, ...orders]);
+  if (CLOUD) {
+    // pesanan dan penahan stok ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup
+    const np = { ...p, held: (p.held ?? 0) + qty };
+    po.local([o, ...orders]);
+    pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
+    commitBatch([poToBatch(o), prToBatch(np)]);
+  } else po.write([o, ...orders]);
   return { ok: true, value: o };
 }
 
@@ -204,7 +244,14 @@ export function cancelOrder(id: string): Result<null> {
   const o = po.read().find((x) => x.id === id);
   if (!o || !s || o.buyerId !== s.uid) return { ok: false, error: "Pesanan tidak ditemukan." };
   if (o.status !== "menunggu") return { ok: false, error: "Pesanan yang sudah dibayar tidak bisa dibatalkan dari sini." };
-  po.write(po.read().map((x) => (x.id === id ? { ...x, status: "dibatalkan" as ProductOrderStatus } : x)));
+  const cancelled: ProductOrder = { ...o, status: "dibatalkan" };
+  const p = pr.read().find((x) => x.id === o.productId);
+  if (CLOUD && p) {
+    const np = { ...p, held: Math.max(0, (p.held ?? o.qty) - o.qty) };
+    po.local(po.read().map((x) => (x.id === id ? cancelled : x)));
+    pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
+    commitBatch([poToBatch(cancelled), prToBatch(np)]);
+  } else po.write(po.read().map((x) => (x.id === id ? cancelled : x)));
   return { ok: true, value: null };
 }
 

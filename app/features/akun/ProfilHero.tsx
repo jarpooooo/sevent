@@ -81,7 +81,7 @@ export default function ProfilHero({
             </p>
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-medium text-brand">
-                {a.provider === "google" ? "Masuk dengan Google" : "Akun demo"}
+                {a.provider === "google" ? "Masuk dengan Google" : a.provider === "firebase" ? "Masuk dengan email" : "Akun demo"}
               </span>
               {status && (
                 <span

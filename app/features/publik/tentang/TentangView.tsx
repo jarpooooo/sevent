@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import { media } from "../../../lib/media";
 import Link from "next/link";
 
 const PERAN = [
   {
     nama: "Pabrik",
     tugas:
-      "Mencatat sisa produksi menurut kategori dan grade, menjual Grade A dan B dengan harga terjangkau, menyalurkan Grade C, D, dan E gratis (Rp0) lewat Material Connect dan diantar pabrik, serta melengkapi dokumen keluar gudang (NIB wajib; izin KB wajib bagi Kawasan Berikat, opsional bagi non-KB).",
+      "Mencatat sisa produksi menurut kategori dan grade, menjual Grade A dan B dengan harga terjangkau, menyalurkan Grade C, D, dan E gratis (Rp0) lewat jalur perca gratis dan diantar pabrik, serta melengkapi dokumen keluar gudang (NIB wajib; izin KB wajib bagi Kawasan Berikat, opsional bagi non-KB).",
   },
   {
     nama: "UMKM",
@@ -47,7 +48,7 @@ export default function TentangView() {
           <figure className="lg:col-span-7">
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] bg-inverse">
               <Image
-                src="/images/lapangan/wawancara-tukik.webp"
+                src={media("lapangan/wawancara-tukik.webp")}
                 alt="Diskusi tim Kainara bersama Ibu Yenny Christin di ruang studio Rumah Tukik, Yogyakarta"
                 fill
                 priority
@@ -82,7 +83,7 @@ export default function TentangView() {
               Ibu Yenny juga mengingatkan soal keadilan biaya. Limbah tekstil adalah tanggung jawab pabrik agar tidak
               mencemari lingkungan, sehingga tidak masuk akal membebani UMKM untuk membeli sampah. Sisa kain berkualitas
               bagus (Grade A dan B, seperti sisa gulungan atau cacat minor) layak dijual murah oleh pabrik, sedangkan
-              perca campuran hingga potongan mikro (Grade C, D, dan E) disalurkan gratis (Rp0) lewat Material Connect
+              perca campuran hingga potongan mikro (Grade C, D, dan E) disalurkan gratis (Rp0) lewat jalur perca gratis
               dan diantar pabrik ke pengrajin lain yang siap menampung.
             </p>
             <p className="max-w-[64ch] text-[16px] leading-[1.7] text-text-soft">
@@ -96,7 +97,7 @@ export default function TentangView() {
           <figure className="lg:col-span-5 lg:pt-2">
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] bg-inverse">
               <Image
-                src="/images/lapangan/validasi-aplikasi.webp"
+                src={media("lapangan/validasi-aplikasi.webp")}
                 alt="Ibu Yenny Christin meninjau langsung tampilan prototipe Kainara di laptop bersama tim"
                 fill
                 sizes="(min-width: 1024px) 38vw, 100vw"
@@ -127,7 +128,7 @@ export default function TentangView() {
             <figure className="lg:col-span-7">
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] bg-inverse lg:aspect-auto lg:h-[540px]">
                 <Image
-                  src="/images/lapangan/karya-perca.webp"
+                  src={media("lapangan/karya-perca.webp")}
                   alt="Keset tenun, cermin bingkai perca, bantal, dan kap lampu buatan studio Tukik Yogyakarta"
                   fill
                   sizes="(min-width: 1024px) 58vw, 100vw"
@@ -143,7 +144,7 @@ export default function TentangView() {
               <figure>
                 <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[2px] bg-inverse lg:h-[252px]">
                   <Image
-                    src="/images/lapangan/tas-kriya.webp"
+                    src={media("lapangan/tas-kriya.webp")}
                     alt="Tas anyam beraplikasi bunga satin perca, pouch batik, dan lukisan patchwork dari limbah tekstil"
                     fill
                     sizes="(min-width: 1024px) 38vw, 100vw"
@@ -158,7 +159,7 @@ export default function TentangView() {
               <figure>
                 <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[2px] bg-inverse lg:h-[228px]">
                   <Image
-                    src="/images/lapangan/studio-tukik.webp"
+                    src={media("lapangan/studio-tukik.webp")}
                     alt="Halaman Tukik Eco Learning Space Yogyakarta dengan deretan galon berisi tumpukan perca kain"
                     fill
                     sizes="(min-width: 1024px) 38vw, 100vw"
@@ -212,7 +213,7 @@ export default function TentangView() {
           <figure className="lg:col-span-5">
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] bg-inverse">
               <Image
-                src="/images/lapangan/tim-tukik.webp"
+                src={media("lapangan/tim-tukik.webp")}
                 alt="Tim Kainara berfoto bersama Ibu Yenny Christin di depan papan nama Tukik Yogyakarta"
                 fill
                 sizes="(min-width: 1024px) 36vw, 100vw"

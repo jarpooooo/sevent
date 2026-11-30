@@ -4,7 +4,7 @@ export type LotFilter = {
   category?: Category | "semua";
   material?: Material | "semua";
   grade?: Grade | "semua";
-  /** true: hanya lot Material Connect; false: hanya lot harga tetap regional; kosong: semua */
+  /** true: hanya lot Perca gratis; false: hanya lot bahan pilihan; kosong: semua */
   connect?: boolean;
   q?: string;
 };

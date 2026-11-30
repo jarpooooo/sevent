@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { KainaraWordmark } from "../../components/brand/KainaraLogo";
 import MosaicLoop from "../../components/mosaic/MosaicLoop";
 import { Icon } from "../../components/ui/icons";
+import { CLOUD } from "../../lib/cloud/config";
 import { PENDING_ROLE_KEY } from "./google-auth-keys";
 import { type AuthResult, DEMO_PENGGUNA, ensureGooglePengguna, registerPengguna, signInDemoPengguna, signInPengguna } from "./pengguna";
 import { HOME_OF, login, type Role, ROLE_LABEL, useAccount } from "./session";
@@ -106,6 +107,45 @@ export default function MasukView() {
     afterPengguna(await signInDemoPengguna());
   };
 
+  // Mode Firebase: daftar dan masuk dengan email + kata sandi untuk semua peran. Peran dibaca dari users/{uid};
+  // peran Admin hanya bisa ditetapkan pemilik proyek di Firebase Console.
+  const submitCloud = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setNote("");
+    try {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) throw Object.assign(new Error(), { code: "auth/invalid-email" });
+      const m = await import("./cloud-auth");
+      let r;
+      if (tab === "daftar") {
+        if (nama.trim().length < 2) return void (setNote("Isi nama lengkapmu."), setBusy(false));
+        if (pw.length < 8) return void (setNote("Kata sandi minimal 8 karakter."), setBusy(false));
+        r = await m.cloudRegister(role as Exclude<Role, "admin">, nama, email, pw);
+      } else {
+        r = await m.cloudLogin(email, pw);
+      }
+      login(r.role, { uid: r.uid, name: r.name, email: r.email, photoURL: r.photoURL, provider: "firebase" });
+      router.push(r.role === "pengguna" && tab === "daftar" ? "/verifikasi" : HOME_OF[r.role]);
+    } catch (err) {
+      const { authErrorMessage } = await import("./google-auth");
+      setNote(authErrorMessage(err));
+      setBusy(false);
+    }
+  };
+  const resetCloud = async () => {
+    if (!email.trim()) return setNote("Isi emailmu dulu, lalu klik Lupa kata sandi.");
+    setBusy(true);
+    try {
+      const m = await import("./cloud-auth");
+      await m.cloudResetPassword(email);
+      setNote("Tautan atur ulang kata sandi sudah dikirim ke emailmu.");
+    } catch (err) {
+      const { authErrorMessage } = await import("./google-auth");
+      setNote(authErrorMessage(err));
+    }
+    setBusy(false);
+  };
+
   // Akun admin hanya ada sebagai akun demo (tidak lewat Google): memverifikasi UMKM dan memantau pesanan.
   const signInAdmin = () => {
     login("admin", { provider: "demo" });
@@ -142,12 +182,14 @@ export default function MasukView() {
     }
   };
 
-  const roles: { id: Role; t: string; d: string }[] = [
+  const allRoles: { id: Role; t: string; d: string }[] = [
     { id: "umkm", t: "UMKM", d: "Cari bahan, buka workshop, jual produk" },
     { id: "pabrik", t: "Pabrik", d: "Kelola lot sisa, EXIM, pendapatan" },
     { id: "pengguna", t: "Pengguna", d: "Ikut workshop dan beli produk" },
     { id: "admin", t: "Admin", d: "Verifikasi akun dan pantau pesanan" },
   ];
+  // mode Firebase: Admin tidak dipilih di sini, peran dibaca dari akun
+  const roles = CLOUD ? allRoles.filter((r) => r.id !== "admin") : allRoles;
   const isPengguna = role === "pengguna";
   const isAdmin = role === "admin";
   const field =
@@ -256,6 +298,7 @@ export default function MasukView() {
           </AnimatePresence>
 
           {/* Empat peran utama tampil setara: UMKM, Pabrik, Pengguna (masyarakat umum), dan Admin */}
+          {(!CLOUD || tab === "daftar") && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-[14px] font-medium">
               {isAdmin ? "Pilih peran" : tab === "masuk" ? "Masuk sebagai" : "Daftar sebagai"}
@@ -285,8 +328,54 @@ export default function MasukView() {
               ))}
             </div>
           </fieldset>
+          )}
 
-          {isAdmin ? (
+          {CLOUD ? (
+            <>
+              <div className="flex flex-col gap-2">
+                <motion.button type="button" whileTap={busy ? undefined : { scale: 0.96 }} className={googleBtn} disabled={busy} aria-busy={busy} onClick={signInGoogle}>
+                  <Icon name="google" size={20} />
+                  <span>{busy ? "Menghubungkan..." : tab === "masuk" ? "Lanjut dengan Google" : "Daftar dengan Google"}</span>
+                </motion.button>
+                <p className="text-[12px] leading-[1.45] text-text-muted">Akun Google baru memakai peran yang kamu pilih. Akun lama mengikuti peran yang sudah tersimpan.</p>
+              </div>
+              <div className="flex items-center gap-3.5 text-[13px] text-text-muted">
+                <span className="h-px flex-1 bg-border-strong" />
+                atau dengan email dan kata sandi
+                <span className="h-px flex-1 bg-border-strong" />
+              </div>
+              <form className="flex flex-col gap-4 md:gap-[clamp(8px,1.7svh,16px)]" onSubmit={submitCloud}>
+                {tab === "daftar" && (
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="c-nama" className="text-[14px] font-medium">
+                      Nama lengkap
+                    </label>
+                    <input id="c-nama" autoComplete="name" disabled={busy} value={nama} onChange={(e) => setNama(e.target.value)} className={field} />
+                  </div>
+                )}
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="c-email" className="text-[14px] font-medium">
+                    Email
+                  </label>
+                  <input id="c-email" type="email" autoComplete="email" disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" className={field} />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="c-pw" className="text-[14px] font-medium">
+                    Kata sandi
+                  </label>
+                  <input id="c-pw" type="password" autoComplete={tab === "masuk" ? "current-password" : "new-password"} disabled={busy} value={pw} onChange={(e) => setPw(e.target.value)} placeholder={tab === "daftar" ? "Minimal 8 karakter" : undefined} className={field} />
+                </div>
+                <motion.button type="submit" disabled={busy} whileTap={busy ? undefined : { scale: 0.96 }} className="h-[50px] rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60 md:h-[clamp(42px,5.6svh,50px)]">
+                  {busy ? "Memproses..." : tab === "masuk" ? "Masuk" : `Daftar sebagai ${ROLE_LABEL[role]}`}
+                </motion.button>
+                {tab === "masuk" && (
+                  <button type="button" disabled={busy} onClick={resetCloud} className="w-fit text-left text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
+                    Lupa kata sandi?
+                  </button>
+                )}
+              </form>
+            </>
+          ) : isAdmin ? (
             <div className="flex flex-col gap-4 rounded-[2px] border border-border bg-panel p-5">
               <p className="text-[14px] leading-6 text-text-muted">
                 Akun Administrator hanya memakai akses demo untuk meninjau verifikasi UMKM, pabrik, dan status pengiriman di Panel Admin.

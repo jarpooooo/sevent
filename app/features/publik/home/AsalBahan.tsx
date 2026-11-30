@@ -223,8 +223,8 @@ export default function AsalBahan() {
             Jalur sesuai grade.
           </h3>
           <p className="text-[15px] leading-[22px] text-text-muted">
-            Kain Grade A dan B dijual terjangkau lewat harga tetap regional. Perca Grade C, D, dan E disalurkan gratis
-            (Rp0) lewat Material Connect dan diantar pabrik.
+            Kain Grade A dan B dijual terjangkau di jalur bahan pilihan. Perca Grade C, D, dan E disalurkan gratis
+            (Rp0) lewat jalur perca gratis dan diantar pabrik.
           </p>
         </article>
 

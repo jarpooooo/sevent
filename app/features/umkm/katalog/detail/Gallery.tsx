@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import { Icon } from "../../../../components/ui/icons";
 import MosaicCover from "../../../../components/mosaic/MosaicCover";
 import type { Lot } from "../../../../lib/domain/types";
@@ -9,11 +10,16 @@ import type { Lot } from "../../../../lib/domain/types";
 const THUMBS = ["Keseluruhan", "Tekstur", "Ukuran potongan", "Timbangan", "Identitas lot"];
 
 export default function Gallery({ lot }: { lot: Lot }) {
+  // foto tiap kotak kecil: Keseluruhan, Tekstur, Ukuran potongan, Timbangan (belum ada), Identitas lot
+  const shots: (string | undefined)[] = [lot.photo, lot.gallery?.tekstur, lot.gallery?.skala, undefined, lot.gallery?.kode];
+  const [pick, setPick] = useState(0);
+  const main = shots[pick] ?? lot.photo;
   return (
     <div>
       <div className="relative aspect-[16/9] overflow-hidden rounded-[2px] bg-inverse lg:aspect-auto lg:h-[414px]">
         <Image
-          src={lot.photo}
+          key={main}
+          src={main}
           alt={lot.alt}
           fill
           priority
@@ -39,17 +45,23 @@ export default function Gallery({ lot }: { lot: Lot }) {
       <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:gap-2">
         {THUMBS.map((t, i) => (
           <li key={t}>
-            {i === 0 ? (
-              <div className="relative h-[78px] overflow-hidden rounded-[2px] border border-brand">
+            {shots[i] ? (
+              <button
+                type="button"
+                aria-label={`Lihat foto ${t}`}
+                aria-pressed={pick === i}
+                onClick={() => setPick(i)}
+                className={`relative block h-[78px] w-full overflow-hidden rounded-[2px] border ${pick === i ? "border-brand" : "border-line opacity-80 hover:opacity-100"}`}
+              >
                 <Image
-                  src={lot.photo}
+                  src={shots[i]!}
                   alt=""
                   fill
                   sizes="116px"
                   className="object-cover"
-                  style={{ objectPosition: lot.focus }}
+                  style={{ objectPosition: i === 0 ? lot.focus : undefined }}
                 />
-              </div>
+              </button>
             ) : (
               <div className="flex h-[78px] items-center justify-center rounded-[2px] border border-line bg-thumb-empty text-[11px] text-text-muted">
                 Belum ada

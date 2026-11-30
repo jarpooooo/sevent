@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { CLOUD } from "../../lib/cloud/config";
 import { PENDING_ROLE_KEY } from "./google-auth-keys";
 import { ensureGooglePengguna } from "./pengguna";
 import { login, logout, readSession } from "./session";
@@ -12,6 +13,16 @@ import { login, logout, readSession } from "./session";
  */
 export default function AuthSync() {
   useEffect(() => {
+    // Mode Firebase: akun dan peran selalu dibaca dari Firebase Auth + users/{uid} (cloud-auth.ts)
+    if (CLOUD) {
+      let off = false;
+      void import("./cloud-auth").then((m) => {
+        if (!off) m.startCloudAuth();
+      });
+      return () => {
+        off = true;
+      };
+    }
     const existing = readSession();
     const hasPendingRedirect = !!window.sessionStorage.getItem(PENDING_ROLE_KEY);
     if (existing?.provider !== "google" && !hasPendingRedirect) return;

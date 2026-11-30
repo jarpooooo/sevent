@@ -9,6 +9,7 @@ import { logout, type Role, ROLE_LABEL, useAccount, useRole, useSession } from "
 import { accountKey, markAllRead, useMyNotifs } from "../notif/store";
 import ProfilForm from "./ProfilForm";
 import { useProfil } from "./profil";
+import { CLOUD } from "../../lib/cloud/config";
 
 /** Isi contoh demo, mengikuti desain Figma "Profil UMKM"; versi pabrik menyesuaikan teksnya. */
 const NOTIFS: Record<Role, { t: string; d: string; when: string; unread: boolean }[]> = {
@@ -117,7 +118,7 @@ export default function ProfilView() {
       <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
         <ProfilForm key={role} role={role} a={a} saved={saved} notif={<Notifikasi key={role} role={role} />} onLogout={onLogout} />
         <p className="pt-10 text-[12px] text-text-muted">
-          Data profil tersimpan di browser ini saja ({ROLE_LABEL[role]}). Notifikasi adalah contoh demo untuk mock up.
+          {CLOUD ? `Data profil tersimpan di akunmu (${ROLE_LABEL[role]}).` : `Data profil tersimpan di browser ini saja (${ROLE_LABEL[role]}). Notifikasi adalah contoh demo untuk mock up.`}
         </p>
       </div>
     </section>

@@ -4,17 +4,17 @@
  *
  * Fokus pilot: cutting offcuts terpilah, lalu sisa gulungan dan perca. Satuan kg. MOQ default 5 kg.
  * Dua jalur penyaluran:
- *  - Harga tetap regional (Grade A & B): satu harga per kg untuk UMKM dalam radius 50 km dari pabrik (potongan marketplace 2% dari penjualan pabrik).
- *  - Material Connect (Grade C, D, dan E serta Mixed Textile Scraps): gratis (Rp0), tanpa pembayaran, tanpa potongan marketplace, diantar pabrik.
+ *  - Bahan pilihan (Grade A & B): satu harga per kg untuk UMKM dalam radius 50 km dari pabrik (potongan marketplace 2% dari penjualan pabrik).
+ *  - Perca gratis (Grade C, D, dan E serta Perca campuran): gratis (Rp0), tanpa pembayaran, tanpa potongan marketplace, diantar pabrik.
  * Angka MOQ di sini hanya contoh demo.
  */
-export type Category = "Cutting Offcuts" | "End-of-roll" | "Defective Fabric" | "Mixed Textile Scraps";
-export const CATEGORIES: Category[] = ["Cutting Offcuts", "End-of-roll", "Defective Fabric", "Mixed Textile Scraps"];
+export type Category = "Sisa potongan" | "Sisa gulungan" | "Kain cacat" | "Perca campuran";
+export const CATEGORIES: Category[] = ["Sisa potongan", "Sisa gulungan", "Kain cacat", "Perca campuran"];
 export const CATEGORY_HELP: Record<Category, string> = {
-  "Cutting Offcuts": "Sisa proses pemotongan pola, mis. perca denim, perca katun.",
-  "End-of-roll": "Sisa panjang gulungan kain, mis. sisa gulungan twill.",
-  "Defective Fabric": "Tidak memenuhi standar QC pabrik, mis. cacat tenun, cacat warna.",
-  "Mixed Textile Scraps": "Potongan kecil dengan karakteristik campuran, mis. perca majun, perca mikro.",
+  "Sisa potongan": "Sisa proses pemotongan pola, mis. perca denim, perca katun.",
+  "Sisa gulungan": "Sisa panjang gulungan kain, mis. sisa gulungan twill.",
+  "Kain cacat": "Tidak memenuhi standar QC pabrik, mis. cacat tenun, cacat warna.",
+  "Perca campuran": "Potongan kecil dengan karakteristik campuran, mis. perca majun, perca mikro.",
 };
 
 /** Subkategori: jenis bahan kain. */
@@ -32,12 +32,12 @@ export const GRADE_HELP: Record<Grade, string> = {
   B: "Kain dengan keterbatasan panjang atau cacat minor",
   C: "Perca yang masih dapat dijahit secara langsung",
   D: "Perca yang membutuhkan pengolahan tambahan",
-  E: "Potongan mikro atau majun untuk isian dan daur ulang (gratis Material Connect)",
+  E: "Potongan mikro atau majun untuk isian dan daur ulang (gratis Perca gratis)",
 };
 
-/** Grade C, D, dan E serta Mixed Textile Scraps masuk Material Connect: gratis Rp0, tanpa pembayaran, diantar pabrik. */
+/** Grade C, D, dan E serta Perca campuran masuk Perca gratis: gratis Rp0, tanpa pembayaran, diantar pabrik. */
 export const isMaterialConnect = (l: { category: Category; grade: Grade }) =>
-  l.category === "Mixed Textile Scraps" || l.grade >= "C";
+  l.category === "Perca campuran" || l.grade >= "C";
 
 export type Unit = "kg";
 export type BuyModel = "tetap";
@@ -88,11 +88,19 @@ export type Lot = {
   notes: string;
   /** pabrik pemilik lot (demo: satu pabrik, id "pabrik"); dipakai agar dokumen memakai profil pabrik yang benar */
   ownerId?: string;
+  /** mode Firebase: "tayang" = terlihat di katalog; "menunggu" = menunggu pabrik diverifikasi Admin */
+  status?: "tayang" | "menunggu";
+  /** mode Firebase: jumlah yang ditahan pesanan aktif (penghitung publik) */
+  held?: number;
+  /** foto tambahan dari pabrik (mode Firebase): tekstur, ukuran potongan, dan kode lot */
+  gallery?: { tekstur?: string; skala?: string; kode?: string };
+  /** nama usaha pabrik pemilik (mode Firebase) */
+  ownerName?: string;
   reviews?: { average: number; counts: [number, number, number, number, number]; items: Review[] };
 };
 
 export const BUY_MODEL_LABEL: Record<BuyModel, string> = {
-  tetap: "Harga tetap regional",
+  tetap: "Bahan pilihan",
 };
 
 /** Dokumen pemasukan atau pengeluaran: jenis, nomor, tanggal. Diisi hanya bila ada; tidak ada isian bawaan. */
@@ -170,8 +178,12 @@ export type Order = {
     /** alamat usaha (alamat kirim ada di `address`) */
     alamatUsaha?: string;
   };
-  /** pabrik penjual */
+  /** pabrik penjual (mode Firebase: uid pabrik pemilik lot) */
   sellerId?: string;
+  /** UMKM pembeli (mode Firebase: uid) */
+  buyerId?: string;
+  /** salinan profil pabrik penjual (mode Firebase), ditulis pabrik; dipakai dokumen pesanan oleh UMKM dan Admin yang tidak bisa membaca profil pabrik */
+  sellerProfil?: import("../../features/akun/profil").Profil;
   status: OrderStatus;
   createdAt: string;
   model: BuyModel;

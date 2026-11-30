@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { type SessionData, useSession } from "../auth/session";
-import { makeStore } from "../../lib/local-store";
+import { makeDataStore } from "../../lib/cloud/store";
 
 /**
  * Notifikasi transaksi (mis. "Pembayaran berhasil"), disimpan di localStorage per akun.
@@ -12,7 +12,11 @@ export type Notif = { id: string; to: string; t: string; d: string; href?: strin
 
 const KEY = "kn-notif-v1";
 const EMPTY: Notif[] = [];
-const { read, write, subscribe } = makeStore<Notif>(KEY, EMPTY);
+// Mode Firebase: tiap akun hanya membaca notifikasi yang ditujukan kepadanya; siapa pun yang masuk boleh mengirim.
+const { read, write, subscribe } = makeDataStore<Notif>({
+  local: { key: KEY, seed: EMPTY },
+  cloud: { collection: "notifications", idField: "id", scope: (s) => (s?.uid ? [["to", "==", s.uid]] : null) },
+});
 // notifikasi lama dipangkas supaya localStorage tidak tumbuh tanpa batas
 const save = (next: Notif[]) => write(next.slice(0, 100));
 

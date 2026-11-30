@@ -1,18 +1,19 @@
 import type { Lot } from "../../domain/types";
+import { media } from "../../media";
 
 /**
- * Data contoh demo katalog Kainara (Harga tetap regional & Material Connect). Bukan harga pasar dan bukan stok asli.
+ * Data contoh demo katalog Kainara (Bahan pilihan & Perca gratis). Bukan harga pasar dan bukan stok asli.
  * Sumber data lokal; ganti dengan Firestore lewat lots-repo.
  */
 const DECL = "(deklarasi pabrik)";
 
 export const LOTS: Lot[] = [
-  /* ───────── Harga tetap regional (pabrik dalam radius 50 km) ───────── */
+  /* ───────── Bahan pilihan (pabrik dalam radius 50 km) ───────── */
   {
     slug: "sisa-potongan-kaos-polos-non-branded",
     code: "RK-011",
     title: "Sisa potongan kaos polos non-branded",
-    category: "Cutting Offcuts",
+    category: "Sisa potongan",
     material: "Jersey",
     grade: "B",
     unit: "kg",
@@ -23,7 +24,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 12000,
-    photo: "/images/lot/kaos-jersey.webp",
+    photo: media("lot/kaos-jersey.webp"),
     focus: "50% 60%",
     alt: "Tumpukan terpilah potongan kain kaos jersey katun polos warna putih, abu, arang, biru tua, dan zaitun di meja potong pabrik",
     spec: {
@@ -41,7 +42,7 @@ export const LOTS: Lot[] = [
     slug: "sisa-gulungan-polyester",
     code: "PS-018",
     title: "Sisa gulungan polyester",
-    category: "End-of-roll",
+    category: "Sisa gulungan",
     material: "Polyester",
     grade: "A",
     unit: "kg",
@@ -52,7 +53,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 9000,
-    photo: "/images/lot/gulungan-polyester.webp",
+    photo: media("lot/gulungan-polyester.webp"),
     focus: "50% 55%",
     alt: "Sisa gulungan kain poliester warna gelap bertumpuk rapi di atas palet kayu gudang pabrik",
     spec: {
@@ -70,7 +71,7 @@ export const LOTS: Lot[] = [
     slug: "offcut-denim-polos",
     code: "DM-024",
     title: "Offcut denim polos",
-    category: "Cutting Offcuts",
+    category: "Sisa potongan",
     material: "Denim",
     grade: "B",
     unit: "kg",
@@ -81,7 +82,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 4000,
-    photo: "/images/lot/offcut-denim.webp",
+    photo: media("lot/offcut-denim.webp"),
     focus: "50% 55%",
     alt: "Tumpukan potongan offcut kain denim biru indigo polos dan gulungan perca denim di meja potong garmen",
     spec: {
@@ -123,7 +124,7 @@ export const LOTS: Lot[] = [
     slug: "perca-rayon-polos",
     code: "PR-007",
     title: "Perca rayon polos",
-    category: "Cutting Offcuts",
+    category: "Sisa potongan",
     material: "Rayon",
     grade: "C",
     unit: "kg",
@@ -134,7 +135,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 0,
-    photo: "/images/lot/perca-rayon.webp",
+    photo: media("lot/perca-rayon.webp"),
     focus: "50% 55%",
     alt: "Lipatan potongan perca kain rayon polos lembut warna krem, merah muda pastel, hijau sage, dan pasir di meja sortir",
     spec: {
@@ -146,13 +147,13 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Perca rayon polos dalam warna lembut. Disalurkan gratis (Rp0) lewat Material Connect dan diantar pabrik; cocok untuk lapisan, aksesori rambut, dan kerajinan.",
+      "Perca rayon polos dalam warna lembut. Disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik; cocok untuk lapisan, aksesori rambut, dan kerajinan.",
   },
   {
     slug: "sisa-potongan-chino-non-branded",
     code: "RC-005",
     title: "Sisa potongan chino non-branded",
-    category: "Cutting Offcuts",
+    category: "Sisa potongan",
     material: "Twill",
     grade: "B",
     unit: "kg",
@@ -163,7 +164,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 18000,
-    photo: "/images/lot/potongan-chino.webp",
+    photo: media("lot/potongan-chino.webp"),
     focus: "50% 60%",
     alt: "Tumpukan potongan kain twill chino polos warna khaki dan hitam di meja potong pabrik garmen",
     spec: {
@@ -181,7 +182,7 @@ export const LOTS: Lot[] = [
     slug: "perca-linen-non-branded",
     code: "PL-014",
     title: "Perca linen non-branded",
-    category: "Cutting Offcuts",
+    category: "Sisa potongan",
     material: "Linen",
     grade: "C",
     unit: "kg",
@@ -192,7 +193,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 0,
-    photo: "/images/lot/perca-linen.webp",
+    photo: media("lot/perca-linen.webp"),
     focus: "50% 55%",
     alt: "Kumpulan potongan perca kain linen natural warna krem mentah, beige, dan abu netral di atas meja kayu",
     spec: {
@@ -204,13 +205,13 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Perca linen dalam warna netral. Disalurkan gratis (Rp0) lewat Material Connect mulai dari 1 kg dan diantar pabrik, cocok untuk UMKM yang ingin menguji bahan lebih dulu.",
+      "Perca linen dalam warna netral. Disalurkan gratis (Rp0) lewat jalur perca gratis mulai dari 1 kg dan diantar pabrik, cocok untuk UMKM yang ingin menguji bahan lebih dulu.",
   },
   {
     slug: "perca-kemeja-flanel-polos",
     code: "RK-022",
     title: "Perca kemeja flanel polos",
-    category: "Cutting Offcuts",
+    category: "Sisa potongan",
     material: "Katun",
     grade: "B",
     unit: "kg",
@@ -221,7 +222,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 15000,
-    photo: "/images/lot/perca-flanel.webp",
+    photo: media("lot/perca-flanel.webp"),
     focus: "50% 60%",
     alt: "Tumpukan potongan kain kemeja katun flanel polos warna biru dongker, hijau botol, merah marun, dan arang di meja sortir pabrik",
     spec: {
@@ -239,7 +240,7 @@ export const LOTS: Lot[] = [
     slug: "perca-satin-polos",
     code: "PS-009",
     title: "Perca satin polos",
-    category: "Cutting Offcuts",
+    category: "Sisa potongan",
     material: "Satin",
     grade: "C",
     unit: "kg",
@@ -250,7 +251,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 0,
-    photo: "/images/lot/perca-satin.webp",
+    photo: media("lot/perca-satin.webp"),
     focus: "50% 55%",
     alt: "Potongan kain satin polos berkilau lembut warna krem sampanye, biru keabuan, hijau zamrud, dan marun di atas meja kerja",
     spec: {
@@ -262,15 +263,15 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Perca satin polos yang mengilap. Disalurkan gratis (Rp0) lewat Material Connect dan diantar pabrik; cocok untuk aksesori, bunga kain, dan hiasan.",
+      "Perca satin polos yang mengilap. Disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik; cocok untuk aksesori, bunga kain, dan hiasan.",
   },
 
-  /* ───────── Lot tambahan regional & Material Connect ───────── */
+  /* ───────── Lot tambahan regional & Perca gratis ───────── */
   {
     slug: "perca-katun-polos",
     code: "PK-007",
     title: "Perca katun polos",
-    category: "Cutting Offcuts",
+    category: "Sisa potongan",
     material: "Katun",
     grade: "B",
     unit: "kg",
@@ -281,7 +282,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 7000,
-    photo: "/images/lot/perca-katun.webp",
+    photo: media("lot/perca-katun.webp"),
     focus: "50% 60%",
     alt: "Tumpukan potongan perca kain katun polos warna krem dan putih gading bersih di meja sortir pabrik konveksi",
     spec: {
@@ -299,7 +300,7 @@ export const LOTS: Lot[] = [
     slug: "sisa-gulungan-rayon",
     code: "SR-011",
     title: "Sisa gulungan rayon",
-    category: "End-of-roll",
+    category: "Sisa gulungan",
     material: "Rayon",
     grade: "A",
     unit: "kg",
@@ -310,7 +311,7 @@ export const LOTS: Lot[] = [
     province: "Jawa Tengah",
     model: "tetap",
     price: 6500,
-    photo: "/images/lot/gulungan-rayon.webp",
+    photo: media("lot/gulungan-rayon.webp"),
     focus: "50% 55%",
     alt: "Deretan sisa gulungan kain rayon polos warna terakota, biru tua, mustard, sage, hijau tua, dan putih gading di rak kayu gudang",
     spec: {
@@ -327,7 +328,7 @@ export const LOTS: Lot[] = [
     slug: "perca-poliester-warna",
     code: "PP-014",
     title: "Perca poliester warna",
-    category: "Mixed Textile Scraps",
+    category: "Perca campuran",
     material: "Polyester",
     grade: "D",
     unit: "kg",
@@ -338,7 +339,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 0,
-    photo: "/images/lot/perca-poliester-warna.webp",
+    photo: media("lot/perca-poliester-warna.webp"),
     focus: "50% 55%",
     alt: "Karung terbuka berisi potongan perca poliester campur aneka warna kering dan bersih di lantai sortir pabrik",
     spec: {
@@ -349,13 +350,13 @@ export const LOTS: Lot[] = [
       kondisi: "Kering, belum terpilah per warna (estimasi)",
       kontaminasi: "Tidak diperiksa per karung",
     },
-    notes: "Perca poliester dalam banyak warna, belum dipilah. Disalurkan gratis (Rp0) lewat Material Connect dan diantar pabrik untuk kerajinan dan bahan isian.",
+    notes: "Perca poliester dalam banyak warna, belum dipilah. Disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik untuk kerajinan dan bahan isian.",
   },
   {
     slug: "offcut-katun-twill",
     code: "KT-019",
     title: "Offcut katun twill",
-    category: "Cutting Offcuts",
+    category: "Sisa potongan",
     material: "Twill",
     grade: "B",
     unit: "kg",
@@ -366,7 +367,7 @@ export const LOTS: Lot[] = [
     province: "Jawa Tengah",
     model: "tetap",
     price: 10000,
-    photo: "/images/lot/offcut-twill.webp",
+    photo: media("lot/offcut-twill.webp"),
     focus: "50% 60%",
     alt: "Bundel potongan offcut kain katun twill tebal warna khaki, hitam, dan abu-abu batu di atas meja potong",
     spec: {
@@ -383,7 +384,7 @@ export const LOTS: Lot[] = [
     slug: "serpihan-perca-mikro-majun",
     code: "PM-003",
     title: "Serpihan perca mikro dan majun",
-    category: "Mixed Textile Scraps",
+    category: "Perca campuran",
     material: "Katun",
     grade: "E",
     unit: "kg",
@@ -394,7 +395,7 @@ export const LOTS: Lot[] = [
     province: "DI Yogyakarta",
     model: "tetap",
     price: 0,
-    photo: "/images/lot/perca-mikro-majun.webp",
+    photo: media("lot/perca-mikro-majun.webp"),
     focus: "50% 55%",
     alt: "Karung industri terbuka berisi potongan perca mikro di bawah 5 cm dan serpihan majun katun bersih di meja sortir pabrik",
     spec: {
@@ -406,6 +407,6 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Potongan mikro di bawah 5 cm dan serpihan majun katun bersih. Disalurkan gratis (Rp0) lewat Material Connect dan diantar pabrik untuk isian bantal, boneka, keset rajut, atau daur ulang serat.",
+      "Potongan mikro di bawah 5 cm dan serpihan majun katun bersih. Disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik untuk isian bantal, boneka, keset rajut, atau daur ulang serat.",
   },
 ];

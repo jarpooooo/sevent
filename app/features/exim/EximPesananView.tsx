@@ -8,7 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { inputBox, panel } from "../../components/ui/styles";
 import { StatusPill } from "../../components/ui/table";
-import { LOTS } from "../../lib/data/seed/lots";
+import { useLotBySlug } from "../umkm/katalog/lots-cloud";
 import {
   type DokRef,
   FISKAL_LABEL,
@@ -41,7 +41,7 @@ const FISKAL_STATUS = [
 ];
 const KEYS = Object.keys(FISKAL_LABEL) as FiskalKey[];
 /** Usulan klasifikasi dari kategori lot. Bukan keputusan: EXIM yang menetapkan. */
-const KATEGORI_USUL: Record<string, string> = { "Cutting Offcuts": "Perca pemotongan", "Mixed Textile Scraps": "Perca pemotongan", "End-of-roll": "Sisa bahan baku", "Defective Fabric": "Produk reject" };
+const KATEGORI_USUL: Record<string, string> = { "Sisa potongan": "Perca pemotongan", "Perca campuran": "Perca pemotongan", "Sisa gulungan": "Sisa bahan baku", "Kain cacat": "Produk reject" };
 const EMPTY_DOK: DokRef = { jenis: "", nomor: "", tanggal: "" };
 const blankRow = (): FiskalRow => ({ status: "belum", dasar: "", tarif: "", nominal: "" });
 
@@ -55,7 +55,7 @@ function Review({ o }: { o: Order }) {
   const fid = (k: string) => `${id}-${k}`;
   const store = useLotCustomsStore();
   const customs = customsOf(store, o.slug);
-  const lot = LOTS.find((l) => l.slug === o.slug);
+  const lot = useLotBySlug(o.slug);
   const lock = o.statusPengeluaran ?? "draf";
 
   const usulKategori = lot ? (KATEGORI_USUL[lot.category] ?? "") : "";

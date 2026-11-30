@@ -21,6 +21,8 @@ export type Product = {
   /** rupiah per satuan */
   price: number;
   stock: number;
+  /** jumlah yang ditahan pesanan aktif (mode Firebase: penghitung publik, karena pembeli hanya membaca pesanannya sendiri) */
+  held?: number;
   unit: string;
   status: ProductStatus;
   createdAt: string;
@@ -59,7 +61,7 @@ export type ProductOrder = {
 
 /** Stok tersedia: stok dikurangi pesanan yang belum dibatalkan (pesanan menunggu bayar ikut menahan stok). */
 export const stockLeft = (p: Product, orders: ProductOrder[]) =>
-  Math.max(0, p.stock - orders.filter((o) => o.productId === p.id && o.status !== "dibatalkan").reduce((n, o) => n + o.qty, 0));
+  Math.max(0, p.stock - (p.held ?? orders.filter((o) => o.productId === p.id && o.status !== "dibatalkan").reduce((n, o) => n + o.qty, 0)));
 
 export type ProductBlock = "masuk" | "peran" | "verifikasi" | "nonaktif" | "habis" | "jumlah" | "alamat";
 

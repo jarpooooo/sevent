@@ -15,7 +15,7 @@ export function Specs({ lot }: { lot: Lot }) {
     ["Kondisi", lot.spec.kondisi],
     [
       connect ? "Jalur penyaluran" : "Satuan jual",
-      connect ? "Material Connect (Gratis Rp0, diantar pabrik)" : `Per ${lot.unit}, boleh beli sebagian`,
+      connect ? "Perca gratis (Gratis Rp0, diantar pabrik)" : `Per ${lot.unit}, boleh beli sebagian`,
     ],
     ["Kontaminasi", lot.spec.kontaminasi],
     ["Identitas lot", lot.code],

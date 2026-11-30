@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { makeStore } from "../../../lib/local-store";
+import { makeDataStore } from "../../../lib/cloud/store";
 
 /**
  * Pesan dari halaman Kontak, disimpan di localStorage (demo, belum ada pengiriman email).
@@ -16,12 +16,22 @@ export type ContactMessage = {
   pesan: string;
   workshopId?: string;
   userId?: string;
+  /** mode Firebase: uid UMKM penyelenggara workshop yang disebut pesan ini */
+  ownerId?: string;
   createdAt: string;
 };
 
 const KEY = "kn-pesan-v1";
 const EMPTY: ContactMessage[] = [];
-const { read, write, subscribe } = makeStore<ContactMessage>(KEY, EMPTY);
+// Mode Firebase: pesan dikirim siapa saja (juga tanpa akun), dibaca pengirim, UMKM penyelenggara, dan Admin.
+const { read, write, subscribe } = makeDataStore<ContactMessage>({
+  local: { key: KEY, seed: EMPTY },
+  cloud: {
+    collection: "messages",
+    idField: "id",
+    scope: (s) => (!s?.uid ? null : s.role === "admin" ? [] : s.role === "umkm" ? [["ownerId", "==", s.uid]] : [["userId", "==", s.uid]]),
+  },
+});
 
 export const useMessages = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 

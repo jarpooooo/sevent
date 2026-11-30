@@ -1,7 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Account, Role } from "../auth/session";
+import { CLOUD } from "../../lib/cloud/config";
+import { makeDataStore } from "../../lib/cloud/store";
+import { type Account, readSession, type Role } from "../auth/session";
 
 /** Kegiatan usaha pabrik menurut kelompok industri (Hulu: benang, Antara: kain, Hilir: garmen). */
 export type SektorPabrik = "" | "hulu" | "antara" | "hilir";
@@ -82,6 +84,13 @@ export type Profil = {
   rekening?: { bank: string; nomor: string; atasNama: string };
 };
 
+/* ---- mode Firebase: satu dokumen profiles/{uid} per akun (pemilik dan Admin yang boleh membaca) ---- */
+type ProfilDoc = Profil & { uid: string };
+const profilStore = makeDataStore<ProfilDoc>({
+  local: { key: "kn-profil-cloud-unused", seed: [] },
+  cloud: { collection: "profiles", idField: "uid", scope: (s) => (s?.uid ? [["__name__", "==", s.uid]] : null) },
+});
+
 const key = (r: Role) => `kn-profil-v1-${r}`;
 const subs = new Set<() => void>();
 const cache = new Map<string, { raw: string | null; val: Profil | null }>();
@@ -102,6 +111,11 @@ export function readProfil(role: Role): Profil | null {
 }
 
 export function saveProfil(role: Role, p: Profil) {
+  if (CLOUD) {
+    const uid = readSession()?.uid;
+    if (uid) profilStore.write([{ ...p, uid }]);
+    return;
+  }
   window.localStorage.setItem(key(role), JSON.stringify(p));
   subs.forEach((f) => f());
 }
@@ -117,11 +131,33 @@ function subscribe(cb: () => void) {
 
 /** undefined = belum hidrasi, null = belum pernah disimpan. */
 export function useProfil(role: Role): Profil | null | undefined {
-  return useSyncExternalStore(
+  const local = useSyncExternalStore(
     subscribe,
     () => readProfil(role),
     () => undefined,
   );
+  const cloud = useSyncExternalStore(
+    CLOUD ? profilStore.subscribe : noSubscribe,
+    () => (CLOUD ? (profilStore.ready() ? (profilStore.read()[0] ?? null) : undefined) : undefined),
+    () => undefined,
+  );
+  return CLOUD ? cloud : local;
+}
+
+const noSubscribe = () => () => undefined;
+
+/** Admin (mode Firebase): semua profil usaha, untuk panel verifikasi. */
+const allProfilStore = makeDataStore<ProfilDoc>({
+  local: { key: "kn-profil-cloud-unused2", seed: [] },
+  cloud: { collection: "profiles", idField: "uid", scope: (s) => (s?.role === "admin" ? [] : null) },
+});
+const NO_PROFILS: ProfilDoc[] = [];
+export const useAllProfils = (): ProfilDoc[] =>
+  useSyncExternalStore(CLOUD ? allProfilStore.subscribe : noSubscribe, CLOUD ? allProfilStore.read : () => NO_PROFILS, () => NO_PROFILS);
+/** Admin menyimpan status verifikasi sebuah profil (hanya kolom approvedAt, revisionNote, submittedAt yang diterima aturan). */
+export function adminSaveProfil(uid: string, p: Profil) {
+  if (!CLOUD) return;
+  allProfilStore.write([{ ...p, uid }, ...allProfilStore.read().filter((d) => d.uid !== uid)]);
 }
 
 const digits = (v: string) => v.replace(/[\s.-]/g, "");

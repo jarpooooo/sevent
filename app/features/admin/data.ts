@@ -5,7 +5,9 @@ import type { Order } from "../../lib/domain/types";
 import type { ProductOrder } from "../../lib/domain/commerce";
 import { seatsLeft, type Workshop, type WorkshopTicket } from "../../lib/domain/workshop";
 import { makeStore } from "../../lib/local-store";
-import { initialProfil, type Profil, saveProfil, useProfil } from "../akun/profil";
+import { CLOUD } from "../../lib/cloud/config";
+import { makeDataStore } from "../../lib/cloud/store";
+import { adminSaveProfil, initialProfil, type Profil, saveProfil, useAllProfils, useProfil } from "../akun/profil";
 import { adminSetPengguna, DEMO_PENGGUNA, type PenggunaAkun, useAllPengguna } from "../auth/pengguna";
 import { notify } from "../notif/store";
 import { ACCOUNTS } from "../auth/session";
@@ -41,6 +43,16 @@ const ovStore = makeStore<Ov>("kn-admin-ov-v1", OV_EMPTY);
 const setOv = (key: string, val: string, note?: string) =>
   ovStore.write([...ovStore.read().filter((o) => o.key !== key), { key, val, note, at: new Date().toISOString() }]);
 const useOverrides = () => useSyncExternalStore(ovStore.subscribe, ovStore.read, () => OV_EMPTY);
+
+/** Mode Firebase: daftar akun (dokumen users) yang dibaca Admin, untuk menentukan peran tiap profil. */
+type UserRow = { id: string; role: string; name: string; email: string; createdAt?: string };
+const adminUsers = makeDataStore<UserRow>({
+  local: { key: "kn-admin-users-unused", seed: [] },
+  cloud: { collection: "users", idField: "id", scope: (s) => (s?.role === "admin" ? [] : null) },
+});
+const NO_USERS: UserRow[] = [];
+const noSub = () => () => undefined;
+const useAdminUsers = () => useSyncExternalStore(CLOUD ? adminUsers.subscribe : noSub, CLOUD ? adminUsers.read : () => NO_USERS, () => NO_USERS);
 
 export const vstatus = (p: Profil): VStatus => (p.approvedAt ? "ok" : p.submittedAt ? "menunggu" : p.revisionNote ? "revisi" : "belum");
 
@@ -89,6 +101,12 @@ const V_NOTIF: Record<VStatus, [string, string]> = {
 
 /** Ubah status verifikasi UMKM atau pabrik secara manual. Akun demo milik browser ini disimpan di profilnya dan diberi notifikasi. */
 export function setAkunStatus(a: Akun, v: VStatus, note?: string) {
+  if (CLOUD) {
+    adminSaveProfil(a.id, { ...a.p, ...profilPatch(v, a.p, new Date().toISOString(), note) });
+    const [t, d] = V_NOTIF[v];
+    notify(a.id, t, v === "revisi" ? note?.trim() || "Lengkapi data dan bukti usaha lalu kirim ulang." : d, "/profil");
+    return;
+  }
   if (a.sample) return setOv(`akun:${a.kind}:${a.id}`, v, note);
   saveProfil(a.kind, { ...a.p, ...profilPatch(v, a.p, new Date().toISOString(), note) });
   const [t, d] = V_NOTIF[v];
@@ -104,14 +122,26 @@ function real(kind: Kind, saved: Profil | null | undefined): Akun | null {
 export function useAkun(kind: Kind): Akun[] {
   const saved = useProfil(kind);
   const ovs = useOverrides();
+  const users = useAdminUsers();
+  const profils = useAllProfils();
   return useMemo(() => {
+    if (CLOUD) {
+      return users
+        .filter((u) => u.role === kind)
+        .map((u): Akun => {
+          const doc = profils.find((d) => d.uid === u.id);
+          const { uid, ...saved } = doc ?? ({ uid: u.id } as Partial<Profil> & { uid: string });
+          void uid;
+          return { id: u.id, kind, sample: false, joined: u.createdAt ?? at("2026-11-01"), p: base({ business: u.name, person: u.name, kota: "", email: u.email, ...(saved as Partial<Profil>) }) };
+        });
+    }
     const r = real(kind, saved);
     const samples = (kind === "umkm" ? SAMPLE_UMKM : SAMPLE_PABRIK).map((a) => {
       const o = ovs.find((x) => x.key === `akun:${kind}:${a.id}`);
       return o ? { ...a, p: { ...a.p, ...profilPatch(o.val as VStatus, a.p, o.at, o.note) } } : a;
     });
     return [...(r ? [r] : []), ...samples];
-  }, [kind, saved, ovs]);
+  }, [kind, saved, ovs, users, profils]);
 }
 
 export const useAkunById = (kind: Kind, id: string | null) => useAkun(kind).find((a) => a.id === id);
@@ -124,7 +154,7 @@ export function usePesanan(): Pesanan[] {
   return useMemo(
     () => [
       ...orders.map((o) => ({ o, sample: false })),
-      ...SAMPLES.map((r) => {
+      ...(CLOUD ? [] : SAMPLES).map((r) => {
         const v = ovs.find((x) => x.key === `psn:${r.o.id}`);
         return { o: v ? { ...r.o, status: Number(v.val) as Order["status"] } : r.o, sample: true };
       }),
@@ -137,7 +167,7 @@ export function usePesanan(): Pesanan[] {
 export function setPesananStatus(r: Pesanan, st: Order["status"]) {
   if (r.sample) return setOv(`psn:${r.o.id}`, String(st));
   patchOrder(r.o.id, { status: st, ...(st >= 1 && !r.o.paidAt ? { paidAt: new Date().toISOString() } : {}) });
-  notify("umkm-demo", "Status pesanan diubah Admin", `Pesanan #${r.o.id} sekarang berstatus "${ORDER_STEPS(r.o.pickup, r.o.price === 0)[st].t}".`, `/pesanan-saya/detail?id=${r.o.id}`);
+  notify(r.o.buyerId ?? "umkm-demo", "Status pesanan diubah Admin", `Pesanan #${r.o.id} sekarang berstatus "${ORDER_STEPS(r.o.pickup, r.o.price === 0)[st].t}".`, `/pesanan-saya/detail?id=${r.o.id}`);
 }
 
 export const kotaOf = (p: Profil) => p.kota || p.address.split(",").pop()?.trim() || "-";
@@ -225,7 +255,7 @@ export function usePenggunaAdmin(): AdminPengguna[] {
     const seen = new Set(realUsers.map((u) => u.email.toLowerCase()));
     const combined: { akun: PenggunaAkun; sample: boolean }[] = [
       ...realUsers.map((akun) => ({ akun, sample: false })),
-      ...SAMPLE_PENGGUNA.filter((s) => !seen.has(s.email.toLowerCase())).map((akun) => ({ akun, sample: true })),
+      ...(CLOUD ? [] : SAMPLE_PENGGUNA).filter((s) => !seen.has(s.email.toLowerCase())).map((akun) => ({ akun, sample: true })),
     ];
 
     return combined.map(({ akun: base, sample }) => {

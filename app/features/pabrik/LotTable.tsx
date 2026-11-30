@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { num } from "../../lib/format";
 import { panel } from "../../components/ui/styles";
 import { CELL_FIT, MiniBar, NO_RESET, NO_ROW, StatusPill, tableMin, useTableSort, withNo } from "../../components/ui/table";
-import { SEED_LOTS, useAddedLots, type PabrikLot } from "./lots-store";
+import { CLOUD } from "../../lib/cloud/config";
+import { useProfil } from "../akun/profil";
+import { publishLot, useMyLots } from "../umkm/katalog/lots-cloud";
+import { usePabrikLots, type PabrikLot } from "./lots-store";
 
 const W = "minmax(0,1fr) 150px 150px 240px 190px 82px";
 const HEAD = ["Lot", "Kanal", "Harga", "Stok", "Status"];
@@ -110,8 +113,15 @@ function LotRow({ lot, open, onToggle }: { lot: PabrikLot; open: boolean; onTogg
 
 /** Tabel lot dengan baris "Perjalanan lot" yang bisa dibuka. Lot baru dari Tambah lot muncul di atas. */
 export default function LotTable() {
-  const added = useAddedLots();
-  const lots = [...added, ...SEED_LOTS];
+  const lots = usePabrikLots();
+  const mine = useMyLots();
+  const profil = useProfil("pabrik");
+  const approved = !!profil?.approvedAt;
+  // mode Firebase: lot yang menunggu tayang otomatis begitu akun pabrik disetujui Admin
+  useEffect(() => {
+    if (!CLOUD || !approved) return;
+    mine.filter((l) => l.status !== "tayang").forEach((l) => publishLot(l.slug));
+  }, [approved, mine]);
   const [openId, setOpenId] = useState<string | null>(null);
   const { ref, headers, footer } = useTableSort([...HEAD, ""]);
 

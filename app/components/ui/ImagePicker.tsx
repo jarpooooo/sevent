@@ -3,22 +3,24 @@
 import { ImagePlus } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
+import { CLOUD } from "../../lib/cloud/config";
+import { media } from "../../lib/media";
 import { type MediaFolder, uploadMediaImage } from "../../lib/supabase-storage";
 
 /** Foto contoh khusus produk olahan UMKM. */
 export const PRODUCT_PRESETS = [
-  "/images/produk/tote-denim.webp",
-  "/images/produk/pouch-patchwork.webp",
-  "/images/produk/keset-majun.webp",
-  "/images/lapangan/tas-kriya.webp",
+  media("produk/tote-denim.webp"),
+  media("produk/pouch-patchwork.webp"),
+  media("produk/keset-majun.webp"),
+  media("lapangan/tas-kriya.webp"),
 ];
 
 /** Foto contoh khusus kegiatan workshop UMKM. */
 export const WORKSHOP_PRESETS = [
-  "/images/workshop/ws-tote-denim.webp",
-  "/images/workshop/ws-patchwork-dasar.webp",
-  "/images/workshop/ws-majun-kerajinan.webp",
-  "/images/lapangan/karya-perca.webp",
+  media("workshop/ws-tote-denim.webp"),
+  media("workshop/ws-patchwork-dasar.webp"),
+  media("workshop/ws-majun-kerajinan.webp"),
+  media("lapangan/karya-perca.webp"),
 ];
 
 /** Foto contoh bawaan yang bisa dipilih tanpa mengunggah. */
@@ -50,6 +52,7 @@ export default function ImagePicker({
     const res = await uploadMediaImage(file, folder, { maxMb: 5, localFallback: "data-url", maxLocalKb: MAX_KB });
     setUploading(false);
     if (!res.ok) return onError(res.error);
+    if (CLOUD && res.via !== "supabase") return onError("Foto belum bisa tersimpan di penyimpanan online. Periksa koneksi lalu coba lagi.");
     onChange(res.url);
     onError(res.via === "supabase" ? "Foto tersimpan di Supabase Storage." : "");
   };

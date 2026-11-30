@@ -15,7 +15,7 @@ export const KANAL_AWAL: Kanal = { harga: "Rp12.000" };
 
 const num = (s: string) => Number(s.replace(/\D/g, "")) || 0;
 
-/** Pesan galat per isian. Material Connect (Grade C, D, dan E) selalu Rp0 tanpa input harga. */
+/** Pesan galat per isian. Perca gratis (Grade C, D, dan E) selalu Rp0 tanpa input harga. */
 export function kanalErrors(k: Kanal, connect = false): Partial<Record<"harga", string>> {
   if (connect) return {};
   const e: Partial<Record<"harga", string>> = {};
@@ -24,13 +24,13 @@ export function kanalErrors(k: Kanal, connect = false): Partial<Record<"harga", 
 }
 
 /** Teks ringkas untuk daftar lot dan pratinjau. */
-export const kanalLabel = (connect = false) => (connect ? "Material Connect" : "Regional, tetap");
+export const kanalLabel = (connect = false) => (connect ? "Perca gratis" : "Bahan pilihan");
 export const kanalHarga = (k: Kanal, connect = false) => (connect ? "Gratis (Rp0)" : `${k.harga} / kg`);
 
 /**
  * Pengaturan harga dan jalur distribusi:
- * - Grade A & B masuk ke Harga tetap regional (berbayar, potongan marketplace 2% dari penjualan pabrik).
- * - Grade C, D, dan E serta Mixed Textile Scraps otomatis masuk ke Material Connect (Rp0 gratis, tanpa potongan marketplace, diantar pabrik).
+ * - Grade A & B masuk ke Bahan pilihan (berbayar, potongan marketplace 2% dari penjualan pabrik).
+ * - Grade C, D, dan E serta Perca campuran otomatis masuk ke Perca gratis (Rp0 gratis, tanpa potongan marketplace, diantar pabrik).
  */
 export default function KanalJual({
   k,
@@ -67,7 +67,7 @@ export default function KanalJual({
         )}
         <div className="flex flex-col gap-1">
           <span className="text-[15px] font-medium">
-            {connect ? "Material Connect (Gratis Rp0)" : "Harga tetap regional"}
+            {connect ? "Perca gratis (Gratis Rp0)" : "Bahan pilihan"}
           </span>
           <span className={`text-[13px] leading-5 ${connect ? "text-text-soft" : "text-on-dark-muted"}`}>
             {connect

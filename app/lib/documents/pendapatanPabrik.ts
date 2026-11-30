@@ -5,7 +5,7 @@ import type { PabrikLedgerRecord } from "../domain/pabrik-analytics";
 
 /**
  * Laporan pendapatan pabrik dari buku besar penjualan Grade A-B (template laporan-pendapatan-pabrik.docx).
- * Setiap penjualan dipotong 2% untuk marketplace. Material Connect (Grade C-E) gratis, tidak masuk omzet maupun potongan, hanya dicatat di catatan.
+ * Setiap penjualan dipotong 2% untuk marketplace. Perca gratis (Grade C-E) gratis, tidak masuk omzet maupun potongan, hanya dicatat di catatan.
  * Angka ditulis tanpa "Rp" karena kepala kolom template sudah menyebut "(Rp)".
  */
 export const PENDAPATAN_PABRIK_TEMPLATE = "laporan-pendapatan-pabrik.docx";
@@ -84,7 +84,7 @@ export function pendapatanPabrikContext(i: PendapatanPabrikInput): Record<string
 
   const notes = [
     selisih ? `Potongan marketplace dibulatkan per kategori; jumlah potongan per bulan berbeda Rp${num(Math.abs(selisih))} dari total karena pembulatan.` : "",
-    i.connect.count ? `Di luar laporan ini: Material Connect ${num(i.connect.count)} permintaan (${num(i.connect.kg)} kg), gratis Rp0 dan tanpa potongan.` : "",
+    i.connect.count ? `Di luar laporan ini: Perca gratis ${num(i.connect.count)} permintaan (${num(i.connect.kg)} kg), gratis Rp0 dan tanpa potongan.` : "",
   ].filter(Boolean);
 
   return {

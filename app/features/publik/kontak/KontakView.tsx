@@ -13,6 +13,7 @@ import { Field, Select } from "../../akun/FormParts";
 import { useAccount, useRole, useSession } from "../../auth/session";
 import { useWorkshops } from "../../workshop/store";
 import { addMessage } from "./messages";
+import { CLOUD } from "../../../lib/cloud/config";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -135,7 +136,7 @@ export default function KontakView() {
       kontak: kontak.trim(),
       topik: peran === "peserta" ? (ws?.title ?? "") : x1.trim(),
       pesan: pesan.trim(),
-      ...(peran === "peserta" && ws ? { workshopId: ws.id } : {}),
+      ...(peran === "peserta" && ws ? { workshopId: ws.id, ownerId: ws.ownerId } : {}),
       ...(session?.uid ? { userId: session.uid } : {}),
     });
     setSent(true);
@@ -255,7 +256,7 @@ export default function KontakView() {
                   <div className="flex flex-col gap-2">
                     <h3 className="font-display text-[30px] leading-[1.1] tracking-[-0.03em]">Pesan tercatat</h3>
                     <p className="max-w-[460px] text-[15px] leading-6 text-text-muted">
-                      Terima kasih, {nama.trim().split(/\s+/)[0]}. Pesan tersimpan di browser ini{peran === "peserta" && wsId ? " dan tampil untuk UMKM penyelenggara workshop" : ""}. Balasan lewat email atau WhatsApp belum tersambung (demo).
+                      Terima kasih, {nama.trim().split(/\s+/)[0]}. Pesan {CLOUD ? "terkirim" : "tersimpan di browser ini"}{peran === "peserta" && wsId ? " dan tampil untuk UMKM penyelenggara workshop" : ""}. Balasan lewat email atau WhatsApp belum tersambung (demo).
                     </p>
                   </div>
                   <dl className="flex flex-col gap-2.5 text-[14px]">

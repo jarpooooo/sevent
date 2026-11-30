@@ -5,12 +5,15 @@ import LotDetail from "../../../../features/umkm/katalog/LotDetail";
 import { getLot, getLots } from "../../../../lib/data/lots";
 import { relatedLots } from "../../../../lib/domain/lots";
 import { isMaterialConnect } from "../../../../lib/domain/types";
+import { absUrl } from "../../../../lib/media";
 import { pageMeta, SITE } from "../../../../lib/seo";
 
 type Params = Promise<{ slug: string }>;
 
 export async function generateStaticParams() {
-  return (await getLots()).map((l) => ({ slug: l.slug }));
+  const lots = await getLots();
+  // mode Firebase: tidak ada lot saat build; satu parameter penampung supaya rute tetap valid (detail lewat /katalog/lihat)
+  return lots.length ? lots.map((l) => ({ slug: l.slug })) : [{ slug: "_" }];
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -30,7 +33,7 @@ async function Lot({ params }: { params: Params }) {
     "@type": "Product",
     name: lot.title,
     description: lot.notes,
-    image: `${SITE}${lot.photo}`,
+    image: absUrl(SITE, lot.photo),
     sku: lot.code,
     category: `${lot.category}, ${lot.material}`,
     ...(!isMaterialConnect(lot) && lot.price

@@ -27,6 +27,8 @@ export type Workshop = {
   price: number;
   status: WorkshopStatus;
   createdAt: string;
+  /** jumlah kursi terpakai (mode Firebase: penghitung publik, karena pembeli hanya bisa membaca tiketnya sendiri) */
+  sold?: number;
 };
 
 /** "menunggu" = tiket berbayar yang belum dibayar ke virtual account; kursinya sudah ditahan. */
@@ -37,6 +39,8 @@ export type WorkshopTicket = {
   code: string;
   workshopId: string;
   userId: string;
+  /** pemilik workshop (disalin dari workshop supaya penyelenggara bisa membaca tiket pesertanya) */
+  ownerId?: string;
   name: string;
   email: string;
   /** satu tiket per peserta per workshop */
@@ -64,7 +68,7 @@ export const activeTickets = (tickets: WorkshopTicket[], workshopId: string) =>
   tickets.filter((t) => t.workshopId === workshopId && t.status !== "dibatalkan");
 
 export const seatsLeft = (w: Workshop, tickets: WorkshopTicket[]) =>
-  Math.max(0, w.quota - activeTickets(tickets, w.id).length);
+  Math.max(0, w.quota - (w.sold ?? activeTickets(tickets, w.id).length));
 
 export const ticketOf = (tickets: WorkshopTicket[], workshopId: string, userId: string) =>
   activeTickets(tickets, workshopId).find((t) => t.userId === userId);

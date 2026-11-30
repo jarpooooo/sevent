@@ -6,8 +6,10 @@ import { isVerified } from "../auth/pengguna";
 import { readSession } from "../auth/session";
 import { notify } from "../notif/store";
 import { vaNumber } from "../../lib/domain/commerce";
-import { makeStore } from "../../lib/local-store";
+import { CLOUD } from "../../lib/cloud/config";
+import { commitBatch, makeDataStore } from "../../lib/cloud/store";
 import { isoDaysAgo, rupiah } from "../../lib/format";
+import { media } from "../../lib/media";
 import {
   bookingBlock,
   BLOCK_LABEL,
@@ -58,7 +60,7 @@ const seedWorkshops = (base: number): Workshop[] => {
     title: "Menjahit tote bag dari perca denim",
     description:
       "Dari potongan denim sisa produksi jadi tote bag yang kuat. Kita belajar memilah perca, menyusun pola tambal, dan menjahit dengan mesin rumahan. Bahan dan mesin disediakan; bawa gunting sendiri bila punya.",
-    image: "/images/workshop/ws-tote-denim.webp",
+    image: media("workshop/ws-tote-denim.webp"),
     date: day(9),
     start: "09:00",
     end: "13:00",
@@ -76,7 +78,7 @@ const seedWorkshops = (base: number): Workshop[] => {
     title: "Patchwork dasar untuk pemula",
     description:
       "Mengenal teknik patchwork dari perca katun: memotong presisi, menyambung blok, dan menyelesaikan tepi. Cocok untuk yang baru mulai menjahit. Peserta membawa pulang satu taplak kecil.",
-    image: "/images/workshop/ws-patchwork-dasar.webp",
+    image: media("workshop/ws-patchwork-dasar.webp"),
     date: day(16),
     start: "13:00",
     end: "16:00",
@@ -94,7 +96,7 @@ const seedWorkshops = (base: number): Workshop[] => {
     title: "Kerajinan dari perca majun",
     description:
       "Mengolah perca kecil dan majun jadi keset, isian bantal, dan hiasan dinding. Belajar memilah warna dan teknik anyam sederhana tanpa mesin.",
-    image: "/images/workshop/ws-majun-kerajinan.webp",
+    image: media("workshop/ws-majun-kerajinan.webp"),
     date: day(23),
     start: "10:00",
     end: "12:30",
@@ -125,23 +127,47 @@ const SEED_TICKETS: WorkshopTicket[] = [
 ];
 
 const LEGACY_WS_IMAGES: Record<string, [string, string]> = {
-  "ws-tote-denim": ["/images/umkm.webp", "/images/workshop/ws-tote-denim.webp"],
-  "ws-patchwork-dasar": ["/images/stage-1.webp", "/images/workshop/ws-patchwork-dasar.webp"],
-  "ws-majun-kerajinan": ["/images/handoff.webp", "/images/workshop/ws-majun-kerajinan.webp"],
+  "ws-tote-denim": ["/images/umkm.webp", media("workshop/ws-tote-denim.webp")],
+  "ws-patchwork-dasar": ["/images/stage-1.webp", media("workshop/ws-patchwork-dasar.webp")],
+  "ws-majun-kerajinan": ["/images/handoff.webp", media("workshop/ws-majun-kerajinan.webp")],
 };
 
-const ws = makeStore<Workshop>(WS_KEY, SEED, (items) =>
-  items.map((w) => {
-    const pair = LEGACY_WS_IMAGES[w.id];
-    return pair && w.image === pair[0] ? { ...w, image: pair[1] } : w;
-  }),
-);
-const tk = makeStore<WorkshopTicket>(TK_KEY, SEED_TICKETS);
+// Mode Firebase: workshop dibaca publik; tiket hanya oleh pembelinya, UMKM penyelenggara, dan Admin.
+const ws = makeDataStore<Workshop>({
+  local: {
+    key: WS_KEY,
+    seed: SEED,
+    migrate: (items) =>
+      items.map((w) => {
+        const pair = LEGACY_WS_IMAGES[w.id];
+        return pair && w.image === pair[0] ? { ...w, image: pair[1] } : w;
+      }),
+  },
+  cloud: { collection: "workshops", idField: "id", scope: () => [] },
+});
+const tk = makeDataStore<WorkshopTicket>({
+  local: { key: TK_KEY, seed: SEED_TICKETS },
+  cloud: {
+    collection: "workshop_tickets",
+    idField: "code",
+    scope: (s) => (!s?.uid ? null : s.role === "admin" ? [] : s.role === "umkm" ? [["ownerId", "==", s.uid]] : [["userId", "==", s.uid]]),
+  },
+});
+const EMPTY_WS: Workshop[] = [];
+const EMPTY_TK: WorkshopTicket[] = [];
+const wsToBatch = (w: Workshop) => {
+  const { id, ...rest } = w;
+  return { col: "workshops", id, data: rest as Record<string, unknown> };
+};
+const tkToBatch = (t: WorkshopTicket) => {
+  const { code, ...rest } = t;
+  return { col: "workshop_tickets", id: code, data: rest as Record<string, unknown> };
+};
 
 // Snapshot server = data contoh bertanggal build: daftar ikut dirender ke HTML statis (LCP tidak menunggu JS),
 // lalu setelah hidrasi diganti data browser (localStorage) atau contoh bertanggal hari ini.
-export const useWorkshops = () => useSyncExternalStore(ws.subscribe, ws.read, () => SEED_SSR);
-export const useTickets = () => useSyncExternalStore(tk.subscribe, tk.read, () => SEED_TICKETS);
+export const useWorkshops = () => useSyncExternalStore(ws.subscribe, ws.read, () => (CLOUD ? EMPTY_WS : SEED_SSR));
+export const useTickets = () => useSyncExternalStore(tk.subscribe, tk.read, () => (CLOUD ? EMPTY_TK : SEED_TICKETS));
 /** false selama render server dan hidrasi: halaman menunggu sebelum menyimpulkan "tidak ditemukan". */
 export const useHydrated = () => useSyncExternalStore(ws.subscribe, () => true, () => false);
 
@@ -178,6 +204,7 @@ export function saveWorkshop(input: WorkshopInput, organizer: string, id?: strin
     ownerId: owner,
     organizer,
     createdAt: new Date().toISOString(),
+    ...(CLOUD ? { sold: 0 } : {}),
   };
   ws.write([w, ...list]);
   return { ok: true, value: w };
@@ -209,8 +236,17 @@ export function deleteWorkshop(id: string): Result<null> {
   const owner = currentOwner();
   const w = ws.read().find((x) => x.id === id);
   if (!owner || !w || w.ownerId !== owner) return { ok: false, error: "Workshop ini bukan milikmu." };
+  const before = tk.read();
+  const cancelled = before.map((t) => (t.workshopId === id && t.status !== "dibatalkan" ? { ...t, status: "dibatalkan" as TicketStatus } : t));
+  if (CLOUD) {
+    const changed = cancelled.filter((t, i) => t !== before[i]);
+    ws.local(ws.read().filter((x) => x.id !== id));
+    tk.local(cancelled);
+    commitBatch([...changed.map((t) => tkToBatch(t)), { col: "workshops", id, data: null }]);
+    return { ok: true, value: null };
+  }
   ws.write(ws.read().filter((x) => x.id !== id));
-  tk.write(tk.read().map((t) => (t.workshopId === id && t.status !== "dibatalkan" ? { ...t, status: "dibatalkan" as TicketStatus } : t)));
+  tk.write(cancelled);
   return { ok: true, value: null };
 }
 
@@ -234,6 +270,7 @@ export function bookTicket(workshopId: string, note: string): Result<WorkshopTic
     code: ticketCode(now, new Set(tickets.map((x) => x.code))),
     workshopId,
     userId: s!.uid!,
+    ...(CLOUD ? { ownerId: w.ownerId } : {}),
     name: s!.name ?? "",
     email: s!.email ?? "",
     qty: 1,
@@ -243,7 +280,13 @@ export function bookTicket(workshopId: string, note: string): Result<WorkshopTic
     createdAt: now.toISOString(),
     ...(free ? { paidAt: now.toISOString() } : { va: vaNumber() }),
   };
-  tk.write([t, ...tickets]);
+  if (CLOUD) {
+    // tiket dan penghitung kursi ditulis dalam satu batch: aturan Firestore menolak bila kursi tidak bertambah satu
+    const nw = { ...w, sold: (w.sold ?? 0) + 1 };
+    tk.local([t, ...tickets]);
+    ws.local(ws.read().map((x) => (x.id === w.id ? nw : x)));
+    commitBatch([tkToBatch(t), wsToBatch(nw)]);
+  } else tk.write([t, ...tickets]);
   if (free) {
     notify(t.userId, "Pendaftaran berhasil", `Tiket ${t.code} untuk ${w.title} sudah terbit.`, dokUrl("tiket-workshop", t.code));
     notify(w.ownerId, "Peserta baru", `${t.name} mendaftar ${w.title} (gratis).`, `/kelola-workshop/peserta?id=${w.id}`);
@@ -275,7 +318,14 @@ export function cancelTicket(code: string): Result<null> {
   if (!t || !s || t.userId !== s.uid) return { ok: false, error: "Tiket tidak ditemukan." };
   if (t.status === "dikonfirmasi" || t.status === "dibatalkan") return { ok: false, error: "Tiket ini tidak bisa dibatalkan." };
   // shortcut: tiket lunas yang dibatalkan dianggap dikembalikan dananya oleh PJP; belum ada alur refund sungguhan
-  tk.write(tk.read().map((x) => (x.code === code ? { ...x, status: "dibatalkan" as TicketStatus } : x)));
+  const cancelled: WorkshopTicket = { ...t, status: "dibatalkan" };
+  const w = ws.read().find((x) => x.id === t.workshopId);
+  if (CLOUD && w) {
+    const nw = { ...w, sold: Math.max(0, (w.sold ?? 1) - 1) };
+    tk.local(tk.read().map((x) => (x.code === code ? cancelled : x)));
+    ws.local(ws.read().map((x) => (x.id === w.id ? nw : x)));
+    commitBatch([tkToBatch(cancelled), wsToBatch(nw)]);
+  } else tk.write(tk.read().map((x) => (x.code === code ? cancelled : x)));
   return { ok: true, value: null };
 }
 

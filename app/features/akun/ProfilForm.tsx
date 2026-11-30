@@ -11,6 +11,7 @@ import { removeBukti, saveBukti } from "./bukti";
 import { Field, Grid, Section, Select } from "./FormParts";
 import ProfilHero from "./ProfilHero";
 import SectionNav, { type NavItem } from "./SectionNav";
+import { CLOUD } from "../../lib/cloud/config";
 import {
   emailValid,
   initialProfil,
@@ -198,7 +199,7 @@ export default function ProfilForm({
     const next: Profil = verify ? { ...f, submittedAt: new Date().toISOString() } : f;
     saveProfil(role, next);
     setF(next);
-    setNote(verify ? "Data terkirim. Admin Kainara memeriksa data dan bukti usahamu." : "Profil tersimpan di browser ini.");
+    setNote(verify ? "Data terkirim. Admin Kainara memeriksa data dan bukti usahamu." : (CLOUD ? "Profil tersimpan di akunmu." : "Profil tersimpan di browser ini."));
   };
 
   const addDocs = (list: FileList | null) => {

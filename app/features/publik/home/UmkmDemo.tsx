@@ -39,16 +39,16 @@ function Counter({
  */
 type Region = { name: string; open: boolean };
 
-/** Harga per kg contoh demo menurut grade. Grade C sampai E gratis lewat Material Connect (Rp0). */
+/** Harga per kg contoh demo menurut grade. Grade C sampai E gratis lewat jalur perca gratis (Rp0). */
 const GRADE_PRICE: Record<Grade, number> = { A: 9000, B: 6000, C: 0, D: 0, E: 0 }; // angka demo
 
-/** Penjelasan singkat tiap grade di bawah pilihan. Grade E ikut Material Connect (gratis). */
+/** Penjelasan singkat tiap grade di bawah pilihan. Grade E ikut Perca gratis (gratis). */
 const GRADE_NOTE: Record<Grade, string> = {
   A: GRADE_HELP.A,
   B: GRADE_HELP.B,
   C: GRADE_HELP.C,
   D: GRADE_HELP.D,
-  E: "Sisa paling rendah, ikut Material Connect gratis",
+  E: "Sisa paling rendah, ikut Perca gratis",
 };
 
 const REGIONS: Region[] = [
@@ -109,7 +109,7 @@ export default function UmkmDemo() {
         </h2>
         <p className="mt-6 text-[16px] leading-6 text-text-muted">
           Simulasi biaya bahan untuk UMKM. Pilih daerah dan grade, lalu geser kebutuhan per bulan. Grade A dan B berbayar;
-          perca Grade C, D, dan E disalurkan gratis (Rp0) lewat Material Connect dan diantar pabrik.
+          perca Grade C, D, dan E disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik.
         </p>
 
         <div className="mt-7 flex flex-wrap items-start gap-4">
@@ -258,7 +258,7 @@ export default function UmkmDemo() {
         </div>
         <p className="mt-6 text-[14px] leading-[1.45] text-text-muted">
           {gratis
-            ? "Grade C sampai E disalurkan gratis lewat Material Connect: material Rp0, diantar pabrik. Bukan penawaran."
+            ? "Grade C sampai E disalurkan gratis lewat jalur perca gratis: material Rp0, diantar pabrik. Bukan penawaran."
             : region
               ? "Angka contoh untuk demo, bukan harga pasar. Biaya = kebutuhan × harga per kg."
               : "Pilih daerah untuk melihat harga. Angka contoh demo, bukan penawaran."}

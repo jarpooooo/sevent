@@ -5,15 +5,16 @@ import Link from "next/link";
 import { Icon } from "../../../components/ui/icons";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
 import { useAvailable } from "../pesanan/orders";
+import { lotHref } from "./lots-cloud";
 import { num, rupiah } from "../../../lib/format";
 import { GRADE_HELP, isMaterialConnect, type Lot } from "../../../lib/domain/types";
 
 /** Label jalur penyaluran singkat untuk baris meta kartu. */
-export const channelShort = (lot: Lot) => (isMaterialConnect(lot) ? "Material Connect" : "Regional");
+export const channelShort = (lot: Lot) => (isMaterialConnect(lot) ? "Perca gratis" : "Bahan pilihan");
 
 /** Bar stok: sisa stok dari stok awal. */
 export function StockBar({ lot, className = "" }: { lot: Lot; className?: string }) {
-  const stock = useAvailable(lot.slug, lot.stock);
+  const stock = useAvailable(lot);
   const pct = Math.max(0, Math.min(100, (stock / lot.capacity) * 100));
   return (
     <div className={className}>
@@ -29,7 +30,7 @@ export function StockBar({ lot, className = "" }: { lot: Lot; className?: string
 
 /**
  * Ubin grade: kembaran ubin "+" di pojok foto. Teal muda untuk grade A/B (katalog),
- * oker untuk lot Material Connect (Grade C, D, dan E atau potongan campuran).
+ * oker untuk lot Perca gratis (Grade C, D, dan E atau potongan campuran).
  */
 export function GradeTile({ lot, size = "md" }: { lot: Lot; size?: "sm" | "md" }) {
   const connect = isMaterialConnect(lot);
@@ -53,7 +54,7 @@ export function GradeNote({ lot, className = "" }: { lot: Lot; className?: strin
       <span className="font-medium text-text">Grade {lot.grade}</span>
       {": "}
       {GRADE_HELP[lot.grade].toLowerCase()}
-      {isMaterialConnect(lot) && ". Material Connect"}
+      {isMaterialConnect(lot) && ". Perca gratis"}
     </p>
   );
 }
@@ -91,7 +92,7 @@ function Origin({ lot }: { lot: Lot }) {
 export function LotCard({ lot, index = 0, aboveFold = false }: { lot: Lot; index?: number; aboveFold?: boolean }) {
   return (
     <Link
-      href={`/katalog/${lot.slug}`}
+      href={lotHref(lot.slug)}
       className="group relative flex h-full flex-col overflow-hidden rounded-[2px] border border-border bg-panel"
     >
       <span
@@ -148,7 +149,7 @@ export function LotCard({ lot, index = 0, aboveFold = false }: { lot: Lot; index
 export function LotRow({ lot, index = 0 }: { lot: Lot; index?: number }) {
   return (
     <Link
-      href={`/katalog/${lot.slug}`}
+      href={lotHref(lot.slug)}
       className="group relative flex flex-col gap-4 overflow-hidden rounded-[2px] border border-border bg-panel p-3 sm:flex-row sm:items-center sm:gap-6"
     >
       <span

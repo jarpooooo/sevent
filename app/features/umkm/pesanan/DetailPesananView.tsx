@@ -11,10 +11,11 @@ import MosaicCover from "../../../components/mosaic/MosaicCover";
 import { useSafeReducedMotion } from "../../../components/motion/useSafeReducedMotion";
 import { panel } from "../../../components/ui/styles";
 import { StatusPill } from "../../../components/ui/table";
-import { LOTS } from "../../../lib/data/seed/lots";
+import { lotHref, useLotBySlug } from "../katalog/lots-cloud";
 import { BUY_MODEL_LABEL } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
 import { advanceOrder, COMPLAINT_HOURS, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
+import { CLOUD } from "../../../lib/cloud/config";
 import { SAMPLES, tone, when } from "./samples";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -51,8 +52,9 @@ export default function DetailPesananView() {
   const reduce = !!useSafeReducedMotion();
 
   const real = orders.find((o) => o.id === id);
-  const sample = !real ? SAMPLES.find((r) => r.o.id === id) : undefined;
+  const sample = !real && !CLOUD ? SAMPLES.find((r) => r.o.id === id) : undefined;
   const o = real ?? sample?.o;
+  const lot = useLotBySlug(o?.slug);
 
   if (!o) {
     return (
@@ -70,7 +72,6 @@ export default function DetailPesananView() {
     );
   }
 
-  const lot = LOTS.find((l) => l.slug === o.slug);
   const steps = ORDER_STEPS(o.pickup, o.price === 0);
   const total = o.qty * o.price;
   const place = [o.origin, o.province].filter(Boolean).join(", ");
@@ -205,7 +206,7 @@ export default function DetailPesananView() {
                   <MosaicCover cols={3} rows={3} hidden seed={5} trigger="inView" startDelay={0.1} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
-                  <Link href={`/katalog/${o.slug}`} className="text-[14px] font-medium leading-[17px] hover:underline">
+                  <Link href={lotHref(o.slug)} className="text-[14px] font-medium leading-[17px] hover:underline">
                     {o.title}
                   </Link>
                   <p className="text-[12px] leading-[15px] text-text-muted">
@@ -271,7 +272,7 @@ export default function DetailPesananView() {
               )}
               {o.status === 5 && (
                 <Link
-                  href={`/katalog/${o.slug}`}
+                  href={lotHref(o.slug)}
                   className="flex h-11 items-center justify-center rounded-[2px] bg-brand text-[14px] font-medium text-surface transition-colors hover:bg-brand-hover"
                 >
                   Lihat lot dan tulis ulasan

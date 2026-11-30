@@ -8,7 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { inputBox, panel } from "../../components/ui/styles";
 import { StatusPill } from "../../components/ui/table";
-import { LOTS } from "../../lib/data/seed/lots";
+import { useLotBySlug } from "../umkm/katalog/lots-cloud";
 import { type Order, PENGELUARAN_LABEL, type PengeluaranStatus } from "../../lib/domain/types";
 import { num, rupiah } from "../../lib/format";
 import { Field, Grid } from "../akun/FormParts";
@@ -53,7 +53,7 @@ function Detail({ o }: { o: Order }) {
   const kirim = o.pickup === "kirim";
   const store = useLotCustomsStore();
   const customs = customsOf(store, o.slug);
-  const lot = LOTS.find((l) => l.slug === o.slug);
+  const lot = useLotBySlug(o.slug);
   const lock = o.statusPengeluaran ?? "draf";
 
   const [tgl, setTgl] = useState(o.tglOpname ?? "");
@@ -106,7 +106,7 @@ function Detail({ o }: { o: Order }) {
             </div>
             <dl className="flex flex-col gap-3">
               <Row k="Lot" v={`${lot?.title ?? o.title}, ${o.code}`} />
-              <Row k="Jumlah" v={`${num(o.qty)} ${o.unit}, ${o.price === 0 ? "gratis (Material Connect)" : rupiah(o.qty * o.price)}`} />
+              <Row k="Jumlah" v={`${num(o.qty)} ${o.unit}, ${o.price === 0 ? "gratis (Perca gratis)" : rupiah(o.qty * o.price)}`} />
               <Row k="Pembeli" v={o.buyer ? `${o.buyer.business || o.buyer.person}, ${o.buyer.phone}` : "-"} />
               <Row k="Penerimaan" v={kirim ? "Diantar pabrik, gratis (tanpa kurir)" : "Ambil sendiri, gratis"} />
               {kirim && <Row k="Tujuan" v={o.address ?? "-"} />}

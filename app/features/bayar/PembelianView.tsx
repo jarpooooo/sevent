@@ -15,6 +15,7 @@ import { cancelTicket, useHydrated, useTickets, useWorkshops } from "../workshop
 import { DateTile, fmtDate, fmtStamp, fmtTime, priceLabel, VerifyBanner } from "../workshop/ui";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 import { dokUrl } from "../dokumen/links";
+import { CLOUD } from "../../lib/cloud/config";
 
 type Tab = "workshop" | "produk";
 
@@ -71,7 +72,7 @@ export default function PembelianView({ initial = "workshop" }: { initial?: Tab 
       label="Pembelian saya"
       title="Pembelian saya"
       desc="Tiket workshop dan pesanan produk yang kamu beli. Buka tiket untuk ditunjukkan di lokasi, atau nota sebagai bukti pembayaran."
-      note="Pembelian tersimpan di browser ini (demo). Pembayaran adalah simulasi."
+      note={CLOUD ? "Pembelian tersimpan di akunmu. Pembayaran adalah simulasi." : "Pembelian tersimpan di browser ini (demo). Pembayaran adalah simulasi."}
     >
       {me && !me.verifiedAt && <VerifyBanner />}
 

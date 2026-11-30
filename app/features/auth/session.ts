@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import { CLOUD } from "../../lib/cloud/config";
 
 /**
  * Sesi login. Mendukung tiga jalur:
@@ -11,7 +12,7 @@ import { useMemo, useSyncExternalStore } from "react";
  */
 export type Role = "umkm" | "pabrik" | "admin" | "pengguna";
 const ROLES: Role[] = ["umkm", "pabrik", "admin", "pengguna"];
-export type AuthProviderKind = "google" | "demo";
+export type AuthProviderKind = "google" | "demo" | "firebase";
 
 export type Account = {
   role: Role;
@@ -132,6 +133,9 @@ export function readSession(): SessionData | null {
   return current;
 }
 
+/** Pemantau perubahan sesi untuk penyimpanan data (mode Firebase) yang perlu mengganti query saat pengguna masuk atau keluar. */
+export const subscribeSession = (cb: () => void) => subscribe(cb);
+
 function subscribe(cb: () => void) {
   subs.add(cb);
   window.addEventListener("storage", cb);
@@ -210,6 +214,8 @@ export function logout() {
   setTimeout(() => (justLoggedOut = false), 1500);
   window.localStorage.removeItem(KEY);
   subs.forEach((f) => f());
+  // mode Firebase: akhiri juga sesi Firebase Auth (dimuat malas supaya pengunjung biasa tidak menanggung JS Firebase)
+  if (CLOUD) void import("./cloud-auth").then((m) => m.cloudSignOut()).catch(() => undefined);
 }
 
 /** Dibaca sekali oleh RoleGuard: setelah keluar, halaman akun mengarah ke beranda, bukan ke halaman masuk. */

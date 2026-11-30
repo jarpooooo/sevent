@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { quote, unitPriceOf } from "./pricing.ts";
 import { isMaterialConnect } from "./types.ts";
 
-const lot = { category: "Cutting Offcuts", grade: "B", model: "tetap", price: 4000, moq: 5, stock: 20, unit: "kg" };
+const lot = { category: "Sisa potongan", grade: "B", model: "tetap", price: 4000, moq: 5, stock: 20, unit: "kg" };
 
 test("quote memvalidasi jumlah terhadap MOQ dan stok", () => {
   assert.equal(quote(lot, 10, "ambil").ok, true);
@@ -19,10 +19,10 @@ test("quote memvalidasi jumlah terhadap MOQ dan stok", () => {
   assert.equal(quote(lot, 10, "kirim").shipping, "Rp0");
 });
 
-test("Material Connect mencakup Grade C, D, dan E, gratis Rp0, dan dipesan lewat checkout dengan total Rp0", () => {
+test("Perca gratis mencakup Grade C, D, dan E, gratis Rp0, dan dipesan lewat checkout dengan total Rp0", () => {
   const gradeC = { ...lot, grade: "C", price: 2500 };
-  const gradeD = { ...lot, category: "Mixed Textile Scraps", grade: "D", price: 5500 };
-  const gradeE = { ...lot, category: "Mixed Textile Scraps", grade: "E", price: 1000 };
+  const gradeD = { ...lot, category: "Perca campuran", grade: "D", price: 5500 };
+  const gradeE = { ...lot, category: "Perca campuran", grade: "E", price: 1000 };
 
   assert.equal(isMaterialConnect(lot), false);
   assert.equal(isMaterialConnect(gradeC), true);

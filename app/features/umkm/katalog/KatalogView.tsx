@@ -6,6 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../../../components/ui/icons";
 import { Pager, ROWS, useGridColumns, usePaged } from "../../../components/ui/paging";
 import { LotCard, LotRow } from "./LotCard";
+import { CLOUD } from "../../../lib/cloud/config";
+import { useLotList } from "./lots-cloud";
 import { filterLots } from "../../../lib/domain/lots";
 import {
   CATEGORIES, type Category, type Grade, GRADE_HELP, isMaterialConnect, type Lot,
@@ -20,24 +22,26 @@ type Tab = "tetap" | "connect";
 const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   tetap: {
     place: "DI Yogyakarta",
-    title: "Harga tetap regional",
+    title: "Bahan pilihan",
     text: "Harga tetap per kg dari pabrik dalam radius 50 km darimu. Beli sebagian sesuai kebutuhan, ambil sendiri atau diantar.",
   },
   connect: {
     place: "DI Yogyakarta",
-    title: "Material Connect",
+    title: "Perca gratis",
     text: "Perca Grade C, D, dan E serta potongan campuran, disalurkan gratis (Rp0) langsung dari pabrik ke UMKM pengolah. Tanpa pembayaran dan diantar pabrik.",
   },
 };
 
-/** Kategori dan grade yang tampil per tab: Mixed Textile Scraps dan Grade C-E di Material Connect. */
-const catsOf = (t: Tab) => (t === "connect" ? CATEGORIES : CATEGORIES.filter((c) => c !== "Mixed Textile Scraps"));
+/** Kategori dan grade yang tampil per tab: Perca campuran dan Grade C-E di Perca gratis. */
+const catsOf = (t: Tab) => (t === "connect" ? CATEGORIES : CATEGORIES.filter((c) => c !== "Perca campuran"));
 const gradesOf = (t: Tab) => (t === "connect" ? (["C", "D", "E"] as Grade[]) : (["A", "B"] as Grade[]));
 
 
 const box = "border border-border bg-card/60";
 
-export default function KatalogView({ lots }: { lots: Lot[] }) {
+export default function KatalogView({ lots: seedLots }: { lots: Lot[] }) {
+  const cloudLots = useLotList();
+  const lots = CLOUD ? cloudLots : seedLots;
   const [tab, setTab] = useState<Tab>("tetap");
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<Category | "semua">("semua");
@@ -143,8 +147,8 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
           <div role="tablist" aria-label="Jalur penyaluran" className="-mx-5 flex shrink-0 items-center gap-6 overflow-x-auto px-5 sm:mx-0 sm:px-0">
             {(
               [
-                ["tetap", "Harga tetap regional"],
-                ["connect", "Material Connect"],
+                ["tetap", "Bahan pilihan"],
+                ["connect", "Perca gratis"],
               ] as const
             ).map(([id, label]) => {
               const on = tab === id;

@@ -8,7 +8,10 @@ import { useSyncExternalStore } from "react";
  * simulasi meniru webhook itu. Dana ditahan PJP sampai barang diterima. Potongan marketplace 2% diambil dari penjualan pabrik. Enam status mengikuti keputusan produk.
  */
 import type { Courier, Order, OrderStatus, Pickup } from "../../../lib/domain/types";
-import { makeStore } from "../../../lib/local-store";
+import { CLOUD } from "../../../lib/cloud/config";
+import { commitBatch, makeDataStore } from "../../../lib/cloud/store";
+import { readSession } from "../../auth/session";
+import { holdLot } from "../katalog/lots-cloud";
 
 export type { Courier, Order, OrderStatus, Pickup };
 
@@ -35,7 +38,27 @@ export const ORDER_STEPS = (pickup: Pickup, gratis = false) => [
 const KEY = "kn-orders-v2";
 const EMPTY: Order[] = [];
 
-const { read, write, subscribe } = makeStore<Order>(KEY, EMPTY);
+/** Pesanan yang tersimpan sebelum kategori diganti ke bahasa Indonesia tetap terbaca. */
+const LEGACY_CATEGORY: Record<string, Order["category"]> = {
+  "Cutting Offcuts": "Sisa potongan",
+  "End-of-roll": "Sisa gulungan",
+  "Defective Fabric": "Kain cacat",
+  "Mixed Textile Scraps": "Perca campuran",
+};
+
+// Mode Firebase: UMKM membaca pesanannya (buyerId), pabrik membaca pesanan lotnya (sellerId), Admin membaca semua.
+const { read, write, subscribe, local } = makeDataStore<Order>({
+  local: {
+    key: KEY,
+    seed: EMPTY,
+    migrate: (items) => items.map((o) => (o.category && LEGACY_CATEGORY[o.category] ? { ...o, category: LEGACY_CATEGORY[o.category] } : o)),
+  },
+  cloud: {
+    collection: "orders",
+    idField: "id",
+    scope: (s) => (!s?.uid ? null : s.role === "admin" ? [] : s.role === "pabrik" ? [["sellerId", "==", s.uid]] : [["buyerId", "==", s.uid]]),
+  },
+});
 
 export const useOrders = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 
@@ -52,6 +75,16 @@ export function addOrder(o: Omit<Order, "id" | "status" | "createdAt">): Order {
     statusPengeluaran: "draf",
     createdAt: now,
   };
+  if (CLOUD) {
+    // pesanan dan penahan stok lot ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup
+    const buyerId = readSession()?.uid;
+    const withBuyer: Order = { ...order, ...(buyerId ? { buyerId } : {}) };
+    const hold = holdLot(order.slug, order.qty);
+    local([withBuyer, ...read()]);
+    const { id, ...rest } = withBuyer;
+    commitBatch([{ col: "orders", id, data: rest as Record<string, unknown> }, ...(hold ? [hold] : [])]);
+    return withBuyer;
+  }
   write([order, ...read()]);
   return order;
 }
@@ -70,8 +103,9 @@ export const reservedOf = (orders: Order[], slug: string) =>
   orders.filter((o) => o.slug === slug).reduce((n, o) => n + o.qty, 0);
 
 /** Stok tersedia = stok lot dikurangi pesanan. Stok fisik di gudang baru berkurang saat barang keluar. */
-export function useAvailable(slug: string, stock: number) {
-  return Math.max(0, stock - reservedOf(useOrders(), slug));
+export function useAvailable(lot: { slug: string; stock: number; held?: number }) {
+  const orders = useOrders();
+  return Math.max(0, lot.stock - (CLOUD ? (lot.held ?? 0) : reservedOf(orders, lot.slug)));
 }
 
 export const useOrder = (id: string | null) => useOrders().find((o) => o.id === id);

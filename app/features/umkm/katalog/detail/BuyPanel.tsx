@@ -13,14 +13,14 @@ import { useAvailable } from "../../pesanan/orders";
 import { GradeNote, GradeTile } from "../LotCard";
 import { rule } from "./shared";
 
-/* ───────── Panel beli / ajukan Material Connect ───────── */
+/* ───────── Panel beli / ajukan Perca gratis ───────── */
 export default function BuyPanel({ lot }: { lot: Lot }) {
   const id = useId();
   const connect = isMaterialConnect(lot);
   const price = unitPriceOf(lot);
 
   const step = stepOf(lot);
-  const stock = useAvailable(lot.slug, lot.stock);
+  const stock = useAvailable(lot);
   const min = Math.min(lot.moq, stock);
   const max = stock;
   const [qty, setQty] = useState(defaultQty(lot));
@@ -39,7 +39,7 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
       className={`${panel} p-6 sm:p-7 lg:sticky lg:top-[96px]`}
     >
       <p className="text-[12px] font-medium text-brand">
-        {connect ? "Material Connect" : "Harga"}, {lot.category}
+        {connect ? "Perca gratis" : "Harga"}, {lot.category}
       </p>
       <h1 className="font-display mt-2 text-[clamp(30px,3vw,38px)] leading-[1.1] tracking-[-0.02em]">
         {lot.title}
@@ -62,7 +62,7 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
             <span className="text-[15px] text-text-muted">Rp0 / {lot.unit}</span>
           </p>
           <p className="mt-2 text-[13px] leading-5 text-text-muted">
-            Material Connect (Grade C, D, dan E). Dipesan lewat checkout seperti biasa, tanpa potongan marketplace, dan diantar pabrik.
+            Perca gratis (Grade C, D, dan E). Dipesan lewat checkout seperti biasa, tanpa potongan marketplace, dan diantar pabrik.
           </p>
         </>
       ) : (

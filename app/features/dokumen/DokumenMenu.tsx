@@ -5,11 +5,12 @@ import { Download, Eye, FileText } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { panel } from "../../components/ui/styles";
+import { CLOUD } from "../../lib/cloud/config";
 import { buildContext, type DocInput, fileNameOf, type PartyProfile } from "../../lib/documents/context";
 import { renderDocx } from "../../lib/documents/render";
 import { docxToPdf } from "./pdf";
 import { DOC_SPECS, docsFor } from "../../lib/documents/specs";
-import { LOTS } from "../../lib/data/seed/lots";
+import { useLotList } from "../umkm/katalog/lots-cloud";
 import type { Order, Role } from "../../lib/domain/types";
 import { initialProfil, type Profil, useProfil } from "../akun/profil";
 import { ACCOUNTS } from "../auth/session";
@@ -27,15 +28,21 @@ function usePartyProfile(role: Role): PartyProfile | null {
 
 /** Susun masukan dokumen dari pesanan dan semua data yang tersimpan di browser ini. */
 export function useDocInput(order: Order): DocInput | null {
-  const seller = usePartyProfile("pabrik");
-  const buyer = usePartyProfile("umkm");
-  const admin = usePartyProfile("admin");
+  const ownSeller = usePartyProfile("pabrik");
+  const ownBuyer = usePartyProfile("umkm");
+  const ownAdmin = usePartyProfile("admin");
+  // mode Firebase: tiap akun hanya membaca profilnya sendiri, jadi penjual diambil dari salinan di pesanan,
+  // pembeli dari data checkout (order.buyer), dan penanda tangan admin memakai bawaan "Sistem Kainara"
+  const seller = CLOUD ? ((order.sellerProfil as PartyProfile | undefined) ?? null) : ownSeller;
+  const buyer = CLOUD ? null : ownBuyer;
+  const admin = CLOUD ? null : ownAdmin;
   const store = useLotCustomsStore();
+  const lots = useLotList();
   return useMemo(() => {
     if (!seller) return null;
     return {
       order,
-      lot: LOTS.find((l) => l.slug === order.slug),
+      lot: lots.find((l) => l.slug === order.slug),
       seller,
       buyer,
       // petugas EXIM diambil dari profil pabrik (tanpa akun terpisah)
@@ -44,7 +51,7 @@ export function useDocInput(order: Order): DocInput | null {
       customs: customsOf(store, order.slug),
       now: new Date(),
     };
-  }, [order, seller, buyer, admin, store]);
+  }, [order, seller, buyer, admin, store, lots]);
 }
 
 /** Jumlah isian yang masih "Menunggu: ..." di dokumen, supaya pengguna tahu apa yang belum lengkap. */

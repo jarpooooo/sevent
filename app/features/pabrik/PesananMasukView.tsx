@@ -11,6 +11,7 @@ import { Row, StatusPill, Table } from "../../components/ui/table";
 import { type Grade, GRADE_HELP, PENGELUARAN_LABEL, type PengeluaranStatus } from "../../lib/domain/types";
 import { num, rupiah } from "../../lib/format";
 import { type Incoming, STATUS_LABEL, useIncoming } from "./incoming";
+import { CLOUD } from "../../lib/cloud/config";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const W = "100px 140px minmax(0,1fr) 70px 90px 110px 170px 170px minmax(0,190px)";
@@ -24,7 +25,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "berbayar", label: "Berbayar" },
   { id: "free", label: "Free" },
 ];
-/** Grade per tab: berbayar A dan B, free C sampai E (Material Connect). */
+/** Grade per tab: berbayar A dan B, free C sampai E (Perca gratis). */
 const GRADES_OF: Record<Tab, Grade[]> = { semua: ["A", "B", "C", "D", "E"], berbayar: ["A", "B"], free: ["C", "D", "E"] };
 
 const COPY: Record<Tab, { place: string; title: string; text: string }> = {
@@ -39,9 +40,9 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
     text: "UMKM membayar lewat virtual account PJP. Setelah pembayaran masuk, siapkan barang, lalu tandai siap diambil atau dikirim. Potongan marketplace 2% diambil dari penjualan pabrik.",
   },
   free: {
-    place: "Grade C, D, dan E, Material Connect",
+    place: "Grade C, D, dan E, Perca gratis",
     title: "Pesanan free",
-    text: "Lot Material Connect dipesan UMKM tanpa pembayaran: material Rp0, tanpa potongan marketplace, diantar pabrik. Siapkan dan kirim seperti biasa.",
+    text: "Lot Perca gratis dipesan UMKM tanpa pembayaran: material Rp0, tanpa potongan marketplace, diantar pabrik. Siapkan dan kirim seperti biasa.",
   },
 };
 
@@ -72,7 +73,7 @@ const box = "border border-border bg-card/60";
 
 /**
  * Pesanan masuk pabrik. Kepala dan tab mengikuti katalog UMKM (banner mosaik, tab bergaris bawah, chip grade):
- * tab Semua, Berbayar (Grade A dan B), dan Free (Grade C sampai E, Material Connect).
+ * tab Semua, Berbayar (Grade A dan B), dan Free (Grade C sampai E, Perca gratis).
  */
 export default function PesananMasukView() {
   const all = useIncoming();
@@ -221,7 +222,7 @@ export default function PesananMasukView() {
           )}
         </div>
         <p className="pt-8 text-[12px] text-text-muted">
-          Lima baris contoh demo: KN-0187, KN-0192, KN-0221, KN-0226, dan KN-0231. Pesanan yang kamu buat lewat Checkout sebagai UMKM di browser ini muncul di paling atas.
+          {CLOUD ? "Pesanan dari UMKM yang memesan lotmu muncul di sini." : "Lima baris contoh demo: KN-0187, KN-0192, KN-0221, KN-0226, dan KN-0231. Pesanan yang kamu buat lewat Checkout sebagai UMKM di browser ini muncul di paling atas."}
         </p>
       </div>
     </section>

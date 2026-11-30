@@ -1,5 +1,5 @@
 // Strip kategori & ekosistem Kainara dari hulu ke hilir.
-const MATERIALS = ["Cutting Offcuts", "End-of-roll", "Defective Fabric", "Material Connect", "Workshop & Produk"];
+const MATERIALS = ["Sisa potongan", "Sisa gulungan", "Kain cacat", "Perca gratis", "Workshop & Produk"];
 
 export default function MaterialStrip() {
   return (

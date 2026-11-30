@@ -7,9 +7,10 @@ import { useState } from "react";
 import { panel } from "../../../components/ui/styles";
 import { StatusPill } from "../../../components/ui/table";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
-import { LOTS } from "../../../lib/data/seed/lots";
+import { lotHref, useLotBySlug } from "../katalog/lots-cloud";
 import { BUY_MODEL_LABEL } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
+import { CLOUD } from "../../../lib/cloud/config";
 import { SAMPLES, tone, when, type Row } from "./samples";
 import { advanceOrder, clearOrders, COMPLAINT_HOURS, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
 
@@ -31,7 +32,7 @@ function Dl({ title, rows }: { title: string; rows: [string, string][] }) {
 
 function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () => void }) {
   const { o, sample } = r;
-  const lot = LOTS.find((l) => l.slug === o.slug);
+  const lot = useLotBySlug(o.slug);
   const steps = ORDER_STEPS(o.pickup, o.price === 0);
   const total = o.qty * o.price;
   const place = [o.origin, o.province].filter(Boolean).join(", ");
@@ -61,7 +62,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
         <div className="flex min-w-0 flex-1 flex-col gap-3 md:flex-row md:justify-between md:gap-6">
           <div className="flex min-w-0 flex-col gap-2">
             <h2 className="text-[18px] font-medium leading-[22px]">
-              <Link href={`/katalog/${o.slug}`} className="underline-offset-4 hover:underline">
+              <Link href={lotHref(o.slug)} className="underline-offset-4 hover:underline">
                 {o.title}
               </Link>
             </h2>
@@ -69,7 +70,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
               {grade && (
                 <li className={`rounded-full px-2.5 py-1 font-medium text-text ${gratis ? "bg-accent" : "bg-brand-soft"}`}>Grade {grade}</li>
               )}
-              {[o.category, gratis ? "Material Connect" : (BUY_MODEL_LABEL[o.model] ?? "Harga")].filter(Boolean).map((c) => (
+              {[o.category, gratis ? "Perca gratis" : (BUY_MODEL_LABEL[o.model] ?? "Harga")].filter(Boolean).map((c) => (
                 <li key={c} className="rounded-full bg-brand-soft/70 px-2.5 py-1 text-text">
                   {c}
                 </li>
@@ -212,7 +213,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
                 Lihat detail pesanan
               </Link>
               <Link
-                href={`/katalog/${o.slug}`}
+                href={lotHref(o.slug)}
                 className="text-[14px] font-medium text-brand underline underline-offset-4"
               >
                 {o.status === 5 ? "Lihat lot dan tulis ulasan" : "Lihat lot"}
@@ -246,7 +247,7 @@ export default function PesananView() {
   const [filter, setFilter] = useState<Filter>("semua");
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
 
-  const rows: Row[] = orders.length ? orders.map((o) => ({ o, sample: false })) : SAMPLES;
+  const rows: Row[] = orders.length ? orders.map((o) => ({ o, sample: false })) : CLOUD ? [] : SAMPLES;
   const count = (f: Filter) => rows.filter((r) => (f === "semua" ? true : f === "jalan" ? r.o.status < 5 : r.o.status === 5)).length;
   const shown = rows.filter((r) => (filter === "semua" ? true : filter === "jalan" ? r.o.status < 5 : r.o.status === 5));
   const firstActive = rows.find((r) => r.o.status < 5)?.o.id ?? null;
@@ -296,7 +297,7 @@ export default function PesananView() {
               Buka katalog
             </Link>
           </div>
-        ) : (
+        ) : CLOUD ? null : (
           <button
             type="button"
             onClick={clearOrders}
@@ -307,7 +308,7 @@ export default function PesananView() {
         )}
 
         <p className="mt-10 text-[12px] text-text-muted">
-          Nomor pesanan, harga, dan status adalah contoh demo untuk mock up. Pesananmu hanya tersimpan di browser ini.
+          {CLOUD ? "Pembayaran adalah simulasi: tidak ada uang yang bergerak." : "Nomor pesanan, harga, dan status adalah contoh demo untuk mock up. Pesananmu hanya tersimpan di browser ini."}
         </p>
       </div>
     </section>
