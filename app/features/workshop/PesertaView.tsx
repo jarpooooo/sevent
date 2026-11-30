@@ -18,7 +18,7 @@ import { confirmAttendance, DEMO_OWNER, useHydrated, useTickets, useWorkshops } 
 import { fmtDate, fmtStamp, fmtTime, Missing } from "./ui";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 
-const W = "190px minmax(0,1fr) minmax(0,1fr) 170px 170px 170px";
+const W = "190px minmax(0,1fr) minmax(0,1fr) 170px 170px 280px";
 const HEAD = ["Kode receipt", "Nama", "Email", "Waktu daftar", "Status", ""];
 
 /** Daftar peserta satu workshop dan pencocokan kode receipt di lokasi (hanya UMKM pemilik). */
@@ -156,6 +156,11 @@ export default function PesertaView() {
                 <StatusPill tone={t.status === "dibatalkan" ? "idle" : t.status === "dikonfirmasi" ? "ok" : "wait"}>{TICKET_STATUS_LABEL[t.status]}</StatusPill>
               </span>
               <span className="flex justify-end gap-1.5">
+                {(t.status === "terdaftar" || t.status === "lunas" || t.status === "dikonfirmasi") && (
+                  <Link href={dokUrl("tiket-workshop", t.code)} aria-label={`Lihat tiket ${t.name}, ${t.code}`} className="rounded-[2px] border border-border-strong px-3 py-2 text-[13px] font-medium hover:bg-brand-soft">
+                    Tiket
+                  </Link>
+                )}
                 {t.amount > 0 && (t.status === "lunas" || t.status === "dikonfirmasi") && (
                   <Link href={`/pendapatan/detail?jenis=workshop&id=${t.code}`} className="rounded-[2px] border border-border-strong px-3 py-2 text-[13px] font-medium hover:bg-brand-soft">
                     Invoice
