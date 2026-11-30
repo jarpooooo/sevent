@@ -23,6 +23,12 @@ service cloud.firestore {
     function roleOf(uid) {
       return get(/databases/$(database)/documents/users/$(uid)).data.role;
     }
+    // Akun terverifikasi: email_verified di token Firebase, atau disetujui Admin (users/{uid}.adminVerifiedAt).
+    function verified() {
+      return request.auth.token.email_verified == true
+        || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('adminVerifiedAt', null) != null);
+    }
     function isAdmin() {
       return signedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -215,7 +221,7 @@ service cloud.firestore {
         && (resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid || isAdmin());
       allow create: if signedIn()
         && roleOf(request.auth.uid) == 'pengguna'
-        && request.auth.token.email_verified == true
+        && verified()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.ownerId == wsB(request.resource.data.workshopId).ownerId
         && wsB(request.resource.data.workshopId).status == 'buka'
@@ -293,7 +299,7 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid || isAdmin());
       allow create: if signedIn()
         && roleOf(request.auth.uid) == 'pengguna'
-        && request.auth.token.email_verified == true
+        && verified()
         && request.resource.data.buyerId == request.auth.uid
         && request.resource.data.status == 'menunggu'
         && prB(request.resource.data.productId).status == 'aktif'

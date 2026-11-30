@@ -2,9 +2,8 @@
 
 Aplikasi ini static export (tanpa server), jadi backend = Firebase di sisi klien + aturan keamanan Firestore.
 
-## Dua mode (satu kode)
-- Demo (default): `NEXT_PUBLIC_BACKEND` kosong. Data di localStorage, akun contoh. Firebase SDK tidak ikut dimuat.
-- Firebase: `NEXT_PUBLIC_BACKEND=firebase`, lalu build ulang. Akun asli (email+sandi, Google), data di Firestore.
+## Mode
+Firebase adalah mode bawaan: akun asli (Auth) dan data di Firestore. Akun demo juga akun asli di Firebase (`app/features/auth/demo-akun.ts`, tombol di halaman masuk). `NEXT_PUBLIC_BACKEND=demo` hanya untuk uji lokal tanpa Firebase (data di localStorage).
 
 Pintu data: `app/lib/cloud/store.ts` (`makeDataStore`). Modul yang sudah pindah memakainya; sisanya masih `makeStore` (localStorage).
 

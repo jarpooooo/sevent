@@ -9,6 +9,7 @@ import { KainaraWordmark } from "../../components/brand/KainaraLogo";
 import MosaicLoop from "../../components/mosaic/MosaicLoop";
 import { Icon } from "../../components/ui/icons";
 import { CLOUD } from "../../lib/cloud/config";
+import { DEMO_AKUN, DEMO_PW } from "./demo-akun";
 import { PENDING_ROLE_KEY } from "./google-auth-keys";
 import { type AuthResult, DEMO_PENGGUNA, ensureGooglePengguna, registerPengguna, signInDemoPengguna, signInPengguna } from "./pengguna";
 import { HOME_OF, login, type Role, ROLE_LABEL, useAccount } from "./session";
@@ -126,6 +127,29 @@ export default function MasukView() {
       }
       login(r.role, { uid: r.uid, name: r.name, email: r.email, photoURL: r.photoURL, provider: "firebase" });
       router.push(r.role === "pengguna" && tab === "daftar" ? "/verifikasi" : HOME_OF[r.role]);
+    } catch (err) {
+      const { authErrorMessage } = await import("./google-auth");
+      setNote(authErrorMessage(err));
+      setBusy(false);
+    }
+  };
+  // Akun demo (mode Firebase): masuk ke akun asli yang sudah disiapkan di Firebase, tanpa mengetik.
+  const masukDemo = async (target: Role) => {
+    const a = DEMO_AKUN.find((x) => x.role === target);
+    if (!a) return;
+    setBusy(true);
+    setNote("");
+    try {
+      const m = await import("./cloud-auth");
+      const r = await m.cloudLogin(a.email, DEMO_PW);
+      if (r.role !== target) {
+        await m.cloudSignOut();
+        setNote(`Akun ${a.label} demo belum aktif di Firebase (peran akun: ${r.role}).`);
+        setBusy(false);
+        return;
+      }
+      login(r.role, { uid: r.uid, name: r.name, email: r.email, photoURL: r.photoURL, provider: "firebase" });
+      router.push(HOME_OF[r.role]);
     } catch (err) {
       const { authErrorMessage } = await import("./google-auth");
       setNote(authErrorMessage(err));
@@ -374,6 +398,21 @@ export default function MasukView() {
                   </button>
                 )}
               </form>
+              {tab === "masuk" && (
+                <div className="flex flex-col gap-2.5 border-t border-border pt-4">
+                  <p className="text-[13px] font-medium">Coba dengan akun demo</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {DEMO_AKUN.map((a) => (
+                      <button key={a.role} type="button" disabled={busy} onClick={() => masukDemo(a.role)} className="h-11 rounded-[2px] border border-border-strong text-[14px] font-medium transition-colors hover:bg-brand-soft disabled:opacity-60">
+                        Masuk sebagai {a.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[12px] leading-[1.45] text-text-muted">
+                    Akun asli di Firebase untuk mencoba, dipakai bersama. Kata sandi semua akun demo: {DEMO_PW}
+                  </p>
+                </div>
+              )}
             </>
           ) : isAdmin ? (
             <div className="flex flex-col gap-4 rounded-[2px] border border-border bg-panel p-5">
