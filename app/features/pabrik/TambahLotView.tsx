@@ -219,7 +219,7 @@ export default function TambahLotView() {
         notes: `Lot ${category.toLowerCase()} ${material.toLowerCase()} grade ${grade} dari pabrik.`,
         ownerId: uid,
         ownerName: profil?.business || readSession()?.name || "",
-        status: profil?.approvedAt ? "tayang" : "menunggu",
+        status: "tayang",
         held: 0,
       });
       saveLotCustoms(slug, kb);

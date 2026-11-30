@@ -50,19 +50,19 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Profil usaha UMKM dan pabrik. Pemilik mengisi dan memperbarui; hanya Admin yang menyetujui atau meminta revisi
+    // Profil UMKM, pabrik, dan Pengguna (dibuat otomatis saat akun pertama kali masuk). Pemilik mengisi dan memperbarui; hanya Admin yang menyetujui atau meminta revisi
     // (approvedAt, revisionNote). Pemilik tidak bisa mengubah kedua kolom itu.
     match /profiles/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create: if signedIn()
         && request.auth.uid == uid
-        && roleOf(uid) in ['umkm', 'pabrik']
+        && roleOf(uid) in ['umkm', 'pabrik', 'pengguna']
         && !('approvedAt' in request.resource.data)
         && !('revisionNote' in request.resource.data)
         && request.resource.data.keys().size() <= 40;
       allow update: if signedIn() && (
         (request.auth.uid == uid
-          && roleOf(uid) in ['umkm', 'pabrik']
+          && roleOf(uid) in ['umkm', 'pabrik', 'pengguna']
           && request.resource.data.get('approvedAt', null) == resource.data.get('approvedAt', null)
           && request.resource.data.get('revisionNote', null) == resource.data.get('revisionNote', null)
           && request.resource.data.keys().size() <= 40)
@@ -84,14 +84,10 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
 
-    // Lot pabrik. Katalog publik membaca lot berstatus "tayang". Lot baru dari pabrik yang akunnya belum disetujui Admin
-    // berstatus "menunggu" dan hanya terlihat oleh pemiliknya dan Admin. `held` (jumlah yang ditahan pesanan aktif) adalah
+    // Lot pabrik. Katalog publik membaca lot berstatus "tayang"; lot baru langsung tayang (tanpa persetujuan Admin).
+    // Pabrik pemilik dan Admin juga membaca lot berstatus lain. `held` (jumlah yang ditahan pesanan aktif) adalah
     // penghitung publik yang hanya sah berubah bersama pesanan dalam satu batch (lihat orders).
     match /lots/{slug} {
-      function approved(uid) {
-        return exists(/databases/$(database)/documents/profiles/$(uid))
-          && get(/databases/$(database)/documents/profiles/$(uid)).data.get('approvedAt', null) != null;
-      }
       allow read: if resource.data.status == 'tayang'
         || (signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()));
       allow create: if signedIn()
@@ -99,14 +95,13 @@ service cloud.firestore {
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.held == 0
         && request.resource.data.stock is int && request.resource.data.stock >= 0
-        && ((request.resource.data.status == 'tayang' && approved(request.auth.uid)) || request.resource.data.status == 'menunggu');
+        && request.resource.data.status in ['tayang', 'menunggu'];
       allow update: if signedIn() && (
         (resource.data.ownerId == request.auth.uid
           && request.resource.data.ownerId == resource.data.ownerId
           && request.resource.data.held == resource.data.held
           && request.resource.data.stock is int && request.resource.data.stock >= request.resource.data.held
-          && (request.resource.data.status == resource.data.status
-            || (request.resource.data.status == 'tayang' && approved(request.auth.uid))))
+          && request.resource.data.status in ['tayang', 'menunggu'])
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
         || (roleOf(request.auth.uid) == 'umkm'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])

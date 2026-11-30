@@ -46,6 +46,7 @@ export function startCloudAuth() {
         const verified = firebaseAuth().currentUser?.emailVerified ?? u.emailVerified;
         setCloudState({ uid: u.uid, emailVerified: verified, doc: d });
         if (!d) return; // dokumen dibuat oleh alur daftar atau masuk
+        void ensureProfileDoc(u.uid, d, u);
         const s = readSession();
         const name = d.name || u.displayName || u.email || "Pengguna";
         if (!s || s.uid !== u.uid || s.role !== d.role || s.name !== name) {
@@ -56,6 +57,24 @@ export function startCloudAuth() {
       (e) => console.warn("Firestore: membaca profil akun gagal", e),
     );
   });
+}
+
+/**
+ * Setiap akun (UMKM, pabrik, Pengguna) punya dokumen `profiles/{uid}` sejak pertama masuk, berisi isian bawaan dari akunnya
+ * (nama dan email). Jadi profil tersimpan di Firestore walau belum pernah menekan Simpan, dan Admin langsung melihat akunnya.
+ */
+const profilReady = new Set<string>();
+async function ensureProfileDoc(uid: string, d: CloudUserDoc, u: User) {
+  if (profilReady.has(uid) || d.role === "admin") return;
+  profilReady.add(uid);
+  try {
+    const ref = doc(firestore(), "profiles", uid);
+    if ((await getDoc(ref)).exists()) return;
+    const email = u.email ?? d.email;
+    await setDoc(ref, { person: d.name || u.displayName || email, business: "", phone: "", address: "", nib: "", docs: [], email, kota: "", provinsi: "" });
+  } catch {
+    profilReady.delete(uid); // coba lagi pada pembaruan berikutnya
+  }
 }
 
 /** Pastikan dokumen akun ada (mis. akun dibuat dari Firebase Console); bila belum, dibuat sebagai Pengguna. */

@@ -77,8 +77,3 @@ export function holdLot(slug: string, delta: number): BatchOp | null {
   mine.local(swap(mine.read()));
   return stripSlug(next);
 }
-
-/** Pabrik yang akunnya sudah disetujui Admin boleh menayangkan lot yang masih menunggu. */
-export function publishLot(slug: string) {
-  mine.write(mine.read().map((l) => (l.slug === slug ? { ...l, status: "tayang" as const } : l)));
-}

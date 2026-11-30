@@ -21,7 +21,7 @@ Semua modul sudah punya cabang Firestore (aturan sudah di-deploy ke `kainara-id`
 
 Mode Firebase tidak memuat data contoh sama sekali. Detail lot memakai halaman `/katalog/lihat?s=slug` karena lot baru tidak ada saat build.
 
-Alur lot: pabrik menambah lot, statusnya "menunggu"; begitu Admin menyetujui profil pabrik (`profiles/{uid}.approvedAt`), lot otomatis "tayang" di katalog.
+Alur lot: pabrik menambah lot dan lot langsung "tayang" di katalog, tanpa persetujuan Admin.
 
 ## Langkah di Firebase Console
 1. Authentication > Sign-in method: aktifkan Email/Password dan Google. Tambah domain hosting ke Authorized domains.
