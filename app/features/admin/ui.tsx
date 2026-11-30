@@ -6,7 +6,7 @@ import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 import { useSafeReducedMotion } from "../../components/motion/useSafeReducedMotion";
 import { inputBox, panel } from "../../components/ui/styles";
-import { CELL_FIT, NO_HEAD, NO_RESET, NO_ROW, tableMin, withNo } from "../../components/ui/table";
+import { CELL_FIT, NO_RESET, NO_ROW, tableMin, useTableSort, withNo } from "../../components/ui/table";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -140,14 +140,14 @@ export function LinkTable({ head, widths, rows, label, empty, actionHead = "Stat
   const reduce = useSafeReducedMotion();
   const hasAct = rows.some((r) => r.actions);
   const cols = hasAct ? `${widths} ${ACTION_W}` : widths;
+  // panel admin: halaman baru setelah 15 baris
+  const { ref, headers, footer } = useTableSort([...head, ...(hasAct ? [actionHead] : [])], 15);
   return (
     <div className={`${panel} overflow-hidden ${NO_RESET}`}>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
-        <div style={{ minWidth: tableMin(withNo(cols)) }}>
-          <div className={`grid items-center gap-4 bg-brand-soft/50 px-6 py-3 text-[12px] font-medium text-text-muted ${CELL_FIT} ${NO_HEAD}`} style={{ gridTemplateColumns: withNo(cols) }}>
-            {[...head, ...(hasAct ? [actionHead] : [])].map((h) => (
-              <span key={h}>{h}</span>
-            ))}
+        <div ref={ref} data-table-root="" className="flex flex-col" style={{ minWidth: tableMin(withNo(cols)) }}>
+          <div className={`order-first grid items-center gap-4 bg-brand-soft/50 px-6 py-3 text-[12px] font-medium text-text-muted ${CELL_FIT}`} style={{ gridTemplateColumns: withNo(cols) }}>
+            {headers}
           </div>
           {rows.length === 0 ? (
             <p className="px-6 py-10 text-[14px] text-text-muted">{empty}</p>
@@ -160,6 +160,7 @@ export function LinkTable({ head, widths, rows, label, empty, actionHead = "Stat
                 transition={{ duration: 0.4, ease: EASE, delay: reduce ? 0 : Math.min(i, 10) * 0.04 }}
               >
                 <div
+                  data-sort-row=""
                   className={`relative grid items-center gap-4 border-t border-line px-6 py-4 text-[14px] transition-colors focus-within:bg-brand-soft/40 hover:bg-brand-soft/40 ${NO_ROW}`}
                   style={{ gridTemplateColumns: withNo(cols) }}
                 >
@@ -181,6 +182,7 @@ export function LinkTable({ head, widths, rows, label, empty, actionHead = "Stat
           )}
         </div>
       </div>
+      {footer}
     </div>
   );
 }

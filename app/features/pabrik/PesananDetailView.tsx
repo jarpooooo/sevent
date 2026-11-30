@@ -89,7 +89,7 @@ function Detail({ o }: { o: Order }) {
       title={`Pesanan #${o.id}`}
       desc="Siapkan barang, isi data yang diminta dokumen, lalu tunggu EXIM sebelum barang keluar."
       note="Nomor, jumlah, dan stok adalah contoh demo. Dokumen adalah rancangan internal dan perlu divalidasi EXIM pabrik."
-      action={<StatusPill tone={o.status === 0 ? "wait" : o.status === 5 ? "idle" : "ok"}>{STATUS_LABEL(o.status, o.pickup)}</StatusPill>}
+      action={<StatusPill tone={o.status === 0 ? "wait" : o.status === 5 ? "idle" : "ok"}>{STATUS_LABEL(o.status, o.pickup, o.price === 0)}</StatusPill>}
     >
       <Link href="/pesanan-masuk" className="-mt-4 text-[13px] font-medium text-brand underline underline-offset-4">
         Kembali ke pesanan masuk
@@ -106,7 +106,7 @@ function Detail({ o }: { o: Order }) {
             </div>
             <dl className="flex flex-col gap-3">
               <Row k="Lot" v={`${lot?.title ?? o.title}, ${o.code}`} />
-              <Row k="Jumlah" v={`${num(o.qty)} ${o.unit}, ${rupiah(o.qty * o.price)}`} />
+              <Row k="Jumlah" v={`${num(o.qty)} ${o.unit}, ${o.price === 0 ? "gratis (Material Connect)" : rupiah(o.qty * o.price)}`} />
               <Row k="Pembeli" v={o.buyer ? `${o.buyer.business || o.buyer.person}, ${o.buyer.phone}` : "-"} />
               <Row k="Penerimaan" v={kirim ? `Diantar kurir ${o.courier === "J&T" ? "J&T Express" : (o.courier ?? "JNE")}` : "Ambil sendiri"} />
               {kirim && <Row k="Tujuan" v={o.address ?? "-"} />}

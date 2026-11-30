@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import { commission } from "../../lib/domain/pricing";
-import type { PengeluaranStatus } from "../../lib/domain/types";
+import { LOTS } from "../../lib/data/seed/lots";
+import type { Grade, PengeluaranStatus } from "../../lib/domain/types";
 import { type Order, useOrders } from "../umkm/pesanan/orders";
 
 export { commission };
@@ -19,6 +20,10 @@ export type Incoming = {
   unit: "kg" | "pcs";
   qty: number;
   total: number;
+  /** grade lot; Grade C sampai E = Material Connect gratis (Rp0, tanpa komisi) */
+  grade: Grade;
+  /** true = pesanan gratis (Grade C sampai E) */
+  gratis: boolean;
   pickup: "ambil" | "kirim";
   status: Order["status"];
   /** true = berasal dari checkout di browser ini, status bisa dimajukan pabrik */
@@ -35,6 +40,8 @@ const SEED: Incoming[] = [
     unit: "kg",
     qty: 25,
     total: 100000,
+    grade: "B",
+    gratis: false,
     pickup: "ambil",
     status: 3,
     live: false,
@@ -46,10 +53,16 @@ const SEED: Incoming[] = [
     unit: "kg",
     qty: 100,
     total: 1000000,
+    grade: "B",
+    gratis: false,
     pickup: "kirim",
     status: 5,
     live: false,
   },
+  // contoh pesanan gratis (Material Connect, Grade C sampai E)
+  { id: "KN-0231", buyer: "Rumah Perca, Kulon Progo", lot: "Perca rayon polos", unit: "kg", qty: 50, total: 0, grade: "C", gratis: true, pickup: "kirim", status: 3, live: false },
+  { id: "KN-0226", buyer: "Kriya B, Sleman", lot: "Perca poliester warna", unit: "kg", qty: 30, total: 0, grade: "D", gratis: true, pickup: "ambil", status: 5, live: false },
+  { id: "KN-0221", buyer: "Batik Gunungkidul", lot: "Serpihan perca mikro dan majun", unit: "kg", qty: 40, total: 0, grade: "E", gratis: true, pickup: "kirim", status: 4, live: false },
 ];
 
 const fromOrder = (o: Order): Incoming => ({
@@ -60,6 +73,8 @@ const fromOrder = (o: Order): Incoming => ({
   unit: o.unit,
   qty: o.qty,
   total: o.qty * o.price,
+  grade: o.grade ?? LOTS.find((l) => l.slug === o.slug)?.grade ?? "B",
+  gratis: o.price === 0,
   pickup: o.pickup,
   status: o.status,
   live: true,
@@ -71,10 +86,10 @@ export function useIncoming(): Incoming[] {
   return useMemo(() => [...orders.map(fromOrder), ...SEED], [orders]);
 }
 
-export const STATUS_LABEL = (s: Incoming["status"], pickup: Incoming["pickup"]) =>
+export const STATUS_LABEL = (s: Incoming["status"], pickup: Incoming["pickup"], gratis = false) =>
   [
     "Pesanan dibuat",
-    "Pembayaran berhasil",
+    gratis ? "Pesanan dikonfirmasi" : "Pembayaran berhasil",
     "Barang dipersiapkan",
     pickup === "ambil" ? "Siap diambil" : "Dikirim",
     "Barang diterima",
