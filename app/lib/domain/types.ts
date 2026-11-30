@@ -16,7 +16,7 @@ export const CATEGORY_HELP: Record<Category, string> = {
   "Sisa potongan": "Sisa proses pemotongan pola, mis. perca denim, perca katun.",
   "Sisa gulungan": "Sisa panjang gulungan kain, mis. sisa gulungan twill.",
   "Kain cacat": "Tidak memenuhi standar QC pabrik, mis. cacat tenun, cacat warna.",
-  "Perca campuran": "Potongan kecil dengan karakteristik campuran, mis. perca majun, perca mikro.",
+  "Perca campuran": "Potongan kecil campuran, mis. perca majun, perca mikro.",
 };
 
 /** Subkategori: jenis bahan kain. */
@@ -32,9 +32,9 @@ export const GRADES: Grade[] = ["A", "B", "C", "D", "E"];
 export const GRADE_HELP: Record<Grade, string> = {
   A: "Siap potong, mendekati baru: minimal 95% layak pakai",
   B: "Layak pakai dengan batas ukuran atau cacat minor: minimal 80% layak pakai",
-  C: "Perca yang masih dapat dijahit secara langsung",
-  D: "Perca yang membutuhkan pengolahan tambahan",
-  E: "Potongan mikro atau majun untuk isian dan daur ulang (gratis Perca gratis)",
+  C: "Perca yang masih bisa langsung dijahit",
+  D: "Perca yang perlu diolah dulu",
+  E: "Potongan mikro atau majun untuk isian dan daur ulang (lewat Perca gratis)",
 };
 
 /** Grade C, D, dan E serta Perca campuran masuk Perca gratis: gratis Rp0, tanpa pembayaran, diantar pabrik. */

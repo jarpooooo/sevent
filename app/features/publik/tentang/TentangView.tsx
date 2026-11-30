@@ -8,7 +8,7 @@ const PERAN = [
   {
     nama: "Pabrik",
     tugas:
-      "Mencatat sisa produksi menurut kategori dan grade, menjual Grade A dan B dengan harga terjangkau, menyalurkan Grade C, D, dan E gratis (Rp0) lewat jalur perca gratis dan diantar pabrik, serta melengkapi dokumen keluar gudang (NIB wajib; izin KB wajib bagi Kawasan Berikat, opsional bagi non-KB).",
+      "Mencatat sisa produksi menurut kategori dan grade, menjual Grade A dan B dengan harga terjangkau, menyalurkan Grade C, D, dan E lewat jalur perca gratis (Rp0) dan diantar pabrik, serta melengkapi dokumen keluar gudang (NIB wajib; izin KB wajib bagi Kawasan Berikat, opsional bagi non-KB).",
   },
   {
     nama: "UMKM",
@@ -38,7 +38,7 @@ export default function TentangView() {
               Dari ruang kerja Tukik di Yogyakarta.
             </h1>
             <p className="mt-6 max-w-[520px] text-[17px] leading-[1.6] text-text-muted">
-              Kainara dibentuk dari kunjungan lapangan kami ke Rumah Tukik milik Ibu Yenny Christin di Yogyakarta pada
+              Kainara berawal dari kunjungan lapangan kami ke Rumah Tukik milik Ibu Yenny Christin di Yogyakarta pada
               November 2026. Dari percakapan di ruang studionya, kami melihat langsung bagaimana sisa kain pabrik yang
               ditolak karena ruang simpan penuh bisa berakhir dibakar, sementara di tempat yang sama kelas menjahit
               perca justru diminati warga.
@@ -72,7 +72,7 @@ export default function TentangView() {
               id="temuan-judul"
               className="font-display text-[clamp(28px,3.6vw,42px)] leading-[1.08] tracking-[-0.03em]"
             >
-              Mengapa rantai hulu ke hilir harus tersambung
+              Kenapa pabrik dan UMKM perlu tersambung
             </h2>
             <p className="max-w-[64ch] text-[16px] leading-[1.7] text-text-soft">
               Di lapangan, pabrik yang sudah mengenal satu pengrajin sering terus mengirimkan sisa kainnya dalam jumlah
@@ -83,13 +83,13 @@ export default function TentangView() {
               Ibu Yenny juga mengingatkan soal keadilan biaya. Limbah tekstil adalah tanggung jawab pabrik agar tidak
               mencemari lingkungan, sehingga tidak masuk akal membebani UMKM untuk membeli sampah. Sisa kain berkualitas
               bagus (Grade A dan B, minimal 95% dan 80% luas layak pakai) layak dijual murah oleh pabrik, sedangkan
-              perca campuran hingga potongan mikro (Grade C, D, dan E) disalurkan gratis (Rp0) lewat jalur perca gratis
+              perca campuran hingga potongan mikro (Grade C, D, dan E) disalurkan lewat jalur perca gratis (Rp0)
               dan diantar pabrik ke pengrajin lain yang siap menampung.
             </p>
             <p className="max-w-[64ch] text-[16px] leading-[1.7] text-text-soft">
               Supaya bahan yang datang berkarung-karung benar-benar habis terolah, Rumah Tukik membuka kelas mengolah
               limbah kain. Kelas ini diminati warga, terutama ibu-ibu sekitar, dan menghasilkan tas, dekorasi rumah,
-              serta kriya yang laku dijual. Pola nyata itulah yang kami bawa ke fitur Workshop dan etalase Produk di
+              serta kriya yang laku dijual. Dari pola ini kami membuat fitur Workshop dan etalase Produk di
               Kainara.
             </p>
           </div>
@@ -117,7 +117,7 @@ export default function TentangView() {
               id="karya-judul"
               className="font-display text-[clamp(28px,3.6vw,42px)] leading-[1.08] tracking-[-0.03em]"
             >
-              Karya nyata dari sisa kain
+              Hasil olahan dari sisa kain
             </h2>
             <p className="mt-3 text-[16px] leading-[1.6] text-text-muted">
               Foto berikut adalah hasil olahan langsung di studio Tukik Eco Learning Space, Yogyakarta.

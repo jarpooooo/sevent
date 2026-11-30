@@ -109,7 +109,7 @@ export default function UmkmDemo() {
         </h2>
         <p className="mt-6 text-[16px] leading-6 text-text-muted">
           Simulasi biaya bahan untuk UMKM. Pilih daerah dan grade, lalu geser kebutuhan per bulan. Grade A dan B berbayar;
-          perca Grade C, D, dan E disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik.
+          perca Grade C, D, dan E disalurkan lewat jalur perca gratis (Rp0) dan diantar pabrik.
         </p>
 
         <div className="mt-7 flex flex-wrap items-start gap-4">

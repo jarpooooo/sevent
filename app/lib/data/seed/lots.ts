@@ -150,7 +150,7 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Perca rayon polos dalam warna lembut. Disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik; cocok untuk lapisan, aksesori rambut, dan kerajinan.",
+      "Perca rayon polos dalam warna lembut. Disalurkan lewat jalur perca gratis (Rp0) dan diantar pabrik; cocok untuk lapisan, aksesori rambut, dan kerajinan.",
   },
   {
     slug: "sisa-potongan-chino-non-branded",
@@ -209,7 +209,7 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Perca linen dalam warna netral. Disalurkan gratis (Rp0) lewat jalur perca gratis mulai dari 1 kg dan diantar pabrik, cocok untuk UMKM yang ingin menguji bahan lebih dulu.",
+      "Perca linen dalam warna netral. Disalurkan lewat jalur perca gratis (Rp0) mulai dari 1 kg dan diantar pabrik, cocok untuk UMKM yang ingin menguji bahan lebih dulu.",
   },
   {
     slug: "perca-kemeja-flanel-polos",
@@ -268,7 +268,7 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Perca satin polos yang mengilap. Disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik; cocok untuk aksesori, bunga kain, dan hiasan.",
+      "Perca satin polos yang mengilap. Disalurkan lewat jalur perca gratis (Rp0) dan diantar pabrik; cocok untuk aksesori, bunga kain, dan hiasan.",
   },
 
   /* ───────── Lot tambahan regional & Perca gratis ───────── */
@@ -357,7 +357,7 @@ export const LOTS: Lot[] = [
       kondisi: "Kering, belum terpilah per warna (estimasi)",
       kontaminasi: "Tidak diperiksa per karung",
     },
-    notes: "Perca poliester dalam banyak warna, belum dipilah. Disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik untuk kerajinan dan bahan isian.",
+    notes: "Perca poliester dalam banyak warna, belum dipilah. Disalurkan lewat jalur perca gratis (Rp0) dan diantar pabrik untuk kerajinan dan bahan isian.",
   },
   {
     slug: "offcut-katun-twill",
@@ -415,6 +415,6 @@ export const LOTS: Lot[] = [
       kontaminasi: "Tidak terlihat pada sampel",
     },
     notes:
-      "Potongan mikro di bawah 5 cm dan serpihan majun katun bersih. Disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik untuk isian bantal, boneka, keset rajut, atau daur ulang serat.",
+      "Potongan mikro di bawah 5 cm dan serpihan majun katun bersih. Disalurkan lewat jalur perca gratis (Rp0) dan diantar pabrik untuk isian bantal, boneka, keset rajut, atau daur ulang serat.",
   },
 ];

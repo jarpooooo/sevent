@@ -21,7 +21,7 @@ export default function Reviews({ lot }: { lot: Lot }) {
 
   return (
     <section aria-label="Rating dan ulasan pembeli">
-      <h2 className={h2}>03 / Rating &amp; ulasan pembeli</h2>
+      <h2 className={h2}>Rating &amp; ulasan pembeli</h2>
       <p className="mt-2 text-[13px] text-text-muted">Contoh tampilan ulasan, data simulasi</p>
       <div className={`${rule} mt-6`} />
 

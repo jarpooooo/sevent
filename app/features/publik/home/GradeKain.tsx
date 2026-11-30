@@ -61,7 +61,7 @@ export default function GradeKain() {
                   {TITLE[g]}
                 </h3>
                 <p className="mt-2 text-[14px] text-text-muted">
-                  {jual ? "Bahan pilihan. " : "Perca gratis, gratis Rp0. "}
+                  {jual ? "Bahan pilihan. " : "Perca gratis, Rp0. "}
                   {jual && (
                     <Link
                       href={`/katalog?grade=${g}`}

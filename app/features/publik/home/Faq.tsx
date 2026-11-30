@@ -12,7 +12,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const ITEMS = [
   {
     q: "Apa bedanya Grade A dan B dengan Perca gratis (Grade C, D, dan E)?",
-    a: "Grade A dan B dihitung dari ukuran kain. Grade A: minimal 95% luas layak pakai, potongan utuh minimal 50 × 50 cm atau sisa gulungan minimal 2 m dengan lebar efektif 80%, tanpa cacat di bidang pakai. Grade B: minimal 80% layak pakai, potongan minimal 25 × 25 cm atau gulungan minimal 0,5 m dengan lebar efektif 50%, cacat kecil boleh asal bisa dihindari saat memotong. Keduanya dijual murah ke UMKM di jalur bahan pilihan. Lot di bawah batas B dinilai ulang sebagai Grade C, D, atau E dan, bersama potongan campuran, masuk Perca gratis: disalurkan gratis (Rp0) tanpa pembayaran dan tanpa potongan marketplace, dan diantar pabrik.",
+    a: "Grade A dan B dihitung dari ukuran kain. Grade A: minimal 95% luas layak pakai, potongan utuh minimal 50 × 50 cm atau sisa gulungan minimal 2 m dengan lebar efektif 80%, tanpa cacat di bidang pakai. Grade B: minimal 80% layak pakai, potongan minimal 25 × 25 cm atau gulungan minimal 0,5 m dengan lebar efektif 50%, cacat kecil boleh asal bisa dihindari saat memotong. Keduanya dijual murah ke UMKM di jalur bahan pilihan. Lot di bawah batas B dinilai ulang sebagai Grade C, D, atau E dan, bersama potongan campuran, masuk Perca gratis: Rp0, tanpa potongan marketplace, dan diantar pabrik.",
   },
   {
     q: "Apa fungsi Workshop dan Produk di Kainara?",
@@ -24,7 +24,7 @@ const ITEMS = [
   },
   {
     q: "Bagaimana aturan komisi di Kainara?",
-    a: "Untuk transaksi jual lot pabrik (Grade A dan B), potongan marketplace 2% diambil dari penjualan pabrik dan UMKM tidak kena biaya platform. Untuk penyaluran Perca gratis (Grade C, D, dan E), biaya bahan dan potongan marketplace adalah Rp0 (gratis) dan diantar pabrik. Untuk penjualan kelas workshop dan produk jadi, komisi 5% dihitung otomatis pada laporan penghasilan UMKM.",
+    a: "Untuk transaksi jual lot pabrik (Grade A dan B), potongan marketplace 2% diambil dari penjualan pabrik dan UMKM tidak kena biaya platform. Untuk penyaluran Perca gratis (Grade C, D, dan E), biaya bahan dan potongan marketplace Rp0, dan pabrik yang mengantar. Untuk penjualan kelas workshop dan produk jadi, komisi 5% dihitung otomatis pada laporan penghasilan UMKM.",
   },
   {
     q: "Bagaimana aturan izin Kawasan Berikat dan dokumen pabrik?",

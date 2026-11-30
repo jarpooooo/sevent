@@ -35,7 +35,7 @@ const STEPS: Step[] = [
   {
     stepper: "Pilah di pabrik",
     word: "Pilah",
-    note: "Sisa produksi dikelompokkan jelas dari awal.",
+    note: "Pabrik memilah sisa produksi sejak awal.",
     image: "/images/stage-2.webp",
     cards: [
       {
@@ -46,7 +46,7 @@ const STEPS: Step[] = [
       },
       {
         title: "Grade C, D, dan E",
-        body: "Perca, potongan campuran, dan serpihan mikro disalurkan gratis (Rp0) lewat jalur perca gratis dan diantar pabrik.",
+        body: "Perca, potongan campuran, dan serpihan mikro disalurkan lewat jalur perca gratis (Rp0) dan diantar pabrik.",
         label: "Perca gratis",
         chart: [{ color: "ochre", heights: [24, 34, 44, 54, 64] }],
       },
@@ -60,16 +60,16 @@ const STEPS: Step[] = [
     cta: { label: "Lihat alur kerja", href: "/alur-kerja" },
     cards: [
       {
-        title: "Asal dan dokumen terjaga.",
+        title: "Asal kain dan dokumennya jelas.",
         body: "Pabrik menyiapkan bukti foto, catatan stok, serta pemeriksaan EXIM dan 3 dokumen keluar gudang.",
-        label: "Kepatuhan dan transparansi",
+        label: "Dokumen keluar gudang",
       },
     ],
   },
   {
     stepper: "Olah lewat workshop",
     word: "Olah",
-    note: "UMKM membuka kelas menjahit dan patchwork agar bahan terolah bersama masyarakat.",
+    note: "UMKM membuka kelas menjahit dan patchwork, jadi bahan ikut diolah bersama warga.",
     image: "/images/stage-1.webp",
     cta: { label: "Baca kisah Tukik", href: "/tentang" },
     cards: [
@@ -89,8 +89,8 @@ const STEPS: Step[] = [
     cards: [
       {
         title: "Etalase dan rekap omzet.",
-        body: "Pendapatan kelas workshop dan produk tercatat dalam satu dashboard, lengkap dengan invoice dan laporan penghasilan.",
-        label: "Hulu ke hilir tuntas",
+        body: "Pendapatan dari workshop dan produk tercatat di dashboard UMKM, bersama invoice dan laporan penghasilannya.",
+        label: "Rekap penghasilan UMKM",
       },
     ],
   },
@@ -264,7 +264,7 @@ export default function StageSteps() {
   return (
     <section
       ref={wrapRef}
-      aria-label="Alur Kainara dari hulu ke hilir"
+      aria-label="Alur Kainara dari pabrik sampai produk"
       className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-16 md:gap-8 md:px-10 md:py-24"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}

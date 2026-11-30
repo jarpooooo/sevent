@@ -308,7 +308,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
         <p className="mt-4 text-[12px] leading-[1.45] text-text-muted">{eta.note} Angka hari adalah contoh demo.</p>
         <p className="mt-3 text-[13px] leading-[1.45] text-text-soft">
           {gratis
-            ? "Perca gratis (Grade C sampai E) gratis: tidak ada pembayaran, pesananmu langsung dikonfirmasi dan pabrik menyiapkannya."
+            ? "Perca gratis (Grade C sampai E) tidak perlu dibayar. Pesananmu langsung dikonfirmasi dan pabrik menyiapkannya."
             : "Kamu membayar ke virtual account lewat PJP di langkah berikutnya. Dana ditahan sampai barang diterima, lalu diteruskan ke pabrik."}
         </p>
         <p className="mt-3 text-[12px] leading-[1.45] text-text-muted">

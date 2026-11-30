@@ -32,7 +32,7 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   semua: {
     place: "Pesanan UMKM atas lotmu",
     title: "Pesanan masuk",
-    text: "Pesanan berbayar (Grade A dan B) dan pesanan free (Grade C sampai E) dari UMKM. Pilih tab untuk memisahkannya.",
+    text: "Pesanan berbayar (Grade A dan B) dan pesanan gratis (Grade C sampai E) dari UMKM. Pilih tab untuk memisahkannya.",
   },
   berbayar: {
     place: "Grade A dan B, berbayar",

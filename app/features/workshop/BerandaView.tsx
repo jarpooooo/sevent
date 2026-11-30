@@ -52,7 +52,7 @@ export default function BerandaView() {
                 ))}
               </h1>
               <p className="mt-6 max-w-[520px] text-[18px] leading-7 text-text-muted">
-                {me ? `Halo, ${me.name.split(/\s+/)[0]}. ` : ""}Workshop offline dan produk dari UMKM penjahit di Kainara: menjahit, patchwork, dan mengolah perca, langsung dari tangan mereka.
+                {me ? `Halo, ${me.name.split(/\s+/)[0]}. ` : ""}Workshop offline dan produk dari UMKM penjahit di Kainara: menjahit, patchwork, dan mengolah perca.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">

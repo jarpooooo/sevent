@@ -250,7 +250,7 @@ export default function TambahLotView() {
           <div className="flex flex-col gap-2.5">
             <h1 className="font-display text-[clamp(34px,4vw,44px)] leading-[1.09] tracking-[-0.03em]">Tambah lot</h1>
             <p className="max-w-[700px] text-[15px] text-text-muted">
-              Isi data lot dan unggah bukti lapangan. Halaman lot tampil di Katalog setelah Kami memeriksa.
+              Isi data lot dan unggah bukti lapangan. Halaman lot tampil di Katalog setelah kami periksa.
             </p>
           </div>
           <motion.button
@@ -410,7 +410,7 @@ export default function TambahLotView() {
               {graded && (
                 <p className="-mt-2 text-[13px] text-text-muted">
                   Grade {grade}: {GRADE_HELP[grade]}.
-                  {connect && " Lot ini masuk Perca gratis: gratis (Rp0), tanpa potongan marketplace, diantar pabrik."}
+                  {connect && " Lot ini masuk Perca gratis: Rp0, tanpa potongan marketplace, diantar pabrik."}
                 </p>
               )}
               <div className="grid gap-4 sm:grid-cols-3">
@@ -613,7 +613,7 @@ export default function TambahLotView() {
             )}
             <p className="mt-4 rounded-[2px] bg-brand-soft px-3 py-[8px] text-[12px] font-medium leading-[15px] text-brand">
               {connect
-                ? "Disalurkan gratis (Rp0) lewat jalur perca gratis, tanpa potongan marketplace, diantar pabrik"
+                ? "Disalurkan lewat jalur perca gratis (Rp0), tanpa potongan marketplace, diantar pabrik"
                 : "Pembelian kecil 5 sampai 25 kg dilayani lebih dulu"}
             </p>
 
