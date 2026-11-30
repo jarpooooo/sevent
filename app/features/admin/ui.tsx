@@ -6,6 +6,7 @@ import Link from "next/link";
 import { type ReactNode, useId } from "react";
 import { useSafeReducedMotion } from "../../components/motion/useSafeReducedMotion";
 import { inputBox, panel } from "../../components/ui/styles";
+import { CELL_FIT, tableMin } from "../../components/ui/table";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -135,8 +136,8 @@ export function LinkTable({ head, widths, rows, label, empty }: { head: string[]
   return (
     <div className={`${panel} overflow-hidden`}>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
-        <div className="min-w-[860px]">
-          <div className="grid items-center gap-4 bg-brand-soft/50 px-6 py-3 text-[12px] font-medium text-text-muted" style={{ gridTemplateColumns: widths }}>
+        <div style={{ minWidth: tableMin(widths) }}>
+          <div className={`grid items-center gap-4 bg-brand-soft/50 px-6 py-3 text-[12px] font-medium text-text-muted ${CELL_FIT}`} style={{ gridTemplateColumns: widths }}>
             {head.map((h) => (
               <span key={h}>{h}</span>
             ))}

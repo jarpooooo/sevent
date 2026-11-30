@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { num } from "../../lib/format";
 import { panel } from "../../components/ui/styles";
-import { MiniBar, StatusPill } from "../../components/ui/table";
+import { CELL_FIT, MiniBar, StatusPill, tableMin } from "../../components/ui/table";
 import { SEED_LOTS, useAddedLots, type PabrikLot } from "./lots-store";
 
-const W = "minmax(0,360px) 150px 150px 240px minmax(0,1fr) 82px";
+const W = "minmax(0,1fr) 150px 150px 240px 190px 82px";
 const HEAD = ["Lot", "Kanal", "Harga", "Stok", "Status"];
 
 type Stage = { t: string; d: string; state: "done" | "now" | "next" };
@@ -56,7 +56,7 @@ function LotRow({ lot, open, onToggle }: { lot: PabrikLot; open: boolean; onTogg
   return (
     <div className="border-t border-text/10 first:border-t-0">
       <div
-        className="grid items-center gap-4 px-6 py-[18px] text-[14px] leading-[17px]"
+        className={`grid items-center gap-4 px-6 py-[18px] text-[14px] leading-[17px] ${CELL_FIT}`}
         style={{ gridTemplateColumns: W }}
       >
         <span className="font-medium">{lot.name}</span>
@@ -116,9 +116,9 @@ export default function LotTable() {
   return (
     <div className={`${panel} overflow-hidden`}>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabel lot saya">
-        <div className="min-w-[980px]">
+        <div style={{ minWidth: tableMin(W) }}>
           <div
-            className="mx-px mt-px grid items-center gap-4 rounded-full bg-brand-soft/50 px-6 py-3 text-[12px] font-medium leading-[15px] text-text-muted"
+            className={`mx-px mt-px grid items-center gap-4 rounded-full bg-brand-soft/50 px-6 py-3 text-[12px] font-medium leading-[15px] text-text-muted ${CELL_FIT}`}
             style={{ gridTemplateColumns: W }}
           >
             {HEAD.map((h) => (

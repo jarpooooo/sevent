@@ -17,6 +17,20 @@ export function StatusPill({ tone, children }: { tone: Tone; children: ReactNode
   );
 }
 
+/**
+ * Lebar minimum tabel dari definisi kolomnya: kolom piksel dihitung penuh, kolom lentur (fr atau minmax)
+ * diberi 150px, ditambah jarak antarkolom dan bantalan. Dengan begitu teks tidak pernah menabrak kolom sebelahnya;
+ * layar sempit menggeser tabel ke samping.
+ */
+export const tableMin = (widths: string) => {
+  const cols = widths.match(/minmax\([^)]*\)|\S+/g) ?? [];
+  const sum = cols.reduce((n, c) => n + (/^\d+(\.\d+)?px$/.test(c) ? parseFloat(c) : 150), 0);
+  return Math.ceil(sum + 16 * Math.max(0, cols.length - 1) + 48);
+};
+
+/** Isi sel boleh menyusut dan turun baris, bukan meluber ke kolom sebelah. */
+export const CELL_FIT = "[&>*]:min-w-0 [&>*]:break-words";
+
 /** Tabel sederhana dengan kepala bertinta lembut, bisa digeser ke samping di layar sempit. */
 export function Table({
   head,
@@ -32,9 +46,9 @@ export function Table({
   return (
     <div className={`${panel} overflow-hidden`}>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
-        <div className="min-w-[860px]">
+        <div style={{ minWidth: tableMin(widths) }}>
           <div
-            className="grid items-center gap-4 rounded-full bg-brand-soft/50 px-6 py-3 text-[12px] font-medium text-text-muted"
+            className={`grid items-center gap-4 rounded-full bg-brand-soft/50 px-6 py-3 text-[12px] font-medium text-text-muted ${CELL_FIT}`}
             style={{ gridTemplateColumns: widths }}
           >
             {head.map((h) => (
@@ -51,7 +65,7 @@ export function Table({
 export function Row({ widths, children }: { widths: string; children: ReactNode }) {
   return (
     <div
-      className="grid items-center gap-4 border-t border-border px-6 py-[18px] text-[14px] first:border-t-0"
+      className={`grid items-center gap-4 border-t border-border px-6 py-[18px] text-[14px] first:border-t-0 ${CELL_FIT}`}
       style={{ gridTemplateColumns: widths }}
     >
       {children}
