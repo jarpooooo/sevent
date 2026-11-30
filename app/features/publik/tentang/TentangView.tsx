@@ -81,7 +81,7 @@ export default function TentangView() {
             <p className="max-w-[64ch] text-[16px] leading-[1.7] text-text-soft">
               Ibu Yenny juga mengingatkan soal keadilan biaya. Limbah tekstil adalah tanggung jawab pabrik agar tidak
               mencemari lingkungan, sehingga tidak masuk akal membebani UMKM untuk membeli sampah. Sisa kain berkualitas
-              bagus (Grade A dan B, seperti sisa gulungan atau cacat minor) layak dijual murah oleh pabrik, sedangkan
+              bagus (Grade A dan B, minimal 95% dan 80% luas layak pakai) layak dijual murah oleh pabrik, sedangkan
               perca campuran hingga potongan mikro (Grade C, D, dan E) disalurkan gratis (Rp0) lewat Material Connect
               dan diantar pabrik ke pengrajin lain yang siap menampung.
             </p>

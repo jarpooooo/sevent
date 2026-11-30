@@ -45,7 +45,7 @@ const FLOWS: Record<
       {
         icon: Layers,
         t: "Pilah lot sesuai grade",
-        d: "Unggah kategori kain, berat, dan grade: A dan B dijual terjangkau, sedangkan C, D, dan E disalurkan gratis (Rp0) lewat Material Connect dan diantar pabrik.",
+        d: "Ukur luas layak pakai dan bidang utuh terbesar; sistem menghitung Grade A atau B untuk dijual terjangkau, sedangkan C, D, dan E disalurkan gratis (Rp0) lewat Material Connect dan diantar pabrik.",
         tag: "Grade A sampai E",
       },
       {
