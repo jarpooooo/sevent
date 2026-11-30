@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowUpRight, PackageCheck, ShieldAlert, Truck, Users, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, CalendarDays, PackageCheck, ShieldAlert, Ticket, Truck, Users, type LucideIcon } from "lucide-react";
 import { m as motion } from "motion/react";
 import Link from "next/link";
 import Counter from "../../components/ui/Counter";
 import { useSafeReducedMotion } from "../../components/motion/useSafeReducedMotion";
 import { num, rupiah } from "../../lib/format";
-import { PG_LABEL, type PenggunaStatus, V_LABEL, type VStatus, useAkun, usePenggunaAdmin, usePesanan, vstatus } from "./data";
+import { activeTickets } from "../../lib/domain/workshop";
+import { useTickets, useToday, useWorkshops } from "../workshop/store";
+import { PG_LABEL, type PenggunaStatus, V_LABEL, type VStatus, WS_TAHAP, useAkun, usePenggunaAdmin, usePesanan, vstatus, workshopTahap } from "./data";
 import { Card, PageHead } from "./ui";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -135,11 +137,53 @@ function PenggunaStackBar({ items }: { items: PenggunaStatus[] }) {
   );
 }
 
+type Tahap = { key: string; label: string; n: number; href: string; tone: string };
+
+/** Batang per tahap: tinggi sebanding dengan jumlah, klik batang membuka daftar yang sudah disaring ke tahap itu. */
+function TahapBars({ items, noun, label }: { items: Tahap[]; noun: string; label: string }) {
+  const reduce = useSafeReducedMotion();
+  const maxN = Math.max(0, ...items.map((t) => t.n));
+  return (
+    <div
+      className="grid grid-cols-[repeat(var(--m),minmax(0,1fr))] items-end gap-x-3 gap-y-8 sm:grid-cols-[repeat(var(--n),minmax(0,1fr))] sm:gap-5"
+      // layar sempit: paling banyak 3 batang per baris supaya label tahap tidak bertabrakan
+      style={{ "--n": items.length, "--m": Math.min(items.length, items.length > 4 ? 3 : items.length) } as React.CSSProperties}
+      role="list"
+      aria-label={label}
+    >
+      {items.map((t, s) => (
+        <div key={t.key} role="listitem">
+          <Link
+            href={t.href}
+            aria-label={`${t.label}, ${t.n} ${noun}. Buka daftar ${noun} di tahap ini.`}
+            className="group flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+          >
+            <div className="flex h-[160px] flex-col justify-end">
+              <p className="mb-1.5 text-center font-display text-[20px] leading-none tabular-nums">{t.n}</p>
+              <motion.div
+                className={`transition-opacity group-hover:opacity-80 ${t.tone}`}
+                initial={reduce ? false : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={{ duration: 0.7, ease: EASE, delay: 0.2 + s * 0.07 }}
+                style={{ height: `${maxN ? Math.max(t.n ? 4 : 1, (t.n / maxN) * 120) : 1}px`, originY: 1 }}
+              />
+            </div>
+            <p className="border-t border-line pt-2 text-center text-[12px] leading-4 text-text-muted group-hover:text-text">{t.label}</p>
+          </Link>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Ringkasan() {
   const umkm = useAkun("umkm");
   const pabrik = useAkun("pabrik");
   const pengguna = usePenggunaAdmin();
   const pesanan = usePesanan();
+  const workshops = useWorkshops();
+  const tickets = useTickets();
+  const today = useToday();
   const reduce = useSafeReducedMotion();
 
   const akun = [...umkm, ...pabrik];
@@ -153,7 +197,10 @@ export default function Ringkasan() {
   const totalProduk = pengguna.reduce((n, u) => n + u.orderCount, 0);
   const totalHilir = pengguna.reduce((n, u) => n + u.paidTotal, 0);
 
-  const maxN = Math.max(0, ...SHORT.map((_, s) => pesanan.filter(({ o }) => o.status === s).length));
+  const wsTahap = workshops.map((w) => workshopTahap(w, tickets, today));
+  const wsBuka = wsTahap.filter((t) => t === "buka").length;
+  const kursi = workshops.reduce((n, w) => n + w.quota, 0);
+  const terisi = workshops.reduce((n, w) => n + activeTickets(tickets, w.id).length, 0);
   const queue = [
     ...menunggu.map((a) => ({ id: a.id, href: `/admin/${a.kind}/detail?id=${a.id}`, t: `Periksa ${a.p.business}`, d: a.kind === "umkm" ? "Verifikasi UMKM" : "Verifikasi pabrik" })),
     ...pgPending.map((u) => ({ id: u.id, href: `/admin/pengguna/detail?id=${encodeURIComponent(u.id)}`, t: `Tinjau akun ${u.akun.name}`, d: "Pengguna belum verifikasi" })),
@@ -162,13 +209,15 @@ export default function Ringkasan() {
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHead title="Ringkasan" desc="Yang perlu diputuskan hari ini: verifikasi akun UMKM, pabrik, dan pengguna, konfirmasi kurir, serta aktivitas hilir." />
+      <PageHead title="Ringkasan" desc="Yang perlu diputuskan hari ini: verifikasi akun UMKM, pabrik, dan pengguna, konfirmasi kurir, serta aktivitas pesanan dan workshop." />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Kpi i={0} Icon={ShieldAlert} label="Menunggu verifikasi" value={menunggu.length} of={akun.length} hint={`dari ${akun.length} akun UMKM dan pabrik`} />
         <Kpi i={1} Icon={Users} label="Pengguna aktif" value={pgAktif} of={pengguna.length} hint={`dari ${pengguna.length} akun masyarakat umum`} />
         <Kpi i={2} Icon={Truck} label="Pesanan berjalan" value={berjalan} of={pesanan.length} hint={`dari ${pesanan.length} pesanan lot pabrik`} />
         <Kpi i={3} Icon={PackageCheck} label="Konfirmasi kurir" value={kurir.length} of={pesanan.length} hint={`${revisi} akun usaha perlu revisi`} />
+        <Kpi i={4} Icon={CalendarDays} label="Workshop dibuka" value={wsBuka} of={workshops.length} hint={`dari ${workshops.length} workshop UMKM`} />
+        <Kpi i={5} Icon={Ticket} label="Kursi workshop terisi" value={terisi} of={kursi} hint={`dari ${num(kursi)} kursi di semua workshop`} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -245,32 +294,40 @@ export default function Ringkasan() {
       </Card>
 
       <Card title="Pesanan per tahap" desc="Tinggi batang mengikuti jumlah pesanan di tiap tahap. Klik batang untuk membuka daftar pesanan yang sudah disaring ke tahap itu.">
-        <div className="grid grid-cols-6 items-end gap-3 sm:gap-5" role="list" aria-label="Pesanan per tahap">
-          {SHORT.map((label, s) => {
-            const n = pesanan.filter(({ o }) => o.status === s).length;
-            return (
-              <div key={label} role="listitem">
-                <Link
-                  href={`/admin/pesanan?tahap=${s}`}
-                  aria-label={`${label}, ${n} pesanan. Buka daftar pesanan di tahap ini.`}
-                  className="group flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
-                >
-                  <div className="flex h-[160px] flex-col justify-end">
-                    <p className="mb-1.5 text-center font-display text-[20px] leading-none tabular-nums">{n}</p>
-                    <motion.div
-                      className={`transition-opacity group-hover:opacity-80 ${s >= 4 ? "bg-brand" : s === 0 ? "bg-brand-soft" : "bg-accent"}`}
-                      initial={reduce ? false : { scaleY: 0 }}
-                      animate={{ scaleY: 1 }}
-                      transition={{ duration: 0.7, ease: EASE, delay: 0.2 + s * 0.07 }}
-                      style={{ height: `${maxN ? Math.max(n ? 4 : 1, (n / maxN) * 120) : 1}px`, originY: 1 }}
-                    />
-                  </div>
-                  <p className="border-t border-line pt-2 text-center text-[12px] leading-4 text-text-muted group-hover:text-text">{label}</p>
-                </Link>
-              </div>
-            );
-          })}
-        </div>
+        <TahapBars
+          label="Pesanan per tahap"
+          noun="pesanan"
+          items={SHORT.map((label, st) => ({
+            key: label,
+            label,
+            n: pesanan.filter(({ o }) => o.status === st).length,
+            href: `/admin/pesanan?tahap=${st}`,
+            tone: st >= 4 ? "bg-brand" : st === 0 ? "bg-brand-soft" : "bg-accent",
+          }))}
+        />
+      </Card>
+
+      <Card
+        title="Workshop per tahap"
+        desc="Tinggi batang mengikuti jumlah workshop di tiap tahap. Klik batang untuk membuka daftar workshop yang sudah disaring ke tahap itu."
+        aside={
+          <Link href="/admin/workshop" className="flex shrink-0 items-center gap-1 text-[13px] font-medium text-brand hover:text-brand-hover">
+            Kelola Workshop
+            <ArrowUpRight aria-hidden="true" className="size-3.5" strokeWidth={2} />
+          </Link>
+        }
+      >
+        <TahapBars
+          label="Workshop per tahap"
+          noun="workshop"
+          items={WS_TAHAP.map((t) => ({
+            key: t.v,
+            label: t.t,
+            n: wsTahap.filter((x) => x === t.v).length,
+            href: `/admin/workshop?tahap=${t.v}`,
+            tone: t.v === "lewat" ? "bg-brand" : t.v === "buka" ? "bg-accent" : t.v === "penuh" ? "bg-brand-soft border border-brand" : "bg-brand-soft",
+          }))}
+        />
       </Card>
     </div>
   );

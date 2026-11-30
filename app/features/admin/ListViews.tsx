@@ -5,13 +5,13 @@ import { useMemo, useState } from "react";
 import { isKawasanBerikat, SEKTOR_LABEL } from "../akun/profil";
 import { activeTickets, seatsLeft, type Workshop } from "../../lib/domain/workshop";
 import { num, rupiah } from "../../lib/format";
-import { adminSetWorkshopStatus, todayISO, useHydrated, useTickets, useWorkshops } from "../workshop/store";
+import { adminSetWorkshopStatus, useToday, useTickets, useWorkshops } from "../workshop/store";
 import { fmtDate, fmtTime } from "../workshop/ui";
 import { ORDER_STEPS } from "../umkm/pesanan/orders";
 import type { Order } from "../../lib/domain/types";
 import {
   type Akun, type AdminPengguna, PG_LABEL, PG_TONE, type PenggunaStatus, setAkunStatus, setPenggunaStatus, setPesananStatus,
-  V_LABEL, V_OPTIONS, V_TONE, PG_OPTIONS, WS_OPTIONS, type Kind, kotaOf, tgl, useAkun, usePenggunaAdmin, usePesanan, vstatus, type VStatus,
+  V_LABEL, V_OPTIONS, V_TONE, PG_OPTIONS, WS_OPTIONS, WS_TAHAP, workshopTahap, type Kind, kotaOf, tgl, useAkun, usePenggunaAdmin, usePesanan, vstatus, type VStatus,
 } from "./data";
 import { filterRows, LinkTable, PageHead, StatusSelect, Toolbar } from "./ui";
 
@@ -169,7 +169,7 @@ export function ListPesanan() {
               label={`Ubah tahap pesanan ${o.id}`}
               value={String(o.status)}
               tone={o.status === 0 ? "wait" : o.status === 5 ? "idle" : "ok"}
-              options={ORDER_STEPS(o.pickup).map((st, i) => ({ v: String(i), t: st.t }))}
+              options={ORDER_STEPS(o.pickup, o.price === 0).map((st, i) => ({ v: String(i), t: st.t }))}
               onChange={(v) => setPesananStatus(r, Number(v) as Order["status"])}
             />
           ),
@@ -325,29 +325,27 @@ export function ListPengguna() {
 export function ListWorkshop() {
   const items = useWorkshops();
   const tickets = useTickets();
-  const hydrated = useHydrated();
+  const today = useToday();
+  const tahap = useSearchParams().get("tahap");
   const [q, setQ] = useState("");
-  const [chip, setChip] = useState("semua");
+  const [chip, setChip] = useState(WS_TAHAP.some((t) => t.v === tahap) ? (tahap as string) : "semua");
   const [sort, setSort] = useState("jadwal");
-  const today = hydrated ? todayISO() : "";
 
-  const stat = (w: Workshop) => (today && w.date < today ? "lewat" : w.status);
+  const stat = (w: Workshop) => workshopTahap(w, tickets, today);
   const rows = useMemo(() => {
     const f = filterRows(items, q, chip, (w) => `${w.title} ${w.organizer} ${w.venue} ${w.address} ${w.id}`, stat);
     return [...f].sort((a, b) => (sort === "nama" ? a.title.localeCompare(b.title) : sort === "harga" ? b.price - a.price : b.date.localeCompare(a.date)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, q, chip, sort, today]);
+  }, [items, tickets, q, chip, sort, today]);
 
   const chips = [
     { v: "semua", t: "Semua", n: items.length },
-    { v: "buka", t: "Pendaftaran buka", n: items.filter((w) => stat(w) === "buka").length },
-    { v: "tutup", t: "Pendaftaran tutup", n: items.filter((w) => stat(w) === "tutup").length },
-    { v: "lewat", t: "Sudah lewat", n: items.filter((w) => stat(w) === "lewat").length },
+    ...WS_TAHAP.map((t) => ({ v: t.v as string, t: t.t, n: items.filter((w) => stat(w) === t.v).length })),
   ];
 
   return (
     <div className="flex flex-col gap-7">
-      <PageHead title="Workshop" desc="Semua workshop dari UMKM. Klik baris untuk melihat peserta dan laporannya, atau buka dan tutup pendaftaran langsung dari tabel." />
+      <PageHead title="Workshop" desc="Semua workshop dari UMKM. Klik baris untuk melihat peserta dan laporannya, atau buka dan tutup pendaftaran langsung dari tabel. Tahap: Dibuka, Penuh, Ditutup, Selesai." />
       <Toolbar
         q={q}
         onQ={setQ}

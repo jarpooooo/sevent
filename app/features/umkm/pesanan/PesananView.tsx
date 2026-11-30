@@ -32,12 +32,14 @@ function Dl({ title, rows }: { title: string; rows: [string, string][] }) {
 function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () => void }) {
   const { o, sample } = r;
   const lot = LOTS.find((l) => l.slug === o.slug);
-  const steps = ORDER_STEPS(o.pickup);
+  const steps = ORDER_STEPS(o.pickup, o.price === 0);
   const total = o.qty * o.price;
   const place = [o.origin, o.province].filter(Boolean).join(", ");
   const panelId = `rincian-${o.id}`;
   const next = steps[o.status + 1];
   const photo = o.photo ?? lot?.photo;
+  const grade = o.grade ?? lot?.grade;
+  const gratis = o.price === 0;
 
   return (
     <article className={`${panel} overflow-hidden ${open ? "!border-brand" : ""}`}>
@@ -64,21 +66,24 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
               </Link>
             </h2>
             <ul className="flex flex-wrap gap-1.5 text-[12px] leading-[15px]">
-              {[o.category, o.lotType, BUY_MODEL_LABEL[o.model] ?? "Harga tetap regional"].filter(Boolean).map((c) => (
+              {grade && (
+                <li className={`rounded-full px-2.5 py-1 font-medium text-text ${gratis ? "bg-accent" : "bg-brand-soft"}`}>Grade {grade}</li>
+              )}
+              {[o.category, o.lotType, gratis ? "Material Connect" : (BUY_MODEL_LABEL[o.model] ?? "Harga")].filter(Boolean).map((c) => (
                 <li key={c} className="rounded-full bg-brand-soft/70 px-2.5 py-1 text-text">
                   {c}
                 </li>
               ))}
             </ul>
             <p className="text-[13px] leading-[18px] text-text-muted">
-              {num(o.qty)} {o.unit} × {rupiah(o.price)} per {o.unit}. {o.pickup === "ambil" ? "Ambil sendiri" : "Diantar"}
+              {num(o.qty)} {o.unit} × {gratis ? "Gratis" : rupiah(o.price)} per {o.unit}. {o.pickup === "ambil" ? "Ambil sendiri" : "Diantar"}
               {place && `, ${place}`}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:shrink-0 md:flex-col md:items-end md:gap-1.5">
             <StatusPill tone={tone(o.status)}>{steps[o.status].t}</StatusPill>
-            <p className="font-display text-[22px] leading-6 tabular-nums tracking-[-0.02em] text-brand">{rupiah(total)}</p>
+            <p className="font-display text-[22px] leading-6 tabular-nums tracking-[-0.02em] text-brand">{gratis ? "Gratis" : rupiah(total)}</p>
             <p className="text-[12px] leading-[15px] text-text-muted">
               #{o.id}, {when(o.createdAt)}
               {sample && ", contoh demo"}
@@ -136,6 +141,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
                 title="Tentang lot"
                 rows={[
                   ["Kode lot", o.code],
+                  ["Grade", grade ? `Grade ${grade}` : "-"],
                   ["Bahan", lot?.spec.jenis ?? "-"],
                   ["Warna", lot?.spec.warna ?? "-"],
                   ["Ukuran", lot?.spec.ukuran ?? "-"],

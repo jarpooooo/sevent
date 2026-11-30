@@ -2,7 +2,7 @@
 
 import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../../../components/ui/icons";
 import { LotCard, LotRow } from "./LotCard";
 import { filterLots } from "../../../lib/domain/lots";
@@ -49,6 +49,15 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
   const [grade, setGrade] = useState<"semua" | Grade>("semua");
   const [view, setView] = useState<"kotak" | "daftar">("kotak");
   const [filterOpen, setFilterOpen] = useState(false);
+
+  // Tautan dari beranda (?grade=A): buka tab dan filter grade yang sesuai
+  useEffect(() => {
+    const g = new URLSearchParams(window.location.search).get("grade")?.toUpperCase() as Grade | undefined;
+    if (!g || !["A", "B", "C", "D", "E"].includes(g)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTab(g >= "C" ? "connect" : "tetap");
+    setGrade(g);
+  }, []);
 
   const counts = useMemo(
     () => ({

@@ -21,9 +21,10 @@ export const MAX_STATUS: OrderStatus = 5;
 /** Masa komplain setelah barang diterima. */
 export const COMPLAINT_HOURS = 48;
 
-export const ORDER_STEPS = (pickup: Pickup) => [
-  { t: "Pesanan dibuat", d: "Bayar ke virtual account." },
-  { t: "Pembayaran berhasil", d: "PJP mengabari bahwa pembayaran masuk." },
+/** `gratis` = pesanan lot Grade C sampai E (Rp0): tanpa pembayaran, tanpa komisi, ongkir ditanggung pabrik. */
+export const ORDER_STEPS = (pickup: Pickup, gratis = false) => [
+  { t: "Pesanan dibuat", d: gratis ? "Tanpa pembayaran, material gratis (Rp0)." : "Bayar ke virtual account." },
+  { t: gratis ? "Pesanan dikonfirmasi" : "Pembayaran berhasil", d: gratis ? "Ongkir ditanggung pabrik." : "PJP mengabari bahwa pembayaran masuk." },
   { t: "Barang dipersiapkan", d: "Pabrik menyiapkan lot." },
   {
     t: pickup === "ambil" ? "Siap diambil" : "Dikirim",
@@ -33,7 +34,7 @@ export const ORDER_STEPS = (pickup: Pickup) => [
     t: "Barang diterima",
     d: pickup === "ambil" ? "Kamu konfirmasi, masa komplain 48 jam." : "Kurir konfirmasi, masa komplain 48 jam.",
   },
-  { t: "Transaksi selesai", d: "Dana diteruskan ke pabrik, komisi dicatat." },
+  { t: "Transaksi selesai", d: gratis ? "Pesanan selesai, tidak ada komisi." : "Dana diteruskan ke pabrik, komisi dicatat." },
 ];
 
 const KEY = "kn-orders-v2";
@@ -44,13 +45,17 @@ const { read, write, subscribe } = makeStore<Order>(KEY, EMPTY);
 export const useOrders = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 
 export function addOrder(o: Omit<Order, "id" | "status" | "createdAt">): Order {
+  const now = new Date().toISOString();
+  const gratis = o.price === 0;
   const order: Order = {
     ...o,
     id: `KN-${Date.now().toString(36).toUpperCase().slice(-6)}`,
-    va: `8077${Array.from({ length: 12 }, () => Math.floor(Math.random() * 10)).join("")}`,
-    status: 0,
+    // lot gratis (Grade C sampai E) tidak punya virtual account dan langsung dikonfirmasi
+    va: gratis ? undefined : `8077${Array.from({ length: 12 }, () => Math.floor(Math.random() * 10)).join("")}`,
+    status: gratis ? 1 : 0,
+    paidAt: gratis ? now : undefined,
     statusPengeluaran: "draf",
-    createdAt: new Date().toISOString(),
+    createdAt: now,
   };
   write([order, ...read()]);
   return order;

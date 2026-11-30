@@ -42,7 +42,7 @@ export default function BayarView() {
     );
   }
 
-  const steps = ORDER_STEPS(o.pickup);
+  const steps = ORDER_STEPS(o.pickup, o.price === 0);
   const total = o.qty * o.price;
   const kirim = o.pickup === "kirim";
   const paid = o.status >= 1;

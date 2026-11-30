@@ -5,7 +5,9 @@ import { useSafeReducedMotion } from "../../../components/motion/useSafeReducedM
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 import { Icon } from "../../../components/ui/icons";
+import { GRADE_HELP, GRADES, type Grade } from "../../../lib/domain/types";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -35,10 +37,22 @@ function Counter({
  * Demo beli untuk UMKM. Wilayah = kabupaten/kota; pilot awal Bantul.
  * Angka lot dan harga di bawah ADALAH CONTOH DEMO (bukan harga pasar) dan diberi label di UI.
  */
-type Region = { name: string; open: boolean; lotKg?: number; pricePerKg?: number };
+type Region = { name: string; open: boolean };
+
+/** Harga per kg contoh demo menurut grade. Grade C sampai E gratis lewat Material Connect (Rp0). */
+const GRADE_PRICE: Record<Grade, number> = { A: 9000, B: 6000, C: 0, D: 0, E: 0 }; // angka demo
+
+/** Penjelasan singkat tiap grade di bawah pilihan. Grade E ikut Material Connect (gratis). */
+const GRADE_NOTE: Record<Grade, string> = {
+  A: GRADE_HELP.A,
+  B: GRADE_HELP.B,
+  C: GRADE_HELP.C,
+  D: GRADE_HELP.D,
+  E: "Sisa paling rendah, ikut Material Connect gratis",
+};
 
 const REGIONS: Region[] = [
-  { name: "Bantul", open: true, lotKg: 500, pricePerKg: 5000 }, // angka demo
+  { name: "Bantul", open: true },
   { name: "Sleman", open: false },
   { name: "Kota Yogyakarta", open: false },
   { name: "Kulon Progo", open: false },
@@ -50,10 +64,12 @@ const rupiah = (n: number) => `Rp${n.toLocaleString("id-ID")}`;
 export default function UmkmDemo() {
   const listId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState("");
+  // Bantul = satu-satunya daerah pilot, jadi dipilih dari awal supaya harga langsung terlihat
+  const [query, setQuery] = useState(REGIONS[0]!.name);
   const [focused, setFocused] = useState(false);
-  const [region, setRegion] = useState<Region | null>(null);
+  const [region, setRegion] = useState<Region | null>(REGIONS[0]!);
   const [kg, setKg] = useState(200);
+  const [grade, setGrade] = useState<Grade>("A");
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -76,7 +92,10 @@ export default function UmkmDemo() {
     setFocused(true);
   };
 
-  const cost = region?.pricePerKg ? kg * region.pricePerKg : null;
+  // Grade C sampai E gratis tanpa syarat daerah; harga Grade A dan B muncul setelah daerah dipilih
+  const gratis = GRADE_PRICE[grade] === 0;
+  const price = gratis ? 0 : region ? GRADE_PRICE[grade] : null;
+  const cost = price === null ? null : kg * price;
 
   return (
     <section
@@ -89,12 +108,13 @@ export default function UmkmDemo() {
           Jahitanmu tetap jalan.
         </h2>
         <p className="mt-6 text-[16px] leading-6 text-text-muted">
-          Simulasi biaya bahan Grade A dan B untuk UMKM. Pilih daerah dan geser kebutuhan per bulan. Perca Grade C, D,
-          dan E disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik.
+          Simulasi biaya bahan untuk UMKM. Pilih daerah dan grade, lalu geser kebutuhan per bulan. Grade A dan B berbayar;
+          perca Grade C, D, dan E disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik.
         </p>
 
+        <div className="mt-7 flex flex-wrap items-start gap-4">
         {/* Wilayah */}
-        <div ref={wrapRef} className="relative mt-7 w-full max-w-[280px]">
+        <div ref={wrapRef} className="relative w-full max-w-[280px]">
           <label htmlFor={`${listId}-in`} className="text-[14px] text-text-muted">
             Daerahmu (kabupaten/kota)
           </label>
@@ -160,6 +180,27 @@ export default function UmkmDemo() {
           </AnimatePresence>
         </div>
 
+        {/* Grade */}
+        <div className="w-[140px]">
+          <label htmlFor={`${listId}-grade`} className="text-[14px] text-text-muted">
+            Grade
+          </label>
+          <select
+            id={`${listId}-grade`}
+            value={grade}
+            onChange={(e) => setGrade(e.target.value as Grade)}
+            className="mt-2 h-10 w-full rounded-[2px] border border-border-strong bg-card/75 px-3 text-[14px] outline-none focus-visible:border-[1.5px] focus-visible:border-brand"
+          >
+            {GRADES.map((g) => (
+              <option key={g} value={g}>
+                Grade {g}
+              </option>
+            ))}
+          </select>
+        </div>
+        </div>
+        <p className="mt-2.5 max-w-[440px] text-[13px] leading-5 text-text-muted">Grade {grade}: {GRADE_NOTE[grade]}.</p>
+
         {/* Slider */}
         <div className="mt-7">
           <div className="flex justify-between text-[14px]">
@@ -192,52 +233,35 @@ export default function UmkmDemo() {
         {/* Tabel */}
         <dl className="mt-7 border-y border-border [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-4 [&>div]:py-4 [&>div+div]:border-t [&>div+div]:border-border">
           <div>
-            <dt className="text-[14px] text-text-muted">
-              Lot tersedia{region ? ` di ${region.name}` : ""}
-            </dt>
+            <dt className="text-[14px] text-text-muted">{gratis ? "Harga" : "Harga perkiraan"}</dt>
             <dd className="font-display text-[22px] tabular-nums md:text-[24px]">
-              <Counter value={region?.lotKg ?? null} format={(n) => `${n} kg`} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[14px] text-text-muted">Harga tetap regional</dt>
-            <dd className="font-display text-[22px] tabular-nums md:text-[24px]">
-              <Counter
-                value={region?.pricePerKg ?? null}
-                format={(n) => `${rupiah(n)} / kg`}
-                empty="Rp - / kg"
-              />
+              {gratis ? "Gratis" : <Counter value={price} format={(n) => `${rupiah(n)} / kg`} empty="Rp - / kg" />}
             </dd>
           </div>
           <div>
             <dt className="text-[14px] text-text-muted">
-              Perkiraan biaya ({kg} kg × {region?.pricePerKg ? rupiah(region.pricePerKg) : "harga tetap"})
+              Perkiraan biaya ({kg} kg × {gratis ? "Rp0" : price ? rupiah(price) : "harga"})
             </dt>
             <dd className="font-display text-[22px] tabular-nums md:text-[24px]">
-              <Counter value={cost} format={rupiah} />
+              {gratis ? "Rp0" : <Counter value={cost} format={rupiah} />}
             </dd>
           </div>
         </dl>
 
-        <div className="mt-7 flex gap-2">
+        <div className="mt-7">
           <Link
             href="/masuk"
-            className="flex items-center bg-brand px-[22px] py-[17px] text-[14px] font-medium text-on-dark transition-colors hover:bg-brand-hover"
+            className="inline-flex items-center bg-brand px-[22px] py-[17px] text-[14px] font-medium text-on-dark transition-colors hover:bg-brand-hover"
           >
             Daftar sebagai UMKM
           </Link>
-          <Link
-            href="/masuk"
-            aria-label="Menuju halaman daftar"
-            className="flex size-[52px] items-center justify-center bg-brand text-[18px] text-on-dark transition-colors hover:bg-brand-hover"
-          >
-            <Icon name="arrow-up-right" size={18} />
-          </Link>
         </div>
         <p className="mt-6 text-[14px] leading-[1.45] text-text-muted">
-          {region
-            ? "Angka contoh untuk demo, bukan harga pasar. Biaya = kebutuhan × harga tetap regional."
-            : "Angka muncul setelah survei harga di wilayah percobaan. Bukan penawaran."}
+          {gratis
+            ? "Grade C sampai E disalurkan gratis lewat Material Connect: material Rp0, ongkir ditanggung pabrik. Bukan penawaran."
+            : region
+              ? "Angka contoh untuk demo, bukan harga pasar. Biaya = kebutuhan × harga per kg."
+              : "Pilih daerah untuk melihat harga. Angka contoh demo, bukan penawaran."}
         </p>
       </div>
 
@@ -250,6 +274,9 @@ export default function UmkmDemo() {
           sizes="(min-width: 1024px) 700px, 100vw"
           className="object-cover"
         />
+        {/* Mosaik pelan yang berulang tanpa henti; frekuensi gerak dikurangi (slow) supaya tidak ramai */}
+        <MosaicLoop cols={7} rows={6} seed={31} slow={3} line={1} className="absolute inset-0 hidden sm:block" />
+        <MosaicLoop cols={4} rows={4} seed={32} slow={3} line={1} className="absolute inset-0 sm:hidden" />
         <AnimatePresence>
           {region && (
             <motion.div

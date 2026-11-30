@@ -8,7 +8,7 @@ import { useId, useState } from "react";
 import { Icon } from "../../../components/ui/icons";
 import { inputBox, panel } from "../../../components/ui/styles";
 import Counter from "../../../components/ui/Counter";
-import { quote } from "../../../lib/domain/pricing";
+import { quote, unitPriceOf } from "../../../lib/domain/pricing";
 import { isMaterialConnect, type Lot } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
 import { useProfil, phoneValid, type Profil } from "../../akun/profil";
@@ -24,7 +24,8 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
   const id = useId();
   const router = useRouter();
   const account = useAccount();
-  const price = lot.price ?? 0;
+  const gratis = isMaterialConnect(lot);
+  const price = unitPriceOf(lot);
 
   const stock = useAvailable(lot.slug, lot.stock);
   const min = Math.min(lot.moq, stock);
@@ -90,6 +91,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
       },
       model: lot.model,
       category: lot.category,
+      grade: lot.grade,
       lotType: lot.lotType,
       origin: lot.origin,
       province: lot.province,
@@ -97,7 +99,8 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
       focus: lot.focus,
       alt: lot.alt,
     });
-    router.push(`/pesanan-saya/bayar?id=${encodeURIComponent(order.id)}`);
+    // lot gratis (Grade C sampai E) sudah dikonfirmasi tanpa pembayaran, jadi langsung ke halaman berhasil
+    router.push(`/pesanan-saya/${gratis ? "berhasil" : "bayar"}?id=${encodeURIComponent(order.id)}`);
   };
 
   return (
@@ -252,7 +255,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
                         );
                       })}
                     </div>
-                    <p className="mt-2 text-[12px] text-text-muted">Ongkir dibayar langsung ke kurir. Kurir juga yang mengonfirmasi barang sudah tiba.</p>
+                    <p className="mt-2 text-[12px] text-text-muted">{gratis ? "Ongkir ditanggung pabrik. Kurir yang mengonfirmasi barang sudah tiba." : "Ongkir dibayar langsung ke kurir. Kurir juga yang mengonfirmasi barang sudah tiba."}</p>
                   </fieldset>
                   <label htmlFor={`${id}-alamat`} className="mt-5 block text-[14px] font-medium">
                     Alamat pengiriman
@@ -279,7 +282,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
 
       {/* Rincian */}
       <aside aria-label="Rincian pembayaran" className={`${card} lg:sticky lg:top-[96px]`}>
-        <h2 className={h2}>Rincian pembayaran</h2>
+        <h2 className={h2}>{gratis ? "Rincian pesanan" : "Rincian pembayaran"}</h2>
         <p className="mt-2 text-[13px] text-text-muted">
           Atas nama {person.trim() || account?.name || "Sari Jahit"}, {account?.role === "pabrik" ? "Pabrik" : "UMKM"}
           {account?.provider === "google" ? " (Google)" : " (akun demo)"}
@@ -288,7 +291,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
         <dl className="mt-5 border-y border-line [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-4 [&>div]:py-3 [&>div+div]:border-t [&>div+div]:border-line">
           <div>
             <dt className="text-[14px] text-text-muted">
-              {num(qty)} {lot.unit} × {rupiah(price)}
+              {num(qty)} {lot.unit} × {gratis ? "Gratis" : rupiah(price)}
             </dt>
             <dd className="text-[15px] tabular-nums">
               <Counter value={subtotal} format={rupiah} />
@@ -300,7 +303,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
           </div>
           <div>
             <dt className="text-[14px] text-text-muted">{pickup === "ambil" ? "Ambil sendiri" : "Ongkir"}</dt>
-            <dd className="text-[15px]">{pickup === "ambil" ? "Rp0" : "Dihitung kemudian"}</dd>
+            <dd className="text-[15px]">{pickup === "ambil" ? "Rp0" : gratis ? "Ditanggung pabrik" : "Dihitung kemudian"}</dd>
           </div>
           <div>
             <dt className="text-[14px] text-text-muted">{eta.label}</dt>
@@ -329,16 +332,18 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
           whileTap={{ scale: 0.99 }}
           className={`${tried && (needPerson || needBusiness || needPhone || needAddress) ? "mt-3" : "mt-6"} flex h-12 w-full items-center justify-center gap-2 rounded-[2px] bg-brand text-[15px] font-semibold text-on-dark transition-colors hover:bg-brand-hover`}
         >
-          Buat pesanan
+          {gratis ? "Buat pesanan gratis" : "Buat pesanan"}
           <Icon name="arrow-up-right" size={16} />
         </motion.button>
 
         <p className="mt-4 text-[12px] leading-[1.45] text-text-muted">{eta.note} Angka hari adalah contoh demo.</p>
         <p className="mt-3 text-[13px] leading-[1.45] text-text-soft">
-          Kamu membayar ke virtual account lewat PJP di langkah berikutnya. Dana ditahan sampai barang diterima, lalu diteruskan ke pabrik.
+          {gratis
+            ? "Material Connect (Grade C sampai E) gratis: tidak ada pembayaran, pesananmu langsung dikonfirmasi dan pabrik menyiapkannya."
+            : "Kamu membayar ke virtual account lewat PJP di langkah berikutnya. Dana ditahan sampai barang diterima, lalu diteruskan ke pabrik."}
         </p>
         <p className="mt-3 text-[12px] leading-[1.45] text-text-muted">
-          Komisi platform 2% ditanggung pabrik, bukan kamu. Demo: tidak ada uang yang bergerak.
+          {gratis ? "Tanpa komisi platform. Demo: pesanan tersimpan di browser ini." : "Komisi platform 2% ditanggung pabrik, bukan kamu. Demo: tidak ada uang yang bergerak."}
         </p>
       </aside>
     </form>
@@ -366,23 +371,7 @@ export default function CheckoutView({ lots }: { lots: Lot[] }) {
         <h1 className="font-display mt-3 text-[clamp(32px,3.6vw,44px)] leading-[1.1] tracking-[-0.03em]">Checkout</h1>
 
         <div className="mt-8">
-          {lot && isMaterialConnect(lot) ? (
-            <div className="max-w-[520px] rounded-[2px] border border-border bg-panel p-6 sm:p-7">
-              <h2 className="font-display text-[26px] leading-tight tracking-[-0.02em]">
-                Lot Material Connect tidak melalui checkout.
-              </h2>
-              <p className="mt-3 text-[15px] leading-6 text-text-muted">
-                Lot Grade C, D, dan E ({lot.title}) disalurkan gratis (Rp0) tanpa pembayaran, tanpa komisi platform, dan
-                dengan ongkir ditanggung pabrik. Ajukan penerimaan langsung dari halaman lot.
-              </p>
-              <Link
-                href={`/katalog/${lot.slug}`}
-                className="mt-6 inline-block rounded-[2px] bg-brand px-5 py-3 text-[14px] font-medium text-on-dark transition-colors hover:bg-brand-hover"
-              >
-                Kembali ke halaman lot
-              </Link>
-            </div>
-          ) : lot ? (
+          {lot ? (
             saved === undefined ? null : <Checkout key={lot.slug + qty} lot={lot} initialQty={qty} saved={saved} />
           ) : (
             <div className="max-w-[460px] py-6">

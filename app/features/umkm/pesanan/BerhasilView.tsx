@@ -34,7 +34,7 @@ export default function BerhasilView() {
     );
   }
 
-  const steps = ORDER_STEPS(o.pickup);
+  const steps = ORDER_STEPS(o.pickup, o.price === 0);
   const total = o.qty * o.price;
   const paid = o.status >= 1;
   const eta = etaOf(new Date(o.paidAt ?? o.createdAt), o.pickup);
@@ -45,9 +45,9 @@ export default function BerhasilView() {
     ["Penerimaan", o.pickup === "ambil" ? "Ambil sendiri di pabrik" : `Diantar ke ${o.address ?? "alamatmu"}`],
     ...(o.pickup === "kirim" && o.courier ? ([["Kurir", o.courier === "J&T" ? "J&T Express" : "JNE"]] as [string, string][]) : []),
     [eta.label, eta.range],
-    ["Metode bayar", "Virtual account lewat PJP (simulasi)"],
-    ["Nomor virtual account", o.va ?? "-"],
-    ["Waktu bayar", stamp(o.paidAt)],
+    ...(o.price === 0
+      ? ([["Biaya", "Gratis (Material Connect), tanpa pembayaran"], ["Waktu konfirmasi", stamp(o.paidAt)]] as [string, string][])
+      : ([["Metode bayar", "Virtual account lewat PJP (simulasi)"], ["Nomor virtual account", o.va ?? "-"], ["Waktu bayar", stamp(o.paidAt)]] as [string, string][])),
   ];
 
   return (
@@ -65,10 +65,12 @@ export default function BerhasilView() {
           </motion.span>
           <div className="flex flex-col gap-2.5">
             <h1 className="font-display text-[clamp(34px,4.4vw,52px)] leading-[1.05] tracking-[-0.03em]">
-              {paid ? "Pembayaran berhasil" : "Pesanan dibuat"}
+              {o.price === 0 ? "Pesanan dikonfirmasi" : paid ? "Pembayaran berhasil" : "Pesanan dibuat"}
             </h1>
             <p className="max-w-[560px] text-[15px] leading-[22px] text-text-muted">
-              {paid
+              {o.price === 0
+                ? "Material ini gratis, jadi tidak ada pembayaran dan tidak ada komisi. Ongkir ditanggung pabrik. Pabrik sekarang menyiapkan lotmu."
+                : paid
                 ? `${rupiah(total)} sudah masuk. PJP menahan dana sampai barang diterima, lalu meneruskannya ke pabrik. Pabrik sekarang menyiapkan lotmu.`
                 : "Pesanan sudah dibuat, tetapi pembayaran ke virtual account belum masuk."}
             </p>

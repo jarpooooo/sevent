@@ -182,6 +182,8 @@ export type Order = {
   model: BuyModel;
   /** ringkasan produk saat dipesan, supaya halaman pesanan informatif tanpa membuka katalog */
   category?: Category;
+  /** grade lot saat dipesan, supaya daftar pesanan menampilkannya tanpa membuka katalog */
+  grade?: Grade;
   lotType?: LotType;
   origin?: string;
   province?: string;

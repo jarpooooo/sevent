@@ -71,7 +71,7 @@ export default function DetailPesananView() {
   }
 
   const lot = LOTS.find((l) => l.slug === o.slug);
-  const steps = ORDER_STEPS(o.pickup);
+  const steps = ORDER_STEPS(o.pickup, o.price === 0);
   const total = o.qty * o.price;
   const place = [o.origin, o.province].filter(Boolean).join(", ");
   const photo = o.photo ?? lot?.photo;

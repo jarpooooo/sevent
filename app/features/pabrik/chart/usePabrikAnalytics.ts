@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { LOTS } from "../../../lib/data/seed/lots";
+import { isMaterialConnect } from "../../../lib/domain/types";
 import {
   buildDailyHistogram,
   buildWeeklyHistogram,
@@ -94,7 +95,12 @@ export function usePabrikAnalytics(): PabrikAnalytics {
       .filter((r) => dailyIds.has(r.id))
       .sort((a, b) => (b.paidAt ?? b.createdAt).localeCompare(a.paidAt ?? a.createdAt));
 
-    const connectKg = connectReqs.reduce((n, r) => n + r.qty, 0);
+    // Material Connect: permintaan lama ditambah pesanan gratis (Grade C sampai E) lewat checkout
+    const connectOrders = orders.filter((o) => {
+      const l = lotMap.get(o.slug);
+      return l ? isMaterialConnect(l) : o.price === 0;
+    });
+    const connectKg = connectReqs.reduce((n, r) => n + r.qty, 0) + connectOrders.reduce((n, o) => n + o.qty, 0);
 
     return {
       weekly,
@@ -103,7 +109,7 @@ export function usePabrikAnalytics(): PabrikAnalytics {
       realPaidCount: realPaid.length,
       dailyRecords,
       connectKg,
-      connectCount: connectReqs.length,
+      connectCount: connectReqs.length + connectOrders.length,
     };
   }, [orders, connectReqs]);
 }

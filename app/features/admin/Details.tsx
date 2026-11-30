@@ -198,7 +198,7 @@ export function DetailPesanan() {
   const kirim = o.pickup === "kirim";
   const lot = LOTS.find((l) => l.slug === o.slug);
   const lock = o.statusPengeluaran ?? "draf";
-  const steps = ORDER_STEPS(o.pickup);
+  const steps = ORDER_STEPS(o.pickup, o.price === 0);
 
   return (
     <div className="flex flex-col gap-7">

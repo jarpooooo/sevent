@@ -41,12 +41,7 @@ export type Quote =
 
 /** Menghitung dan memvalidasi pesanan berbayar (Grade A dan B). Lot Material Connect (Grade C, D, dan E) tidak melalui checkout. */
 export function quote(lot: Lot, qty: number, pickup: Pickup): Quote {
-  if (isConnectLot(lot)) {
-    return {
-      ok: false,
-      errors: ["Lot Material Connect (Grade C, D, dan E) disalurkan gratis (Rp0) tanpa checkout."],
-    };
-  }
+  // Lot Grade C sampai E dipesan seperti lot biasa lewat checkout, hanya harganya Rp0 (unitPriceOf) dan komisinya 0.
   const errors: string[] = [];
   // stok tersisa di bawah MOQ: boleh beli sisanya, tapi minimal 1
   const min = Math.max(1, Math.min(lot.moq, lot.stock));

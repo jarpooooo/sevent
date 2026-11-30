@@ -3,7 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { Order } from "../../lib/domain/types";
 import type { ProductOrder } from "../../lib/domain/commerce";
-import type { WorkshopTicket } from "../../lib/domain/workshop";
+import { seatsLeft, type Workshop, type WorkshopTicket } from "../../lib/domain/workshop";
 import { makeStore } from "../../lib/local-store";
 import { initialProfil, type Profil, saveProfil, useProfil } from "../akun/profil";
 import { adminSetPengguna, DEMO_PENGGUNA, type PenggunaAkun, useAllPengguna } from "../auth/pengguna";
@@ -137,7 +137,7 @@ export function usePesanan(): Pesanan[] {
 export function setPesananStatus(r: Pesanan, st: Order["status"]) {
   if (r.sample) return setOv(`psn:${r.o.id}`, String(st));
   patchOrder(r.o.id, { status: st, ...(st >= 1 && !r.o.paidAt ? { paidAt: new Date().toISOString() } : {}) });
-  notify("umkm-demo", "Status pesanan diubah Admin", `Pesanan #${r.o.id} sekarang berstatus "${ORDER_STEPS(r.o.pickup)[st].t}".`, `/pesanan-saya/detail?id=${r.o.id}`);
+  notify("umkm-demo", "Status pesanan diubah Admin", `Pesanan #${r.o.id} sekarang berstatus "${ORDER_STEPS(r.o.pickup, r.o.price === 0)[st].t}".`, `/pesanan-saya/detail?id=${r.o.id}`);
 }
 
 export const kotaOf = (p: Profil) => p.kota || p.address.split(",").pop()?.trim() || "-";
@@ -157,6 +157,23 @@ export const PG_TONE: Record<PenggunaStatus, "ok" | "wait" | "idle"> = {
   ditangguhkan: "wait",
 };
 export const PG_OPTIONS = (["aktif", "belum", "ditangguhkan"] as PenggunaStatus[]).map((v) => ({ v, t: PG_LABEL[v] }));
+
+/**
+ * Tahap workshop, setara tahap pesanan: Dibuka (menerima pendaftar), Penuh (kuota habis), Ditutup (pendaftaran ditutup, acara belum lewat),
+ * Selesai (tanggal acara sudah lewat). `today` = YYYY-MM-DD.
+ */
+export type WsTahap = "buka" | "penuh" | "tutup" | "lewat";
+export const WS_TAHAP: { v: WsTahap; t: string }[] = [
+  { v: "buka", t: "Dibuka" },
+  { v: "penuh", t: "Penuh" },
+  { v: "tutup", t: "Ditutup" },
+  { v: "lewat", t: "Selesai" },
+];
+export function workshopTahap(w: Workshop, tickets: WorkshopTicket[], today: string): WsTahap {
+  if (today && w.date < today) return "lewat";
+  if (w.status === "tutup") return "tutup";
+  return seatsLeft(w, tickets) <= 0 ? "penuh" : "buka";
+}
 
 export const WS_OPTIONS = [
   { v: "buka", t: "Pendaftaran buka" },
