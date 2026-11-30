@@ -13,6 +13,7 @@ import {
 } from "firebase/auth";
 import { deleteField, doc, getDoc, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
 import { CLOUD } from "../../lib/cloud/config";
+import { plain } from "../../lib/cloud/store";
 import { firebaseAuth, firestore } from "../../lib/firebase";
 import { type CloudUserDoc, cloudState, setCloudState } from "./cloud-state";
 import { login, logout, readSession, type Role } from "./session";
@@ -42,7 +43,7 @@ export function startCloudAuth() {
     unsubDoc = onSnapshot(
       ref,
       (snap) => {
-        const d = snap.exists() ? (snap.data() as CloudUserDoc) : null;
+        const d = snap.exists() ? (plain(snap.data()) as CloudUserDoc) : null;
         const verified = firebaseAuth().currentUser?.emailVerified ?? u.emailVerified;
         setCloudState({ uid: u.uid, emailVerified: verified, doc: d });
         if (!d) return; // dokumen dibuat oleh alur daftar atau masuk
@@ -81,7 +82,7 @@ async function ensureProfileDoc(uid: string, d: CloudUserDoc, u: User) {
 async function ensureUserDoc(u: User): Promise<CloudUserDoc> {
   const ref = doc(firestore(), "users", u.uid);
   const snap = await getDoc(ref);
-  if (snap.exists()) return snap.data() as CloudUserDoc;
+  if (snap.exists()) return plain(snap.data()) as CloudUserDoc;
   const d: CloudUserDoc = { role: "pengguna", name: u.displayName || u.email || "Pengguna", email: u.email ?? "", photoURL: u.photoURL ?? "", createdAt: new Date().toISOString() };
   await setDoc(ref, d);
   return d;

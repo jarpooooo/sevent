@@ -28,6 +28,16 @@ type Opts<T> = {
   };
 };
 
+/** Firestore Timestamp (mis. dari serverTimestamp) dijadikan string ISO, karena seluruh aplikasi memakai string tanggal. */
+export const plain = (v: unknown): unknown => {
+  if (v && typeof v === "object") {
+    if (typeof (v as { toDate?: unknown }).toDate === "function") return (v as { toDate: () => Date }).toDate().toISOString();
+    if (Array.isArray(v)) return v.map(plain);
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)]));
+  }
+  return v;
+};
+
 const clean = <V,>(v: V): V => JSON.parse(JSON.stringify(v)) as V; // buang undefined, Firestore menolaknya
 
 /** Hasil tulis yang gagal (mis. ditolak aturan keamanan) dikabarkan lewat peristiwa jendela. */
@@ -75,7 +85,7 @@ export function makeDataStore<T>(o: Opts<T>) {
       unsub = fs.onSnapshot(
         q,
         (snap) => {
-          list = snap.docs.map((d) => ({ ...(d.data() as object), [idField]: d.id }) as T);
+          list = snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T);
           loaded = true;
           emit();
         },

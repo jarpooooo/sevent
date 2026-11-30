@@ -37,7 +37,7 @@ export function ListAkun({ kind }: { kind: Kind }) {
       (a) => `${a.p.business} ${a.p.person} ${kotaOf(a.p)} ${a.p.provinsi ?? ""} ${a.p.needs?.fabric ?? ""} ${a.p.pabrik?.jenisSisa ?? ""} ${a.id}`,
       (a) => vstatus(a.p),
     );
-    return [...f].sort((a, b) => (sort === "nama" ? a.p.business.localeCompare(b.p.business) : b.joined.localeCompare(a.joined)));
+    return [...f].sort((a, b) => (sort === "nama" ? (a.p.business ?? "").localeCompare(b.p.business ?? "") : String(b.joined).localeCompare(String(a.joined))));
   }, [items, q, chip, sort]);
 
   const chips = [{ v: "semua", t: "Semua", n: items.length }, ...VCHIPS.map((v) => ({ v, t: V_LABEL[v], n: items.filter((a) => vstatus(a.p) === v).length }))];

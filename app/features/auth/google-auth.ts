@@ -7,7 +7,7 @@ import {
   signOut,
   type User,
 } from "firebase/auth";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import type { Role } from "./session";
 import { PENDING_ROLE_KEY } from "./google-auth-keys";
 import { firebaseAuth, firestore } from "../../lib/firebase";
@@ -60,7 +60,7 @@ async function hydrateProfile(u: User, chosen: Role): Promise<GoogleLogin> {
       name,
       email,
       photoURL: photoURL ?? "",
-      createdAt: serverTimestamp(),
+      createdAt: new Date().toISOString(),
     });
     return { uid: u.uid, role: chosen, name, email, photoURL, created: true };
   } catch (err) {

@@ -202,6 +202,14 @@ export default function ProfilForm({
     setNote(verify ? "Data terkirim. Admin Kainara memeriksa data dan bukti usahamu." : (CLOUD ? "Profil tersimpan di akunmu." : "Profil tersimpan di browser ini."));
   };
 
+  // Selama menunggu cek Admin, isian terkunci. Pemilik boleh menarik pengajuan untuk mengubah data, lalu mengirim ulang.
+  const unlock = () => {
+    const next: Profil = { ...f, submittedAt: undefined };
+    saveProfil(role, next);
+    setF(next);
+    setNote("Pengajuan ditarik. Ubah datamu, lalu kirim untuk verifikasi lagi.");
+  };
+
   const addDocs = (list: FileList | null) => {
     if (!list) return;
     const files = Array.from(list);
@@ -721,6 +729,11 @@ export default function ProfilForm({
             )}
           </AnimatePresence>
         </div>
+        {submitted && !approved && !simple(kind) && (
+          <button type="button" onClick={unlock} className={`${ghost} flex h-11 items-center gap-2 py-0`}>
+            Tarik pengajuan dan ubah data
+          </button>
+        )}
         {!submitted && !simple(kind) && (
           <button type="button" onClick={() => save(true)} className={`${ghost} flex h-11 items-center gap-2 py-0`}>
             <Send aria-hidden="true" className="size-4" strokeWidth={1.9} />
