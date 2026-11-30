@@ -14,10 +14,10 @@ const Faq = dynamic(() => import("../../features/publik/home/Faq"));
 const CtaFooter = dynamic(() => import("../../features/publik/home/CtaFooter"));
 
 const STORY = [
-  "Sisa kain pabrik sering berakhir menumpuk atau dibakar.",
-  "Di sisi lain, pengrajin UMKM butuh bahan yang jelas asalnya.",
-  "Kainara menyambungkan pabrik dan UMKM sesuai grade kainnya.",
-  "Dari bahan sisa, tumbuh kelas menjahit dan produk siap jual.",
+  "Pada 2024, sekitar 803 ribu ton sampah tekstil tercatat di Indonesia.",
+  "Pada 2023, Indonesia punya 3.775 perusahaan tekstil dan pakaian jadi skala menengah dan besar.",
+  "Bagaimana kalau sisa kain pabrik dipakai lagi? Kainara menghubungkan pabrik berikat dan non-berikat dengan UMKM yang bisa mengolah kainnya.",
+  "Pada 2024, ada sekitar 594 ribu usaha mikro dan kecil pakaian jadi di Indonesia. Bagi sebagian usaha ini, sisa kain bisa jadi bahan untuk karya baru.",
 ];
 
 export const metadata: Metadata = pageMeta(
