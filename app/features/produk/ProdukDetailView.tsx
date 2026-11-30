@@ -147,7 +147,7 @@ export default function ProdukDetailView() {
                     aria-invalid={tried && block === "alamat"}
                     className={`${inputBox} h-auto resize-y py-3 leading-6`}
                   />
-                  <p className="text-[12px] text-text-muted">Ongkir dihitung penjual setelah pembayaran dan dibayar terpisah ke kurir.</p>
+                  <p className="text-[12px] text-text-muted">Pengiriman diatur penjual setelah pembayaran diterima.</p>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor={`${fid}-note`} className="text-[14px] font-medium">

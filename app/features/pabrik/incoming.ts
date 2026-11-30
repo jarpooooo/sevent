@@ -1,16 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
-import { commission } from "../../lib/domain/pricing";
 import { LOTS } from "../../lib/data/seed/lots";
 import type { Grade, PengeluaranStatus } from "../../lib/domain/types";
 import { type Order, useOrders } from "../umkm/pesanan/orders";
 
-export { commission };
-
 /**
  * Pesanan yang masuk ke pabrik (demo). Terdiri dari pesanan yang kamu buat sebagai UMKM di browser
- * ini (nyata untuk demo) dan dua baris contoh. Komisi 2% dihitung dari nilai barang, ditanggung pabrik.
+ * ini (nyata untuk demo) dan dua baris contoh. Potongan marketplace 2% dihitung dari nilai barang, ditanggung pabrik.
  */
 export type Incoming = {
   id: string;
@@ -20,7 +17,7 @@ export type Incoming = {
   unit: "kg" | "pcs";
   qty: number;
   total: number;
-  /** grade lot; Grade C sampai E = Material Connect gratis (Rp0, tanpa komisi) */
+  /** grade lot; Grade C sampai E = Material Connect gratis (Rp0, tanpa potongan marketplace) */
   grade: Grade;
   /** true = pesanan gratis (Grade C sampai E) */
   gratis: boolean;

@@ -131,7 +131,7 @@ export function ListPesanan() {
       items,
       q,
       chip,
-      ({ o }) => `${o.id} ${o.title} ${o.code} ${o.buyer?.business ?? ""} ${o.buyer?.person ?? ""} ${o.courier ?? ""} ${o.pickup}`,
+      ({ o }) => `${o.id} ${o.title} ${o.code} ${o.buyer?.business ?? ""} ${o.buyer?.person ?? ""} ${o.pickup}`,
       ({ o }) => String(o.status),
     );
     return [...f].sort((a, b) => (sort === "nilai" ? b.o.qty * b.o.price - a.o.qty * a.o.price : b.o.createdAt.localeCompare(a.o.createdAt)));
@@ -141,7 +141,7 @@ export function ListPesanan() {
 
   return (
     <div className="flex flex-col gap-7">
-      <PageHead title="Pesanan" desc="Semua pesanan UMKM. Klik baris untuk melihat tahap, Compliance Lock, konfirmasi kurir, dan dokumen, atau ubah tahap langsung dari tabel." />
+      <PageHead title="Pesanan" desc="Semua pesanan UMKM. Klik baris untuk melihat tahap, Compliance Lock, dan dokumen, atau ubah tahap langsung dari tabel." />
       <Toolbar
         q={q}
         onQ={setQ}
@@ -185,7 +185,7 @@ export function ListPesanan() {
               </span>
             </span>,
             o.buyer ? o.buyer.business || o.buyer.person : "Sari Jahit Rumahan",
-            o.pickup === "ambil" ? "Ambil sendiri" : `Diantar ${o.courier === "J&T" ? "J&T" : (o.courier ?? "JNE")}`,
+            o.pickup === "ambil" ? "Ambil sendiri" : "Diantar pabrik",
             <span key="t" className="tabular-nums">
               {rupiah(o.qty * o.price)}
             </span>,

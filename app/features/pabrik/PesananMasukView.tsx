@@ -36,22 +36,22 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   berbayar: {
     place: "Grade A dan B, berbayar",
     title: "Pesanan berbayar",
-    text: "UMKM membayar lewat virtual account PJP. Setelah pembayaran masuk, siapkan barang, lalu tandai siap diambil atau dikirim. Komisi 2% ditanggung pabrik.",
+    text: "UMKM membayar lewat virtual account PJP. Setelah pembayaran masuk, siapkan barang, lalu tandai siap diambil atau dikirim. Potongan marketplace 2% diambil dari penjualan pabrik.",
   },
   free: {
     place: "Grade C, D, dan E, Material Connect",
     title: "Pesanan free",
-    text: "Lot Material Connect dipesan UMKM tanpa pembayaran: material Rp0, tanpa komisi, ongkir ditanggung pabrik. Siapkan dan kirim seperti biasa.",
+    text: "Lot Material Connect dipesan UMKM tanpa pembayaran: material Rp0, tanpa potongan marketplace, diantar pabrik. Siapkan dan kirim seperti biasa.",
   },
 };
 
 function Action({ o }: { o: Incoming }) {
-  if (o.status === 5) return <span className="text-[13px] text-text-muted">{o.gratis ? "Selesai, tanpa komisi" : "Komisi 2% masuk tagihan"}</span>;
+  if (o.status === 5) return <span className="text-[13px] text-text-muted">{o.gratis ? "Selesai, tanpa potongan marketplace" : "Potongan marketplace 2% tercatat"}</span>;
   if (o.status === 4) return <span className="text-[13px] text-text-muted">Masa komplain 48 jam</span>;
   if (o.status === 3) {
     return (
       <span className="text-[13px] text-text-muted">
-        {o.pickup === "ambil" ? "Menunggu konfirmasi UMKM" : "Menunggu konfirmasi kurir lewat admin"}
+        {o.pickup === "ambil" ? "Menunggu konfirmasi UMKM" : "Diantar, menunggu konfirmasi UMKM"}
       </span>
     );
   }

@@ -190,7 +190,8 @@ export default function Ringkasan() {
   const menunggu = akun.filter((a) => vstatus(a.p) === "menunggu");
   const revisi = akun.filter((a) => vstatus(a.p) === "revisi").length;
   const berjalan = pesanan.filter(({ o }) => o.status >= 1 && o.status <= 3).length;
-  const kurir = pesanan.filter(({ o, sample }) => !sample && o.pickup === "kirim" && o.status === 3);
+  // pesanan yang sedang diantar pabrik, menunggu UMKM mengonfirmasi barang tiba
+  const diantar = pesanan.filter(({ o }) => o.pickup === "kirim" && o.status === 3);
   const pgPending = pengguna.filter((u) => !u.sample && u.status === "belum");
   const pgAktif = pengguna.filter((u) => u.status === "aktif").length;
   const totalTiket = pengguna.reduce((n, u) => n + u.ticketCount, 0);
@@ -204,18 +205,17 @@ export default function Ringkasan() {
   const queue = [
     ...menunggu.map((a) => ({ id: a.id, href: `/admin/${a.kind}/detail?id=${a.id}`, t: `Periksa ${a.p.business}`, d: a.kind === "umkm" ? "Verifikasi UMKM" : "Verifikasi pabrik" })),
     ...pgPending.map((u) => ({ id: u.id, href: `/admin/pengguna/detail?id=${encodeURIComponent(u.id)}`, t: `Tinjau akun ${u.akun.name}`, d: "Pengguna belum verifikasi" })),
-    ...kurir.map(({ o }) => ({ id: o.id, href: `/admin/pesanan/detail?id=${o.id}`, t: `Teruskan konfirmasi kurir #${o.id}`, d: `Diantar ${o.courier ?? "kurir"}` })),
   ];
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHead title="Ringkasan" desc="Yang perlu diputuskan hari ini: verifikasi akun UMKM, pabrik, dan pengguna, konfirmasi kurir, serta aktivitas pesanan dan workshop." />
+      <PageHead title="Ringkasan" desc="Yang perlu diputuskan hari ini: verifikasi akun UMKM, pabrik, dan pengguna, pengantaran pesanan, serta aktivitas pesanan dan workshop." />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Kpi i={0} Icon={ShieldAlert} label="Menunggu verifikasi" value={menunggu.length} of={akun.length} hint={`dari ${akun.length} akun UMKM dan pabrik`} />
         <Kpi i={1} Icon={Users} label="Pengguna aktif" value={pgAktif} of={pengguna.length} hint={`dari ${pengguna.length} akun masyarakat umum`} />
         <Kpi i={2} Icon={Truck} label="Pesanan berjalan" value={berjalan} of={pesanan.length} hint={`dari ${pesanan.length} pesanan lot pabrik`} />
-        <Kpi i={3} Icon={PackageCheck} label="Konfirmasi kurir" value={kurir.length} of={pesanan.length} hint={`${revisi} akun usaha perlu revisi`} />
+        <Kpi i={3} Icon={PackageCheck} label="Sedang diantar pabrik" value={diantar.length} of={pesanan.length} hint={`${revisi} akun usaha perlu revisi`} />
         <Kpi i={4} Icon={CalendarDays} label="Workshop dibuka" value={wsBuka} of={workshops.length} hint={`dari ${workshops.length} workshop UMKM`} />
         <Kpi i={5} Icon={Ticket} label="Kursi workshop terisi" value={terisi} of={kursi} hint={`dari ${num(kursi)} kursi di semua workshop`} />
       </div>

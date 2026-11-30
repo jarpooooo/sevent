@@ -14,7 +14,7 @@ import { num, rupiah } from "../../../lib/format";
 import { useProfil, phoneValid, type Profil } from "../../akun/profil";
 import { useAccount, useRole } from "../../auth/session";
 import { etaOf } from "./eta";
-import { addOrder, COURIERS, type Courier, type Pickup, useAvailable } from "./orders";
+import { addOrder, type Pickup, useAvailable } from "./orders";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const card = `${panel} p-6 sm:p-7`;
@@ -31,7 +31,6 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
   const min = Math.min(lot.moq, stock);
   const qty = Math.max(min, Math.min(stock, initialQty));
   const [pickup, setPickup] = useState<Pickup>("ambil");
-  const [courier, setCourier] = useState<Courier>("JNE");
   // Data penerima terisi dari profil (tanpa NIB). Boleh diubah di sini; perubahan hanya berlaku untuk pesanan ini.
   const [person, setPerson] = useState(saved?.person || account?.name || "");
   const [business, setBusiness] = useState(saved?.business || account?.business || "");
@@ -64,7 +63,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
       return;
     }
     // jumlah dari URL bisa apa saja: periksa terhadap stok tersedia sebelum pesanan dibuat
-    const q = quote({ ...lot, stock }, qty, pickup);
+    const q = quote({ ...lot, stock }, qty);
     if (!q.ok) return setBlocked(q.errors.join(" "));
     setBlocked("");
     const order = addOrder({
@@ -76,7 +75,6 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
       price,
       pickup,
       address: pickup === "kirim" ? address.trim() : undefined,
-      courier: pickup === "kirim" ? courier : undefined,
       sellerId: "pabrik",
       // NIB tidak tampil di checkout; ikut tersimpan hanya agar invoice bisa mencetaknya bila ada
       buyer: {
@@ -92,7 +90,6 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
       model: lot.model,
       category: lot.category,
       grade: lot.grade,
-      lotType: lot.lotType,
       origin: lot.origin,
       province: lot.province,
       photo: lot.photo,
@@ -177,8 +174,8 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
           <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
             {(
               [
-                { v: "ambil", t: "Ambil sendiri", s: "Rp0. Ambil di lokasi pabrik." },
-                { v: "kirim", t: "Minta diantar", s: "Ongkir dihitung setelah alamat dikonfirmasi." },
+                { v: "ambil", t: "Ambil sendiri", s: "Gratis. Ambil di lokasi pabrik." },
+                { v: "kirim", t: "Diantar pabrik", s: "Gratis. Pabrik mengantar ke alamatmu." },
               ] as const
             ).map((o) => {
               const on = pickup === o.v;
@@ -224,39 +221,9 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
                 className="overflow-hidden"
               >
                 <div className="pt-5">
-                  <fieldset>
-                    <legend className="text-[14px] font-medium">Kurir</legend>
-                    <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
-                      {COURIERS.map((c) => {
-                        const on = courier === c.v;
-                        return (
-                          <label
-                            key={c.v}
-                            className={`flex cursor-pointer items-center gap-3 rounded-[2px] border px-4 py-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
-                              on ? "border-brand bg-brand-soft" : "border-line bg-card hover:bg-card/70"
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name={`${id}-kurir`}
-                              value={c.v}
-                              checked={on}
-                              onChange={() => setCourier(c.v)}
-                              className="sr-only"
-                            />
-                            <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded-full border ${on ? "border-brand" : "border-border-strong"}`}>
-                              {on && <span className="size-2 rounded-full bg-brand" />}
-                            </span>
-                            <span className="flex h-9 w-[84px] shrink-0 items-center justify-center">
-                              <Image src={c.logo} alt="" width={c.w} height={c.h} className="max-h-7 w-auto max-w-full object-contain" />
-                            </span>
-                            <span className="text-[15px] font-medium">{c.v === "J&T" ? "J&T Express" : "JNE"}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                    <p className="mt-2 text-[12px] text-text-muted">{gratis ? "Ongkir ditanggung pabrik. Kurir yang mengonfirmasi barang sudah tiba." : "Ongkir dibayar langsung ke kurir. Kurir juga yang mengonfirmasi barang sudah tiba."}</p>
-                  </fieldset>
+                  <p className="rounded-[2px] bg-brand-soft px-3.5 py-3 text-[13px] leading-5">
+                    Pabrik yang mengantar pesananmu, gratis dan tanpa pilihan kurir. Kamu mengonfirmasi sendiri setelah barang tiba.
+                  </p>
                   <label htmlFor={`${id}-alamat`} className="mt-5 block text-[14px] font-medium">
                     Alamat pengiriman
                   </label>
@@ -271,7 +238,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
                     className="mt-2 w-full resize-none rounded-[2px] border border-line bg-card p-3.5 text-[15px] outline-none placeholder:text-text-placeholder focus:border-brand"
                   />
                   <p id={`${id}-alamat-err`} role="alert" className="mt-1.5 min-h-5 text-[13px] text-text-soft">
-                    {tried && needAddress ? "Isi alamat lengkap supaya pabrik bisa menghitung ongkir." : ""}
+                    {tried && needAddress ? "Isi alamat lengkap supaya pabrik bisa mengantar pesananmu." : ""}
                   </p>
                 </div>
               </motion.div>
@@ -302,8 +269,8 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
             <dd className="text-[15px]">Rp0</dd>
           </div>
           <div>
-            <dt className="text-[14px] text-text-muted">{pickup === "ambil" ? "Ambil sendiri" : "Ongkir"}</dt>
-            <dd className="text-[15px]">{pickup === "ambil" ? "Rp0" : gratis ? "Ditanggung pabrik" : "Dihitung kemudian"}</dd>
+            <dt className="text-[14px] text-text-muted">{pickup === "ambil" ? "Ambil sendiri" : "Diantar pabrik"}</dt>
+            <dd className="text-[15px]">Gratis</dd>
           </div>
           <div>
             <dt className="text-[14px] text-text-muted">{eta.label}</dt>
@@ -343,7 +310,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
             : "Kamu membayar ke virtual account lewat PJP di langkah berikutnya. Dana ditahan sampai barang diterima, lalu diteruskan ke pabrik."}
         </p>
         <p className="mt-3 text-[12px] leading-[1.45] text-text-muted">
-          {gratis ? "Tanpa komisi platform. Demo: pesanan tersimpan di browser ini." : "Komisi platform 2% ditanggung pabrik, bukan kamu. Demo: tidak ada uang yang bergerak."}
+          {gratis ? "Tanpa potongan marketplace. Demo: pesanan tersimpan di browser ini." : "Potongan marketplace 2% diambil dari penjualan pabrik, bukan darimu. Demo: tidak ada uang yang bergerak."}
         </p>
       </aside>
     </form>

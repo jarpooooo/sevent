@@ -16,7 +16,7 @@ import { isKawasanBerikat, SEKTOR_LABEL } from "../akun/profil";
 import DokumenMenu from "../dokumen/DokumenMenu";
 import { dokUrl } from "../dokumen/links";
 import { LockTiles, LotThumb } from "../pabrik/tiles";
-import { advanceOrder, ORDER_STEPS } from "../umkm/pesanan/orders";
+import { ORDER_STEPS } from "../umkm/pesanan/orders";
 import { adminSetWorkshopStatus, useHydrated, useTickets, useWorkshops } from "../workshop/store";
 import { fmtDate, fmtTime } from "../workshop/ui";
 import {
@@ -27,7 +27,6 @@ import BerkasViewer, { type Berkas } from "./BerkasViewer";
 import { LaporanPabrik, LaporanPengguna, LaporanUmkm } from "./LaporanAkun";
 import { back, Card, Kv, PageHead, StatusEditor } from "./ui";
 
-const btn = "h-11 rounded-[2px] px-5 text-[14px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 const NotFound = ({ href, label }: { href: string; label: string }) => (
   <div className="flex flex-col items-start gap-4">
     <PageHead title="Tidak ditemukan" desc="Data ini tidak ada di browser ini." />
@@ -108,7 +107,7 @@ export function DetailAkun({ kind }: { kind: Kind }) {
               )}
             </dl>
           </Card>
-          <Card title={umkm ? "Laporan penghasilan" : "Laporan keuangan"} desc={umkm ? "Dibuat otomatis dari penjualan workshop dan produk usaha ini, dengan komisi platform 5%." : "Dibuat otomatis dari penjualan lot Grade A dan B pabrik ini, dengan komisi platform 2%."}>
+          <Card title={umkm ? "Laporan penghasilan" : "Laporan pendapatan"} desc={umkm ? "Dibuat otomatis dari penjualan workshop dan produk usaha ini, dengan komisi platform 5%." : "Dibuat otomatis dari penjualan lot Grade A dan B pabrik ini, dengan potongan marketplace 2% di setiap penjualan."}>
             {umkm ? <LaporanUmkm akun={a} /> : <LaporanPabrik akun={a} />}
           </Card>
           <Card title="Alamat dan pajak">
@@ -189,7 +188,7 @@ export function DetailAkun({ kind }: { kind: Kind }) {
 
 const SHORT = ["Dibuat", "Dibayar", "Disiapkan", "Dikirim", "Diterima", "Selesai"];
 
-/** Detail satu pesanan: tahap, Compliance Lock, konfirmasi kurir, dan dokumen. */
+/** Detail satu pesanan: tahap, Compliance Lock, ubah tahap, dan dokumen. */
 export function DetailPesanan() {
   const id = useSearchParams().get("id");
   const r = usePesanan().find(({ o }) => o.id === id);
@@ -234,13 +233,13 @@ export function DetailPesanan() {
             <div className="flex gap-4">
               <LotThumb lot={lot} seed={9} />
               <p className="text-[13px] leading-5 text-text-muted">
-                {lot?.title ?? o.title}. {lot?.category}, {lot?.lotType}. Kode lot {o.code}.
+                {lot?.title ?? o.title}. {lot?.category}. Kode lot {o.code}.
               </p>
             </div>
             <dl className="flex flex-col gap-3">
               <Kv k="Pembeli" v={<Link className="text-brand underline underline-offset-4" href="/admin/umkm/detail?id=umkm-demo">{o.buyer ? o.buyer.business || o.buyer.person : "Sari Jahit Rumahan"}</Link>} />
               <Kv k="Pabrik" v={<Link className="text-brand underline underline-offset-4" href="/admin/pabrik/detail?id=pabrik-demo">CV Contoh Tekstil</Link>} />
-              <Kv k="Penerimaan" v={kirim ? `Diantar kurir ${o.courier === "J&T" ? "J&T Express" : (o.courier ?? "JNE")}` : "Ambil sendiri"} />
+              <Kv k="Penerimaan" v={kirim ? "Diantar pabrik, gratis" : "Ambil sendiri, gratis"} />
               {kirim && <Kv k="Tujuan" v={o.address} />}
               <Kv k="Resi atau kode pickup" v={o.resi} />
               <Kv k="Virtual account" v={o.va} />
@@ -253,13 +252,6 @@ export function DetailPesanan() {
             <LockTiles status={lock} />
             <p className="text-[13px] leading-5 text-text-muted">Hanya EXIM yang menyatakan persyaratan terpenuhi. Barang tidak keluar hanya karena UMKM sudah membayar.</p>
           </Card>
-          {kirim && o.status === 3 && !sample && (
-            <Card title="Konfirmasi kurir" desc="Paket sudah dikirim. Teruskan setelah kurir mengonfirmasi barang sampai.">
-              <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => advanceOrder(o.id)} className={`${btn} bg-brand text-surface hover:bg-brand-hover`}>
-                Teruskan konfirmasi kurir
-              </motion.button>
-            </Card>
-          )}
           <Card title="Ubah tahap manual" desc="Pilih tahap pesanan yang benar, lalu terapkan. Compliance Lock tetap hanya dinyatakan EXIM.">
             <StatusEditor
               options={steps.map((st, i) => ({ v: String(i), t: st.t }))}

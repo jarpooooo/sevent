@@ -160,7 +160,7 @@ export default function BayarView() {
               </div>
               <dl className="flex flex-col gap-3 text-[14px] leading-[17px]">
                 <div className="flex justify-between gap-4"><dt className="text-text-muted">Barang, {num(o.qty)} {o.unit}</dt><dd className="font-medium">{rupiah(total)}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-text-muted">{kirim ? "Ongkir, dibayar ke kurir" : "Ongkir"}</dt><dd className="font-medium">{kirim ? "Di luar total" : "Tidak ada"}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-text-muted">{kirim ? "Diantar pabrik" : "Ambil sendiri"}</dt><dd className="font-medium">Gratis</dd></div>
                 <div className="flex justify-between gap-4"><dt className="text-text-muted">Biaya platform untukmu</dt><dd className="font-medium">Rp0</dd></div>
               </dl>
               <div aria-hidden="true" className="h-px bg-text/10" />

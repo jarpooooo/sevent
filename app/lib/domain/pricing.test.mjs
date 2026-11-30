@@ -15,7 +15,8 @@ test("quote memvalidasi jumlah terhadap MOQ dan stok", () => {
   assert.equal(quote({ ...lot, stock: 3 }, 3, "ambil").ok, true);
   // stok habis: qty 0 tidak boleh lolos
   assert.deepEqual(quote({ ...lot, stock: 0 }, 0, "ambil").errors, ["Stok habis."]);
-  assert.equal(quote(lot, 10, "kirim").shipping, "dihitung-kemudian");
+  // diantar pabrik sama gratisnya dengan ambil sendiri
+  assert.equal(quote(lot, 10, "kirim").shipping, "Rp0");
 });
 
 test("Material Connect mencakup Grade C, D, dan E, gratis Rp0, dan dipesan lewat checkout dengan total Rp0", () => {
@@ -31,11 +32,11 @@ test("Material Connect mencakup Grade C, D, dan E, gratis Rp0, dan dipesan lewat
   assert.equal(unitPriceOf(gradeC), 0);
   assert.equal(unitPriceOf(gradeD), 0);
   assert.equal(unitPriceOf(gradeE), 0);
-  // dipesan lewat checkout seperti biasa, tetapi total Rp0 dan komisi 0
+  // dipesan lewat checkout seperti biasa, tetapi total Rp0 dan potongan marketplace 0
   for (const g of [gradeC, gradeD, gradeE]) {
     const q = quote(g, 10, "ambil");
     assert.equal(q.ok, true);
     assert.equal(q.subtotal, 0);
-    assert.equal(q.commission, 0);
+    assert.equal(q.marketplaceCut, 0);
   }
 });

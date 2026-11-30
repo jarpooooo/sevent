@@ -1,14 +1,14 @@
 import { monthOf } from "../domain/commerce";
 import { num } from "../format";
-import { COMMISSION_RATE, commission } from "../domain/pricing";
+import { MARKETPLACE_CUT_RATE, marketplaceCut } from "../domain/pricing";
 import type { PabrikLedgerRecord } from "../domain/pabrik-analytics";
 
 /**
- * Laporan keuangan pabrik dari buku besar penjualan Grade A-B (template laporan-keuangan-pabrik.docx).
- * Komisi 2% ditanggung pabrik. Material Connect (Grade C-D) gratis, tidak masuk omzet maupun komisi, hanya dicatat di catatan.
+ * Laporan pendapatan pabrik dari buku besar penjualan Grade A-B (template laporan-pendapatan-pabrik.docx).
+ * Setiap penjualan dipotong 2% untuk marketplace. Material Connect (Grade C-E) gratis, tidak masuk omzet maupun potongan, hanya dicatat di catatan.
  * Angka ditulis tanpa "Rp" karena kepala kolom template sudah menyebut "(Rp)".
  */
-export const KEUANGAN_PABRIK_TEMPLATE = "laporan-keuangan-pabrik.docx";
+export const PENDAPATAN_PABRIK_TEMPLATE = "laporan-pendapatan-pabrik.docx";
 
 const tanggal = (d: Date | string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 const stamp = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -19,7 +19,7 @@ export const bulanLabel = (ym: string) => {
 
 const paidAt = (r: PabrikLedgerRecord) => r.paidAt ?? r.createdAt;
 
-export type KeuanganPabrikInput = {
+export type PendapatanPabrikInput = {
   /** semua baris buku besar pabrik; yang bukan Grade A-B atau belum dibayar disaring di sini */
   records: PabrikLedgerRecord[];
   /** "2026-11", atau kosong untuk semua periode */
@@ -34,34 +34,34 @@ export type KeuanganPabrikInput = {
 };
 
 /** Baris yang masuk laporan: sudah dibayar, bernilai, sesuai kategori dan bulan, urut tanggal bayar. */
-export const keuanganRows = (records: PabrikLedgerRecord[], bulan: string, kategori: string) =>
+export const pendapatanRows = (records: PabrikLedgerRecord[], bulan: string, kategori: string) =>
   records
     .filter((r) => r.status >= 1 && r.total > 0)
     .filter((r) => !kategori || r.category === kategori)
     .filter((r) => !bulan || monthOf(paidAt(r)) === bulan)
     .sort((a, b) => paidAt(a).localeCompare(paidAt(b)));
 
-/** Komisi dihitung per kategori lalu dijumlah, supaya total laporan sama dengan jumlah barisnya. */
-const komisiOf = (rows: PabrikLedgerRecord[]) => {
+/** Potongan marketplace dihitung per kategori lalu dijumlah, supaya total laporan sama dengan jumlah barisnya. */
+const potonganOf = (rows: PabrikLedgerRecord[]) => {
   const by = new Map<string, number>();
   rows.forEach((r) => by.set(r.category, (by.get(r.category) ?? 0) + r.total));
-  return [...by.values()].reduce((n, v) => n + commission(v), 0);
+  return [...by.values()].reduce((n, v) => n + marketplaceCut(v), 0);
 };
 
 const rekap = (rows: PabrikLedgerRecord[]) => {
   const omzet = rows.reduce((n, r) => n + r.total, 0);
-  const komisi = komisiOf(rows);
-  return { transaksi: num(rows.length), omzet: num(omzet), komisi: num(komisi), bersih: num(omzet - komisi) };
+  const potongan = potonganOf(rows);
+  return { transaksi: num(rows.length), omzet: num(omzet), komisi: num(potongan), bersih: num(omzet - potongan) };
 };
 
-export function keuanganPabrikContext(i: KeuanganPabrikInput): Record<string, unknown> {
-  const rows = keuanganRows(i.records, i.bulan, i.kategori);
+export function pendapatanPabrikContext(i: PendapatanPabrikInput): Record<string, unknown> {
+  const rows = pendapatanRows(i.records, i.bulan, i.kategori);
   const omzet = rows.reduce((n, r) => n + r.total, 0);
-  const komisi = komisiOf(rows);
+  const potongan = potonganOf(rows);
 
   const months = [...new Set(rows.map((r) => monthOf(paidAt(r))))].sort();
   const perBulan = months.map((m) => ({ bulan: bulanLabel(m), ...rekap(rows.filter((r) => monthOf(paidAt(r)) === m)) }));
-  const selisih = komisi - months.reduce((n, m) => n + komisiOf(rows.filter((r) => monthOf(paidAt(r)) === m)), 0);
+  const selisih = potongan - months.reduce((n, m) => n + potonganOf(rows.filter((r) => monthOf(paidAt(r)) === m)), 0);
 
   const cats = [...new Set(rows.map((r) => r.category))].sort();
   const perKategori = cats.map((c) => ({ sumber: c, ...rekap(rows.filter((r) => r.category === c)) }));
@@ -83,22 +83,22 @@ export function keuanganPabrikContext(i: KeuanganPabrikInput): Record<string, un
       : "Seluruh periode, belum ada transaksi";
 
   const notes = [
-    selisih ? `Komisi dibulatkan per kategori; jumlah komisi per bulan berbeda Rp${num(Math.abs(selisih))} dari total karena pembulatan.` : "",
-    i.connect.count ? `Di luar laporan ini: Material Connect ${num(i.connect.count)} permintaan (${num(i.connect.kg)} kg), gratis Rp0 dan komisi Rp0.` : "",
+    selisih ? `Potongan marketplace dibulatkan per kategori; jumlah potongan per bulan berbeda Rp${num(Math.abs(selisih))} dari total karena pembulatan.` : "",
+    i.connect.count ? `Di luar laporan ini: Material Connect ${num(i.connect.count)} permintaan (${num(i.connect.kg)} kg), gratis Rp0 dan tanpa potongan.` : "",
   ].filter(Boolean);
 
   return {
-    nomor_laporan: `LKP-${i.ownerId.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase() || "PABRIK"}-${i.bulan ? i.bulan.replace("-", "") : "SEMUA"}`,
+    nomor_laporan: `LPP-${i.ownerId.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase() || "PABRIK"}-${i.bulan ? i.bulan.replace("-", "") : "SEMUA"}`,
     tanggal_laporan: tanggal(i.now),
     usaha_nama: i.pabrik,
     periode_label: periode,
     sumber_label: i.kategori || "Semua kategori",
-    persen_komisi: `${Math.round(COMMISSION_RATE * 100)}%`,
+    persen_komisi: `${Math.round(MARKETPLACE_CUT_RATE * 100)}%`,
 
     total_omzet: num(omzet),
     jumlah_transaksi: num(rows.length),
-    total_komisi: num(komisi),
-    total_bersih: num(omzet - komisi),
+    total_komisi: num(potongan),
+    total_bersih: num(omzet - potongan),
 
     per_sumber: perKategori,
     per_bulan: perBulan,

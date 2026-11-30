@@ -21,7 +21,7 @@ function stagesOf(l: PabrikLot): Stage[] {
     { t: "Diperiksa", d: now === 1 ? "Tim sedang memeriksa lot" : "Lolos pemeriksaan tim", state: st(1) },
     { t: "Tayang", d: "Terlihat oleh UMKM", state: st(2) },
     { t: "Terjual", d: sold > 0 ? `${num(sold)} kg terjual dari ${num(l.capacity)} kg` : "Belum ada pesanan", state: st(3) },
-    { t: "Selesai", d: "Komisi menunggu", state: st(4) },
+    { t: "Selesai", d: "Potongan menunggu", state: st(4) },
   ];
 }
 

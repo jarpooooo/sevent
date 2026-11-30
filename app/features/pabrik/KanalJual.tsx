@@ -3,7 +3,7 @@
 import { Handshake, MapPin } from "lucide-react";
 import { useId } from "react";
 import { inputBox, panel } from "../../components/ui/styles";
-import { COMMISSION_RATE } from "../../lib/domain/pricing";
+import { MARKETPLACE_CUT_RATE } from "../../lib/domain/pricing";
 import { rupiah } from "../../lib/format";
 
 export type Kanal = {
@@ -29,8 +29,8 @@ export const kanalHarga = (k: Kanal, connect = false) => (connect ? "Gratis (Rp0
 
 /**
  * Pengaturan harga dan jalur distribusi:
- * - Grade A & B masuk ke Harga tetap regional (berbayar, komisi 2% pabrik).
- * - Grade C, D, dan E serta Mixed Textile Scraps otomatis masuk ke Material Connect (Rp0 gratis, tanpa komisi, ongkir pabrik).
+ * - Grade A & B masuk ke Harga tetap regional (berbayar, potongan marketplace 2% dari penjualan pabrik).
+ * - Grade C, D, dan E serta Mixed Textile Scraps otomatis masuk ke Material Connect (Rp0 gratis, tanpa potongan marketplace, diantar pabrik).
  */
 export default function KanalJual({
   k,
@@ -71,7 +71,7 @@ export default function KanalJual({
           </span>
           <span className={`text-[13px] leading-5 ${connect ? "text-text-soft" : "text-on-dark-muted"}`}>
             {connect
-              ? "Lot Grade C, D, dan E serta potongan campuran disalurkan gratis (Rp0) langsung ke jaringan UMKM pengolah. Tanpa checkout, tanpa komisi 2%, tanpa pencatatan omzet, dan ongkir ditanggung pabrik."
+              ? "Lot Grade C, D, dan E serta potongan campuran disalurkan gratis (Rp0) langsung ke jaringan UMKM pengolah. Tanpa pembayaran, tanpa potongan marketplace 2%, tanpa pencatatan omzet, dan diantar pabrik."
               : "Satu harga tetap per kg. Terlihat UMKM dalam radius 50 km dari pabrik dan bisa dibeli sebagian sesuai MOQ."}
           </span>
         </div>
@@ -84,8 +84,8 @@ export default function KanalJual({
             <dd className="mt-0.5 font-medium text-brand">Rp0 (Gratis)</dd>
           </div>
           <div>
-            <dt className="text-text-muted">Komisi platform</dt>
-            <dd className="mt-0.5 font-medium text-text">Rp0 (Tanpa komisi)</dd>
+            <dt className="text-text-muted">Potongan marketplace</dt>
+            <dd className="mt-0.5 font-medium text-text">Rp0 (Tanpa potongan)</dd>
           </div>
           <div>
             <dt className="text-text-muted">Biaya kirim</dt>
@@ -112,8 +112,8 @@ export default function KanalJual({
           ) : (
             <p className="text-[13px] text-text-muted">
               Hasil bersih untukmu sekitar{" "}
-              <span className="font-medium text-text">{rupiah(Math.round(harga * (1 - COMMISSION_RATE)))}</span> per kg,
-              setelah komisi 2% yang ditanggung pabrik.
+              <span className="font-medium text-text">{rupiah(Math.round(harga * (1 - MARKETPLACE_CUT_RATE)))}</span> per kg,
+              setelah potongan marketplace 2% yang ditanggung pabrik.
             </p>
           )}
         </div>

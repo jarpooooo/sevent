@@ -109,7 +109,7 @@ export default function UmkmDemo() {
         </h2>
         <p className="mt-6 text-[16px] leading-6 text-text-muted">
           Simulasi biaya bahan untuk UMKM. Pilih daerah dan grade, lalu geser kebutuhan per bulan. Grade A dan B berbayar;
-          perca Grade C, D, dan E disalurkan gratis (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik.
+          perca Grade C, D, dan E disalurkan gratis (Rp0) lewat Material Connect dan diantar pabrik.
         </p>
 
         <div className="mt-7 flex flex-wrap items-start gap-4">
@@ -258,7 +258,7 @@ export default function UmkmDemo() {
         </div>
         <p className="mt-6 text-[14px] leading-[1.45] text-text-muted">
           {gratis
-            ? "Grade C sampai E disalurkan gratis lewat Material Connect: material Rp0, ongkir ditanggung pabrik. Bukan penawaran."
+            ? "Grade C sampai E disalurkan gratis lewat Material Connect: material Rp0, diantar pabrik. Bukan penawaran."
             : region
               ? "Angka contoh untuk demo, bukan harga pasar. Biaya = kebutuhan × harga per kg."
               : "Pilih daerah untuk melihat harga. Angka contoh demo, bukan penawaran."}

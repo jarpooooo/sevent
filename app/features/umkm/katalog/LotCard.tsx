@@ -63,7 +63,7 @@ function Price({ lot }: { lot: Lot }) {
     return (
       <p className="flex items-baseline gap-1.5 whitespace-nowrap">
         <span className="font-display text-[18px] tracking-[-0.01em] text-brand">Gratis</span>
-        <span className="text-[12px] text-text-muted">Rp0, ongkir pabrik</span>
+        <span className="text-[12px] text-text-muted">Rp0, diantar pabrik</span>
       </p>
     );
   }
@@ -124,14 +124,9 @@ export function LotCard({ lot, index = 0, aboveFold = false }: { lot: Lot; index
           origin={{ x: 0.5, y: 0.5 }}
           className="absolute inset-0"
         />
-        <span className="absolute left-0 top-0 z-10">
+        {/* Penanda grade di pojok kanan atas (menggantikan tanda plus) */}
+        <span className="absolute right-0 top-0 z-10">
           <GradeTile lot={lot} />
-        </span>
-        <span
-          aria-hidden="true"
-          className="absolute right-0 top-0 z-10 flex size-14 items-center justify-center bg-surface text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-surface group-focus-visible:bg-brand group-focus-visible:text-surface"
-        >
-          <Icon name="plus" size={20} />
         </span>
       </div>
 

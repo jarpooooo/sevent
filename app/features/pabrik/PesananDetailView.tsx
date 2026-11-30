@@ -81,7 +81,7 @@ function Detail({ o }: { o: Order }) {
   };
 
   const whyNotPrepare = [!opnameOk && "isi tanggal stock opname dan stok fisik", !lotOk && "lengkapi HS Code, negara asal, dan asal bahan lot"].filter(Boolean) as string[];
-  const whyNotSend = [lock !== "terpenuhi" && "tunggu EXIM menyatakan persyaratan terpenuhi", !resi.trim() && (kirim ? "isi nomor resi" : "isi kode pickup")].filter(Boolean) as string[];
+  const whyNotSend = [lock !== "terpenuhi" && "tunggu EXIM menyatakan persyaratan terpenuhi", !resi.trim() && (kirim ? "isi nomor surat jalan" : "isi kode pickup")].filter(Boolean) as string[];
 
   return (
     <PabrikPage
@@ -101,21 +101,21 @@ function Detail({ o }: { o: Order }) {
             <div className="flex gap-4">
               <LotThumb lot={lot} seed={11} />
               <p className="text-[13px] leading-5 text-text-muted">
-                {lot?.title ?? o.title}. {lot?.category}, {lot?.lotType}.
+                {lot?.title ?? o.title}. {lot?.category}.
               </p>
             </div>
             <dl className="flex flex-col gap-3">
               <Row k="Lot" v={`${lot?.title ?? o.title}, ${o.code}`} />
               <Row k="Jumlah" v={`${num(o.qty)} ${o.unit}, ${o.price === 0 ? "gratis (Material Connect)" : rupiah(o.qty * o.price)}`} />
               <Row k="Pembeli" v={o.buyer ? `${o.buyer.business || o.buyer.person}, ${o.buyer.phone}` : "-"} />
-              <Row k="Penerimaan" v={kirim ? `Diantar kurir ${o.courier === "J&T" ? "J&T Express" : (o.courier ?? "JNE")}` : "Ambil sendiri"} />
+              <Row k="Penerimaan" v={kirim ? "Diantar pabrik, gratis (tanpa kurir)" : "Ambil sendiri, gratis"} />
               {kirim && <Row k="Tujuan" v={o.address ?? "-"} />}
             </dl>
           </section>
 
           <section aria-label="Stock opname dan pengiriman" className={`${panel} flex flex-col gap-5 p-[25px]`}>
             <div className="flex flex-col gap-1">
-              <Title icon={ClipboardList}>Stock opname dan {kirim ? "resi" : "kode pickup"}</Title>
+              <Title icon={ClipboardList}>Stock opname dan {kirim ? "surat jalan" : "kode pickup"}</Title>
               <p className="max-w-[640px] text-[13px] leading-5 text-text-muted">
                 Reservasi dan pembayaran bukan pengeluaran fisik. Stok fisik dicocokkan dengan catatan sistem sebelum barang keluar.
               </p>
@@ -130,7 +130,7 @@ function Detail({ o }: { o: Order }) {
               <Field label="Referensi IT Inventory" hint="Boleh kosong." htmlFor={`${id}-inv`}>
                 <input id={`${id}-inv`} className={inputBox} value={inv} onChange={(e) => setInv(e.target.value)} />
               </Field>
-              <Field label={kirim ? "Nomor resi kurir" : "Kode pickup"} hint={kirim ? "Diisi saat barang diserahkan ke kurir." : "Kode yang ditunjukkan pembeli saat mengambil."} htmlFor={`${id}-resi`}>
+              <Field label={kirim ? "Nomor surat jalan" : "Kode pickup"} hint={kirim ? "Diisi saat pabrik mengantar barang (nomor surat jalan atau nama pengantar)." : "Kode yang ditunjukkan pembeli saat mengambil."} htmlFor={`${id}-resi`}>
                 <input id={`${id}-resi`} className={inputBox} value={resi} onChange={(e) => setResi(e.target.value)} />
               </Field>
             </Grid>

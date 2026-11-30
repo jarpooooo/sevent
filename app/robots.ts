@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: { userAgent: "*", allow: "/", disallow: [
         // halaman akun, kerja, transaksi, dan detail berbasis ?id= (isinya hanya ada di browser pengguna)
         "/profil", "/dokumen", "/masuk", "/verifikasi",
-        "/lot-saya", "/pesanan-masuk", "/tagihan-komisi", "/pemeriksaan-exim", "/admin",
+        "/lot-saya", "/pesanan-masuk", "/pendapatan-pabrik", "/pemeriksaan-exim", "/admin",
         "/checkout", "/pesanan-saya", "/pendapatan", "/kelola-workshop", "/produk-saya",
         "/pembayaran", "/pembelian", "/workshop-saya", "/workshop/detail", "/produk/detail",
       ] },

@@ -42,8 +42,7 @@ export default function BerhasilView() {
     ["Nomor pesanan", `#${o.id}`],
     ["Barang", `${o.title}, ${num(o.qty)} ${o.unit}`],
     ...(o.buyer ? ([["Penerima", `${o.buyer.person}${o.buyer.business ? `, ${o.buyer.business}` : ""}`], ["Telepon", o.buyer.phone]] as [string, string][]) : []),
-    ["Penerimaan", o.pickup === "ambil" ? "Ambil sendiri di pabrik" : `Diantar ke ${o.address ?? "alamatmu"}`],
-    ...(o.pickup === "kirim" && o.courier ? ([["Kurir", o.courier === "J&T" ? "J&T Express" : "JNE"]] as [string, string][]) : []),
+    ["Penerimaan", o.pickup === "ambil" ? "Ambil sendiri di pabrik, gratis" : `Diantar pabrik ke ${o.address ?? "alamatmu"}, gratis`],
     [eta.label, eta.range],
     ...(o.price === 0
       ? ([["Biaya", "Gratis (Material Connect), tanpa pembayaran"], ["Waktu konfirmasi", stamp(o.paidAt)]] as [string, string][])
@@ -69,7 +68,7 @@ export default function BerhasilView() {
             </h1>
             <p className="max-w-[560px] text-[15px] leading-[22px] text-text-muted">
               {o.price === 0
-                ? "Material ini gratis, jadi tidak ada pembayaran dan tidak ada komisi. Ongkir ditanggung pabrik. Pabrik sekarang menyiapkan lotmu."
+                ? "Material ini gratis, jadi tidak ada pembayaran dan tidak ada potongan marketplace. Pabrik sekarang menyiapkan dan mengantar lotmu."
                 : paid
                 ? `${rupiah(total)} sudah masuk. PJP menahan dana sampai barang diterima, lalu meneruskannya ke pabrik. Pabrik sekarang menyiapkan lotmu.`
                 : "Pesanan sudah dibuat, tetapi pembayaran ke virtual account belum masuk."}

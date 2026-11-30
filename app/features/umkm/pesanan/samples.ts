@@ -9,7 +9,7 @@ const sampleOf = (slug: string, id: string, qty: number, pickup: Order["pickup"]
     sample: true,
     o: {
       id, slug, code: l.code, title: l.title, unit: l.unit, qty, price: l.price ?? 0, pickup, status,
-      createdAt: at, model: l.model, category: l.category, lotType: l.lotType, origin: l.origin,
+      createdAt: at, model: l.model, category: l.category, origin: l.origin,
       province: l.province, photo: l.photo, focus: l.focus, alt: l.alt,
       address: pickup === "kirim" ? "Jl. Contoh No. 12, Bantul" : undefined,
     },

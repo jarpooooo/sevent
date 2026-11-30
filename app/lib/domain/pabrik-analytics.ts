@@ -1,3 +1,4 @@
+import { MARKETPLACE_CUT_RATE } from "./pricing";
 import type { Category, Grade, Lot, Order, OrderStatus, Unit } from "./types";
 
 /**
@@ -6,8 +7,8 @@ import type { Category, Grade, Lot, Order, OrderStatus, Unit } from "./types";
  * Siap untuk backend (REST / Firestore):
  *  - Backend cukup mengembalikan array `PabrikLedgerRecord` (atau hasil `buildWeeklyHistogram` /
  *    `buildDailyHistogram` langsung dari server) tanpa mengubah komponen grafik di klien.
- *  - Hanya lot berbayar (Grade A & B) yang masuk omzet dan komisi 2%.
- *  - Lot Material Connect (Grade C, D, E atau Mixed Textile Scraps) selalu bernilai Rp0, tanpa komisi,
+ *  - Hanya lot berbayar (Grade A & B) yang masuk omzet dan potongan marketplace 2%.
+ *  - Lot Material Connect (Grade C, D, E atau Mixed Textile Scraps) selalu bernilai Rp0, tanpa potongan marketplace,
  *    dan tidak dihitung ke omzet.
  */
 
@@ -94,14 +95,13 @@ export type HistogramSeries = {
   paidOrderCount: number;
   pendingValue: number;
   pendingCount: number;
-  commission2Pct: number;
+  marketplaceCut: number;
   factoryNet: number;
   totalKg: number;
   topSeries: { key: PabrikSeriesKey; value: number; sharePct: number } | null;
 };
 
 const DAY_MS = 86_400_000;
-const COMMISSION_RATE = 0.02;
 
 const isConnectCategoryOrGrade = (category: Category, grade?: Grade) =>
   category === "Mixed Textile Scraps" || (grade !== undefined && grade >= "C");
@@ -162,7 +162,7 @@ function finalizeSeries(
   const pendingTiles = allTiles.filter((t) => t.pending);
   const pendingValue = pendingTiles.reduce((n, t) => n + t.value, 0);
   const maxBucketTotal = Math.max(0, ...buckets.map((b) => b.total));
-  const commission2Pct = Math.round(totalValue * COMMISSION_RATE);
+  const marketplaceCut = Math.round(totalValue * MARKETPLACE_CUT_RATE);
   const bySeries = PABRIK_SERIES_KEYS.map((key) => ({
     key,
     value: allTiles.filter((t) => t.series === key).reduce((n, t) => n + t.value, 0),
@@ -186,8 +186,8 @@ function finalizeSeries(
     paidOrderCount: allTiles.length,
     pendingValue,
     pendingCount: pendingTiles.length,
-    commission2Pct,
-    factoryNet: totalValue - commission2Pct,
+    marketplaceCut,
+    factoryNet: totalValue - marketplaceCut,
     totalKg: allTiles.reduce((n, t) => n + t.kg, 0),
     topSeries: top,
   };
@@ -257,7 +257,7 @@ export function buildWeeklyHistogram(
 
 /**
  * Histogram penjualan harian (default 7 hari terakhir, hari ini paling kanan).
- * Dipakai pada halaman Tagihan komisi & siap menerima data langsung dari backend.
+ * Dipakai pada halaman Pendapatan pabrik & siap menerima data langsung dari backend.
  */
 export function buildDailyHistogram(
   records: PabrikLedgerRecord[],

@@ -69,7 +69,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
               {grade && (
                 <li className={`rounded-full px-2.5 py-1 font-medium text-text ${gratis ? "bg-accent" : "bg-brand-soft"}`}>Grade {grade}</li>
               )}
-              {[o.category, o.lotType, gratis ? "Material Connect" : (BUY_MODEL_LABEL[o.model] ?? "Harga")].filter(Boolean).map((c) => (
+              {[o.category, gratis ? "Material Connect" : (BUY_MODEL_LABEL[o.model] ?? "Harga")].filter(Boolean).map((c) => (
                 <li key={c} className="rounded-full bg-brand-soft/70 px-2.5 py-1 text-text">
                   {c}
                 </li>
@@ -153,14 +153,14 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
                 rows={[
                   ["Barang", `${num(o.qty)} ${o.unit} × ${rupiah(o.price)} = ${rupiah(total)}`],
                   ["Biaya platform", "Rp0, UMKM tidak membayar"],
-                  ["Ongkir", o.pickup === "ambil" ? "Tidak ada, ambil sendiri" : "Dibayar ke kurir, di luar total"],
+                  ["Pengiriman", o.pickup === "ambil" ? "Ambil sendiri, gratis" : "Diantar pabrik, gratis"],
                   ["Transfer", `${rupiah(total)} langsung ke pabrik`],
                 ]}
               />
               <Dl
                 title="Penerimaan"
                 rows={[
-                  ["Cara terima", o.pickup === "ambil" ? "Ambil sendiri" : "Diantar"],
+                  ["Cara terima", o.pickup === "ambil" ? "Ambil sendiri" : "Diantar pabrik"],
                   [o.pickup === "ambil" ? "Lokasi" : "Alamat", o.pickup === "ambil" ? `Pabrik Contoh, ${place}` : (o.address ?? "-")],
                   ["Dipesan", when(o.createdAt)],
                   ["Komplain", `${COMPLAINT_HOURS} jam setelah barang diterima`],
@@ -169,12 +169,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-              {o.status === 3 && !sample && o.pickup === "kirim" && (
-                <p className="rounded-[2px] bg-warn-soft px-3.5 py-3 text-[13px] leading-5">
-                  Menunggu konfirmasi kurir lewat admin.
-                </p>
-              )}
-              {o.status === 3 && !sample && o.pickup === "ambil" && (
+              {o.status === 3 && !sample && (
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.98 }}
@@ -226,10 +221,10 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
                 {sample
                   ? "Contoh agar alur terlihat. Pesanan sungguhanmu muncul di sini setelah checkout."
                   : next
-                    ? o.pickup === "kirim" && o.status >= 3
-                      ? `Selanjutnya: ${next.t}. Diantar: kurir ${o.courier ?? "(JNE atau J&T)"} yang mengonfirmasi, diteruskan ke panel admin. Konfirmasi kurir diteruskan lewat Panel admin (demo).`
-                      : `Selanjutnya: ${next.t}. Tombol simulasi mewakili pabrik dan kurir (demo).`
-                    : "Transaksi selesai. Komisi 2% dicatat dan ditanggung pabrik."}
+                    ? o.status >= 3
+                      ? `Selanjutnya: ${next.t}. Kamu yang mengonfirmasi setelah barang ${o.pickup === "kirim" ? "diantar pabrik" : "kamu ambil"}.`
+                      : `Selanjutnya: ${next.t}. Tombol simulasi mewakili pabrik (demo).`
+                    : "Transaksi selesai. Potongan marketplace 2% dicatat dari penjualan pabrik."}
               </p>
             </div>
           </div>

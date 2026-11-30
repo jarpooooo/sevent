@@ -19,7 +19,7 @@ const NOTIFS: Record<Role, { t: string; d: string; when: string; unread: boolean
   ],
   admin: [
     { t: "Verifikasi menunggu", d: "Ada akun yang menunggu pemeriksaan di Panel admin.", when: "Baru", unread: true },
-    { t: "Konfirmasi kurir menunggu", d: "Paket terkirim perlu dikonfirmasi lewat kurir.", when: "Kemarin", unread: false },
+    { t: "Konfirmasi penerimaan menunggu", d: "Pesanan yang diantar pabrik perlu kamu konfirmasi setelah tiba.", when: "Kemarin", unread: false },
   ],
   pengguna: [
     { t: "Workshop baru dibuka", d: "Lihat jadwal workshop offline dari UMKM di menu Workshop.", when: "Baru", unread: true },

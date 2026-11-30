@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import MosaicCover from "../../components/mosaic/MosaicCover";
 import { Icon } from "../../components/ui/icons";
+import { Pager, ROWS, useGridColumns, usePaged } from "../../components/ui/paging";
 import { type Product, type ProductOrder, stockLeft } from "../../lib/domain/commerce";
 import { num, rupiah } from "../../lib/format";
 import { usePengguna } from "../auth/pengguna";
@@ -81,6 +82,9 @@ export default function ProdukView() {
     return products.filter((p) => p.status === "aktif").filter((p) => !s || `${p.name} ${p.seller} ${p.description}`.toLowerCase().includes(s));
   }, [products, q]);
 
+  const cols = useGridColumns({ sm: 2, lg: 3, xl: 4 });
+  const [anchor, paged] = usePaged(list, cols * ROWS, q);
+
   return (
     <section aria-label="Produk" className="pt-[72px]">
       <div className="mx-auto max-w-[1440px] px-5 pb-16 sm:px-10 lg:px-16">
@@ -110,11 +114,11 @@ export default function ProdukView() {
         <p role="status" className="pt-6 text-[12px] tabular-nums text-text-muted">
           {list.length} produk
         </p>
-        <div className="pt-4">
+        <div ref={anchor} className="scroll-mt-24 pt-4">
           {list.length > 0 ? (
             <motion.ul layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               <AnimatePresence mode="popLayout" initial={false}>
-                {list.map((p, i) => (
+                {paged.slice.map((p, i) => (
                   <motion.li key={p.id} layout="position" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
                     <ProductCard p={p} orders={orders} index={i} aboveFold={i < 2} />
                   </motion.li>
@@ -130,6 +134,7 @@ export default function ProdukView() {
               </Link>
             </div>
           )}
+          <Pager {...paged} noun="produk" />
         </div>
         <p className="pt-12 text-[12px] text-text-muted">Produk, harga, dan stok di halaman ini adalah contoh demo untuk mock up.</p>
       </div>

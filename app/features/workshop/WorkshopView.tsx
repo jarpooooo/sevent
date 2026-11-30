@@ -2,6 +2,7 @@
 
 import { AnimatePresence, m as motion } from "motion/react";
 import { useMemo, useState } from "react";
+import { Pager, ROWS, useGridColumns, usePaged } from "../../components/ui/paging";
 import { Icon } from "../../components/ui/icons";
 import { usePengguna } from "../auth/pengguna";
 import { useTickets, useToday, useWorkshops } from "./store";
@@ -33,6 +34,9 @@ export default function WorkshopView() {
       // yang masih bisa diikuti dulu, lalu tanggal terdekat
       .sort((a, b) => Number(a.status !== "buka" || a.date < today) - Number(b.status !== "buka" || b.date < today) || a.date.localeCompare(b.date));
   }, [all, filter, q, today]);
+
+  const cols = useGridColumns({ sm: 2, lg: 3 });
+  const [anchor, paged] = usePaged(list, cols * ROWS, `${filter}|${q}`);
 
   return (
     <section aria-label="Workshop" className="pt-[72px]">
@@ -84,11 +88,11 @@ export default function WorkshopView() {
           {list.length} workshop
         </p>
 
-        <div className="pt-4">
+        <div ref={anchor} className="scroll-mt-24 pt-4">
           {list.length > 0 ? (
             <motion.ul layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence mode="popLayout" initial={false}>
-                {list.map((w, i) => (
+                {paged.slice.map((w, i) => (
                   <motion.li
                     key={w.id}
                     layout="position"
@@ -117,6 +121,7 @@ export default function WorkshopView() {
               </button>
             </div>
           )}
+          <Pager {...paged} noun="workshop" />
         </div>
 
         <p className="pt-12 text-[12px] text-text-muted">Workshop, penyelenggara, dan harga di halaman ini adalah contoh demo untuk mock up.</p>

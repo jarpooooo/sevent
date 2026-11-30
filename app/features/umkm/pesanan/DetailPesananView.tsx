@@ -23,7 +23,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const REFUND: [string, string][] = [
   ["Pabrik batal, stok habis, atau ekspor ditolak", "Refund penuh"],
   ["Berat kurang atau tidak sesuai bukti", "Dicek dengan foto timbangan, lalu dikoreksi"],
-  ["Rusak di pengiriman", "Klaim ke kurir atau asuransi"],
+  ["Rusak saat diantar", "Hubungi pabrik, lampirkan foto"],
   ["Barang tidak diambil pembeli", "Jadwal ulang, lalu dibatalkan"],
 ];
 
@@ -131,14 +131,11 @@ export default function DetailPesananView() {
             {kirim ? (
               <Card title="Pengiriman">
                 <dl className="flex flex-col gap-3">
-                  <Row k="Kurir" v={`${o.courier === "J&T" ? "J&T Express" : (o.courier ?? "JNE atau J&T")}, ongkir dibayar ke kurir`} />
-                  <Row k="Nomor resi" v={o.status >= 3 ? "Diisi pabrik saat dikirim (contoh demo)" : "Muncul setelah barang dikirim"} />
+                  <Row k="Diantar oleh" v="Pabrik, gratis" />
+                  <Row k="Surat jalan" v={o.status >= 3 ? (o.resi ?? "Diisi pabrik saat mengantar") : "Muncul saat pabrik mengantar"} />
                   <Row k="Tujuan" v={o.address ?? "-"} />
                   {o.buyer && <Row k="Penerima" v={`${o.buyer.person}, ${o.buyer.phone}`} />}
-                  <Row
-                    k="Konfirmasi diterima"
-                    v={`Oleh kurir ${o.courier ?? "(JNE atau J&T)"}, diteruskan ke panel admin`}
-                  />
+                  <Row k="Konfirmasi diterima" v="Oleh kamu setelah barang tiba" />
                   {!demo && o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]} />}
                   {o.status < 4 && <Row k={eta.label} v={`${eta.range} (contoh demo)`} />}
                 </dl>
@@ -186,7 +183,7 @@ export default function DetailPesananView() {
                 ))}
               </ul>
               <p className="text-[12px] leading-[15px] text-text-muted">
-                Refund ikut mengoreksi komisi 2%. Barang yang dikembalikan diperiksa dulu oleh EXIM.
+                Refund ikut mengoreksi potongan marketplace 2%. Barang yang dikembalikan diperiksa dulu oleh EXIM.
               </p>
               <Link
                 href="/kontak"
@@ -215,13 +212,13 @@ export default function DetailPesananView() {
                     {num(o.qty)} {o.unit} × {rupiah(o.price)} / {o.unit}
                   </p>
                   <p className="text-[12px] leading-[15px] text-text-muted">
-                    {[o.category, o.lotType, BUY_MODEL_LABEL[o.model] ?? "Harga tetap regional"].filter(Boolean).join(", ")}
+                    {[o.category, BUY_MODEL_LABEL[o.model] ?? "Harga"].filter(Boolean).join(", ")}
                   </p>
                 </div>
               </div>
               <dl className="flex flex-col gap-3">
                 <Row k="Barang" v={rupiah(total)} />
-                <Row k={kirim ? "Ongkir, dibayar ke kurir" : "Ongkir"} v={kirim ? "Di luar total" : "Tidak ada"} />
+                <Row k={kirim ? "Diantar pabrik" : "Ambil sendiri"} v="Gratis" />
                 <Row k="Biaya platform untukmu" v="Rp0" />
               </dl>
               <div aria-hidden="true" className="h-px bg-text/10" />
@@ -237,7 +234,7 @@ export default function DetailPesananView() {
             <DokumenMenu order={o} role="umkm" />
 
             <div className="flex flex-col gap-2.5">
-              {o.status === 3 && !demo && !kirim && (
+              {o.status === 3 && !demo && (
                 <button
                   type="button"
                   onClick={() => advanceOrder(o.id)}
@@ -245,11 +242,6 @@ export default function DetailPesananView() {
                 >
                   Konfirmasi barang diterima
                 </button>
-              )}
-              {o.status === 3 && !demo && kirim && (
-                <p className="rounded-[2px] bg-warn-soft px-3.5 py-3 text-[13px] leading-5">
-                  Menunggu konfirmasi kurir yang diteruskan admin. Di demo, buka Panel admin lalu pilih &quot;Teruskan konfirmasi kurir&quot;.
-                </p>
               )}
               {o.status < 3 && !demo && (
                 <button
@@ -288,7 +280,7 @@ export default function DetailPesananView() {
             </div>
             <p className="text-[12px] leading-[15px] text-text-muted">
               {kirim
-                ? `Penerimaan dikonfirmasi kurir ${o.courier ?? "(JNE atau J&T)"} dan diteruskan ke panel admin, bukan oleh kamu. Komplain bisa diajukan dalam ${COMPLAINT_HOURS} jam setelah barang diterima.`
+                ? `Konfirmasi setelah pabrik mengantar barang dan kamu cek isinya. Komplain bisa diajukan dalam ${COMPLAINT_HOURS} jam.`
                 : `Konfirmasi hanya setelah barang kamu ambil dan cek isinya. Komplain bisa diajukan dalam ${COMPLAINT_HOURS} jam.`}
               {demo && " Tombol simulasi hanya muncul di pesanan yang kamu buat sendiri."}
             </p>

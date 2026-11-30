@@ -224,7 +224,7 @@ export default function AsalBahan() {
           </h3>
           <p className="text-[15px] leading-[22px] text-text-muted">
             Kain Grade A dan B dijual terjangkau lewat harga tetap regional. Perca Grade C, D, dan E disalurkan gratis
-            (Rp0) lewat Material Connect dengan ongkir ditanggung pabrik.
+            (Rp0) lewat Material Connect dan diantar pabrik.
           </p>
         </article>
 
@@ -234,7 +234,7 @@ export default function AsalBahan() {
             Statusnya selalu terlihat.
           </h3>
           <p className="text-[15px] leading-[22px] text-on-dark-muted">
-            Pantau pesanan dari dibayar sampai bahan diterima. Status diperbarui pabrik, kurir, dan admin.
+            Pantau pesanan dari dibayar sampai bahan diterima. Status diperbarui pabrik, lalu kamu konfirmasi saat barang tiba.
           </p>
           <OrderLedger />
         </article>

@@ -139,7 +139,7 @@ function Review({ o }: { o: Order }) {
             <div className="flex gap-4">
               <LotThumb lot={lot} seed={5} />
               <p className="text-[13px] leading-5 text-text-muted">
-                {lot?.title ?? o.title}. {lot?.category}, {lot?.lotType}.
+                {lot?.title ?? o.title}. {lot?.category}.
               </p>
             </div>
             <dl className="flex flex-col gap-3 text-[14px] leading-[17px]">

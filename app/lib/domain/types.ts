@@ -4,8 +4,8 @@
  *
  * Fokus pilot: cutting offcuts terpilah, lalu sisa gulungan dan perca. Satuan kg. MOQ default 5 kg.
  * Dua jalur penyaluran:
- *  - Harga tetap regional (Grade A & B): satu harga per kg untuk UMKM dalam radius 50 km dari pabrik (komisi 2% pabrik).
- *  - Material Connect (Grade C, D, dan E serta Mixed Textile Scraps): gratis (Rp0), tanpa checkout, tanpa komisi, ongkir ditanggung pabrik.
+ *  - Harga tetap regional (Grade A & B): satu harga per kg untuk UMKM dalam radius 50 km dari pabrik (potongan marketplace 2% dari penjualan pabrik).
+ *  - Material Connect (Grade C, D, dan E serta Mixed Textile Scraps): gratis (Rp0), tanpa pembayaran, tanpa potongan marketplace, diantar pabrik.
  * Angka MOQ di sini hanya contoh demo.
  */
 export type Category = "Cutting Offcuts" | "End-of-roll" | "Defective Fabric" | "Mixed Textile Scraps";
@@ -35,13 +35,9 @@ export const GRADE_HELP: Record<Grade, string> = {
   E: "Potongan mikro atau majun untuk isian dan daur ulang (gratis Material Connect)",
 };
 
-/** Grade C, D, dan E serta Mixed Textile Scraps masuk Material Connect: gratis Rp0, tanpa checkout, ongkir pabrik. */
+/** Grade C, D, dan E serta Mixed Textile Scraps masuk Material Connect: gratis Rp0, tanpa pembayaran, diantar pabrik. */
 export const isMaterialConnect = (l: { category: Category; grade: Grade }) =>
   l.category === "Mixed Textile Scraps" || l.grade >= "C";
-
-/** Tipe lot: menentukan bukti yang dinilai (foto bukti dinilai per tipe). */
-export type LotType = "Homogen" | "Semi-campuran" | "Campuran penuh";
-export const LOT_TYPES: LotType[] = ["Homogen", "Semi-campuran", "Campuran penuh"];
 
 export type Unit = "kg";
 export type BuyModel = "tetap";
@@ -65,7 +61,6 @@ export type Lot = {
   /** subkategori bahan */
   material: Material;
   grade: Grade;
-  lotType: LotType;
   unit: Unit;
   /** minimum beli (contoh demo) */
   moq: number;
@@ -184,7 +179,6 @@ export type Order = {
   category?: Category;
   /** grade lot saat dipesan, supaya daftar pesanan menampilkannya tanpa membuka katalog */
   grade?: Grade;
-  lotType?: LotType;
   origin?: string;
   province?: string;
   photo?: string;
@@ -193,9 +187,9 @@ export type Order = {
   /** nomor virtual account contoh dari PJP (simulasi, tidak ada uang bergerak) */
   va?: string;
   paidAt?: string;
-  /** kurir eksternal pilihan UMKM saat checkout (hanya bila diantar) */
+  /** kurir lama dari pesanan sebelum pengantaran jadi tugas pabrik; tidak lagi dipilih di checkout */
   courier?: Courier;
-  /** siapa yang mengonfirmasi barang diterima: UMKM (ambil sendiri) atau kurir eksternal (diantar) */
+  /** siapa yang mengonfirmasi barang diterima: UMKM (ambil sendiri atau diantar pabrik); "kurir" hanya pada pesanan lama */
   receivedBy?: "umkm" | "kurir";
   receivedAt?: string;
 

@@ -1,8 +1,7 @@
-import { type Category, type Grade, isMaterialConnect, type Lot, type LotType, type Material } from "./types";
+import { type Category, type Grade, isMaterialConnect, type Lot, type Material } from "./types";
 
 export type LotFilter = {
   category?: Category | "semua";
-  lotType?: LotType | "semua";
   material?: Material | "semua";
   grade?: Grade | "semua";
   /** true: hanya lot Material Connect; false: hanya lot harga tetap regional; kosong: semua */
@@ -16,7 +15,6 @@ export function filterLots(lots: Lot[], f: LotFilter): Lot[] {
   return lots.filter(
     (l) =>
       (!f.category || f.category === "semua" || l.category === f.category) &&
-      (!f.lotType || f.lotType === "semua" || l.lotType === f.lotType) &&
       (!f.material || f.material === "semua" || l.material === f.material) &&
       (!f.grade || f.grade === "semua" || l.grade === f.grade) &&
       (f.connect === undefined || isMaterialConnect(l) === f.connect) &&

@@ -21,12 +21,12 @@ const daysAgo = (days: number, hourOffset = 0) =>
   new Date(ANCHOR_MS - days * DAY_MS - hourOffset * 3_600_000).toISOString();
 
 /**
- * Contoh buku besar demo khusus Grade A & B (kena komisi 2%).
- * Material Connect (Grade C, D, E) tidak pernah masuk buku besar omzet/komisi.
+ * Contoh buku besar demo khusus Grade A & B (kena potongan marketplace 2%).
+ * Material Connect (Grade C, D, E) tidak pernah masuk buku besar omzet dan potongan marketplace.
  * Saat backend aktif, cukup ganti array ini dengan hasil fetch(`/api/pabrik/ledger`) atau query Firestore.
  */
 const SEED_LEDGER: PabrikLedgerRecord[] = [
-  // 7 hari terakhir (tampil di grafik 7 hari Tagihan komisi & minggu terakhir Lot saya)
+  // 7 hari terakhir (tampil di grafik 7 hari Pendapatan pabrik & minggu terakhir Lot saya)
   { id: "KN-0220", slug: "offcut-denim-polos", title: "Offcut denim polos", category: "Cutting Offcuts", grade: "B", qty: 45, unit: "kg", unitPrice: 4000, total: 180000, status: 2, createdAt: daysAgo(0, 2), paidAt: daysAgo(0, 2), buyerName: "Sari Jahit Rumahan", sample: true },
   { id: "KN-0219", slug: "sisa-gulungan-polyester", title: "Sisa gulungan polyester", category: "End-of-roll", grade: "A", qty: 20, unit: "kg", unitPrice: 9000, total: 180000, status: 3, createdAt: daysAgo(0, 4), paidAt: daysAgo(0, 4), buyerName: "Tas Jogja Kreasi", sample: true },
   { id: "KN-0218", slug: "sisa-potongan-kaos-polos-non-branded", title: "Sisa potongan kaos polos non-branded", category: "Cutting Offcuts", grade: "B", qty: 25, unit: "kg", unitPrice: 12000, total: 300000, status: 4, createdAt: daysAgo(1, 1), paidAt: daysAgo(1, 1), buyerName: "Kriya B", sample: true },
@@ -63,9 +63,9 @@ export type PabrikAnalytics = {
   records: PabrikLedgerRecord[];
   /** Pesanan berbayar nyata (dari localStorage / backend nanti) */
   realPaidCount: number;
-  /** Rincian pesanan dalam jendela 7 hari untuk tabel Tagihan komisi */
+  /** Rincian pesanan dalam jendela 7 hari untuk tabel Pendapatan pabrik */
   dailyRecords: PabrikLedgerRecord[];
-  /** Penyaluran Material Connect gratis (Grade C, D, E): Rp0, tanpa komisi */
+  /** Penyaluran Material Connect gratis (Grade C, D, E): Rp0, tanpa potongan marketplace */
   connectKg: number;
   connectCount: number;
 };

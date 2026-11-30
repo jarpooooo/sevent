@@ -4,10 +4,11 @@ import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../../../components/ui/icons";
+import { Pager, ROWS, useGridColumns, usePaged } from "../../../components/ui/paging";
 import { LotCard, LotRow } from "./LotCard";
 import { filterLots } from "../../../lib/domain/lots";
 import {
-  CATEGORIES, type Category, type Grade, GRADE_HELP, isMaterialConnect, type Lot, LOT_TYPES, type LotType,
+  CATEGORIES, type Category, type Grade, GRADE_HELP, isMaterialConnect, type Lot,
   type Material, MATERIALS,
 } from "../../../lib/domain/types";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
@@ -25,7 +26,7 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   connect: {
     place: "DI Yogyakarta",
     title: "Material Connect",
-    text: "Perca Grade C, D, dan E serta potongan campuran, disalurkan gratis (Rp0) langsung dari pabrik ke UMKM pengolah. Tanpa checkout dan ongkir ditanggung pabrik.",
+    text: "Perca Grade C, D, dan E serta potongan campuran, disalurkan gratis (Rp0) langsung dari pabrik ke UMKM pengolah. Tanpa pembayaran dan diantar pabrik.",
   },
 };
 
@@ -33,10 +34,6 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
 const catsOf = (t: Tab) => (t === "connect" ? CATEGORIES : CATEGORIES.filter((c) => c !== "Mixed Textile Scraps"));
 const gradesOf = (t: Tab) => (t === "connect" ? (["C", "D", "E"] as Grade[]) : (["A", "B"] as Grade[]));
 
-const TYPES: { id: "semua" | LotType; label: string }[] = [
-  { id: "semua", label: "Semua tipe" },
-  ...LOT_TYPES.map((t) => ({ id: t, label: t })),
-];
 
 const box = "border border-border bg-card/60";
 
@@ -44,7 +41,6 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
   const [tab, setTab] = useState<Tab>("tetap");
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<Category | "semua">("semua");
-  const [lotType, setLotType] = useState<"semua" | LotType>("semua");
   const [material, setMaterial] = useState<"semua" | Material>("semua");
   const [grade, setGrade] = useState<"semua" | Grade>("semua");
   const [view, setView] = useState<"kotak" | "daftar">("kotak");
@@ -72,16 +68,19 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
       filterLots(lots, {
         connect: tab === "connect",
         category: cat,
-        lotType,
         material,
         grade,
         q: query,
       }),
-    [lots, tab, cat, lotType, material, grade, query],
+    [lots, tab, cat, material, grade, query],
   );
 
+  // Satu halaman paling banyak 3 baris: tampilan kotak = kolom layar x 3 kartu, tampilan daftar = 3 baris
+  const cols = useGridColumns({ sm: 2, lg: 3, xl: 4 });
+  const [anchor, paged] = usePaged(results, view === "kotak" ? cols * ROWS : ROWS, `${tab}|${cat}|${material}|${grade}|${query}|${view}`);
+
   const copy = COPY[tab];
-  const filtered = lotType !== "semua" || material !== "semua" || grade !== "semua";
+  const filtered = material !== "semua" || grade !== "semua";
 
   const pickTab = (t: Tab) => {
     setTab(t);
@@ -92,7 +91,6 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
   const clear = () => {
     setQuery("");
     setCat("semua");
-    setLotType("semua");
     setMaterial("semua");
     setGrade("semua");
   };
@@ -238,7 +236,6 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
               className="overflow-hidden"
             >
               <div className="flex flex-col gap-3 pt-5">
-                <ChipRow label="Tipe lot" value={lotType} onChange={setLotType} options={TYPES} />
                 <ChipRow
                   label="Bahan"
                   value={material}
@@ -283,7 +280,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
         </div>
 
         {/* Daftar lot */}
-        <div className="pb-4 pt-6">
+        <div ref={anchor} className="scroll-mt-24 pb-4 pt-6">
           {results.length > 0 ? (
             <motion.ul
               layout
@@ -294,7 +291,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
               }
             >
               <AnimatePresence mode="popLayout" initial={false}>
-                {results.map((lot, i) => (
+                {paged.slice.map((lot, i) => (
                   <motion.li
                     key={`${view}-${lot.slug}`}
                     layout="position"
@@ -322,6 +319,7 @@ export default function KatalogView({ lots }: { lots: Lot[] }) {
               </button>
             </div>
           )}
+          <Pager {...paged} noun="lot" />
         </div>
 
         {/* Strip mosaik di atas catatan kaki: menutup dan membuka pelan, tanpa henti */}

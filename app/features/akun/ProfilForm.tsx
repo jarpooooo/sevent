@@ -321,7 +321,7 @@ export default function ProfilForm({
               />
             </Field>
           )}
-          <Field label="Nomor telepon" error={errs.phone} hint="Nomor aktif untuk dihubungi pabrik, kurir, atau admin." htmlFor={fid("phone")}>
+          <Field label="Nomor telepon" error={errs.phone} hint="Nomor aktif untuk dihubungi pabrik atau admin." htmlFor={fid("phone")}>
             <input id={fid("phone")} className={inputBox} type="tel" inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" value={f.phone} disabled={lock} onChange={(e) => set("phone", e.target.value)} aria-invalid={!!errs.phone} />
           </Field>
           <Field label="Email" error={errs.email} hint="Tampil di invoice sebagai kontak. Bawaannya email akun masuk." htmlFor={fid("email")}>
@@ -363,7 +363,7 @@ export default function ProfilForm({
             <Field label="Jenis sisa produksi utama" htmlFor={fid("jenisSisa")}>
               <input id={fid("jenisSisa")} className={inputBox} placeholder="Contoh: perca cutting denim" value={f.pabrik?.jenisSisa ?? ""} disabled={lock} onChange={(e) => setPabrik("jenisSisa", e.target.value)} />
             </Field>
-            <Field label="Petugas lapangan" hint="Yang menyerahkan barang ke pembeli atau kurir." htmlFor={fid("picNama")}>
+            <Field label="Petugas lapangan" hint="Yang menyerahkan atau mengantar barang ke pembeli." htmlFor={fid("picNama")}>
               <input id={fid("picNama")} className={inputBox} value={f.pabrik?.picNama ?? ""} disabled={lock} onChange={(e) => setPabrik("picNama", e.target.value)} />
             </Field>
             <Field label="Telepon petugas lapangan" error={errs.picTelepon} htmlFor={fid("picTelepon")}>

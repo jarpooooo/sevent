@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { makeStore } from "../../../lib/local-store";
 
 /**
- * Permintaan penerimaan Material Connect (Grade C & D, gratis Rp0, tanpa checkout, ongkir pabrik).
+ * Permintaan penerimaan Material Connect (Grade C & D, gratis Rp0, tanpa pembayaran, diantar pabrik).
  * Disimpan di localStorage browser untuk demo; akan disambungkan ke halaman Material Connection pabrik di Tahap 2.
  */
 export type ConnectRequestStatus = "menunggu" | "disetujui" | "selesai";

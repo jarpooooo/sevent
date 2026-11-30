@@ -7,7 +7,7 @@ const PERAN = [
   {
     nama: "Pabrik",
     tugas:
-      "Mencatat sisa produksi menurut kategori dan grade, menjual Grade A dan B dengan harga terjangkau, menyalurkan Grade C, D, dan E gratis (Rp0) lewat Material Connect dengan ongkir pabrik, serta melengkapi dokumen keluar gudang (NIB wajib; izin KB wajib bagi Kawasan Berikat, opsional bagi non-KB).",
+      "Mencatat sisa produksi menurut kategori dan grade, menjual Grade A dan B dengan harga terjangkau, menyalurkan Grade C, D, dan E gratis (Rp0) lewat Material Connect dan diantar pabrik, serta melengkapi dokumen keluar gudang (NIB wajib; izin KB wajib bagi Kawasan Berikat, opsional bagi non-KB).",
   },
   {
     nama: "UMKM",
@@ -22,7 +22,7 @@ const PERAN = [
   {
     nama: "Admin",
     tugas:
-      "Memverifikasi akun pabrik dan UMKM, meninjau kelengkapan usaha, serta meneruskan konfirmasi pengiriman kurir.",
+      "Memverifikasi akun pabrik dan UMKM, meninjau kelengkapan usaha, serta memantau pesanan dan workshop.",
   },
 ];
 
@@ -83,7 +83,7 @@ export default function TentangView() {
               mencemari lingkungan, sehingga tidak masuk akal membebani UMKM untuk membeli sampah. Sisa kain berkualitas
               bagus (Grade A dan B, seperti sisa gulungan atau cacat minor) layak dijual murah oleh pabrik, sedangkan
               perca campuran hingga potongan mikro (Grade C, D, dan E) disalurkan gratis (Rp0) lewat Material Connect
-              dengan ongkir ditanggung pabrik ke pengrajin lain yang siap menampung.
+              dan diantar pabrik ke pengrajin lain yang siap menampung.
             </p>
             <p className="max-w-[64ch] text-[16px] leading-[1.7] text-text-soft">
               Supaya bahan yang datang berkarung-karung benar-benar habis terolah, Rumah Tukik membuka kelas mengolah

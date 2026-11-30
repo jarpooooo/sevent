@@ -106,7 +106,7 @@ export default function MasukView() {
     afterPengguna(await signInDemoPengguna());
   };
 
-  // Akun admin hanya ada sebagai akun demo (tidak lewat Google): memverifikasi UMKM dan mengonfirmasi kurir.
+  // Akun admin hanya ada sebagai akun demo (tidak lewat Google): memverifikasi UMKM dan memantau pesanan.
   const signInAdmin = () => {
     login("admin", { provider: "demo" });
     router.push("/admin");
@@ -144,7 +144,7 @@ export default function MasukView() {
 
   const roles: { id: Role; t: string; d: string }[] = [
     { id: "umkm", t: "UMKM", d: "Cari bahan, buka workshop, jual produk" },
-    { id: "pabrik", t: "Pabrik", d: "Kelola lot sisa, EXIM, komisi" },
+    { id: "pabrik", t: "Pabrik", d: "Kelola lot sisa, EXIM, pendapatan" },
     { id: "pengguna", t: "Pengguna", d: "Ikut workshop dan beli produk" },
     { id: "admin", t: "Admin", d: "Verifikasi akun dan pantau pesanan" },
   ];
@@ -243,7 +243,7 @@ export default function MasukView() {
               </h1>
               <p className="text-[16px] leading-6 text-text-muted md:text-[clamp(14px,2svh,16px)] md:[@media(max-height:760px)]:hidden">
                 {isAdmin
-                  ? "Panel pengatur Kainara untuk memverifikasi akun UMKM dan pabrik serta meneruskan konfirmasi kurir."
+                  ? "Panel pengatur Kainara untuk memverifikasi akun UMKM dan pabrik serta memantau pesanan, workshop, dan dokumen."
                   : isPengguna
                     ? tab === "masuk"
                       ? "Masuk dengan akun Google atau email untuk mendaftar workshop dan membeli produk UMKM."

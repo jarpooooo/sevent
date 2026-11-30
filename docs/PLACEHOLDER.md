@@ -34,7 +34,7 @@ Nilainya disusun di `app/lib/documents/context.ts`, diisi ke template oleh `app/
 | `pembeli_npwp`, `pembeli_nib` | `Order.buyer.npwp/nib` (opsional, "jika relevan") | Tidak diisi |
 | `items` (`no, uraian, kode_lot, jumlah, satuan, harga_satuan, nilai`) | Lot, `Order.qty`, `Order.price` | selalu ada |
 | `subtotal` | qty x harga | selalu ada |
-| `biaya_kirim` | diantar: "Dibayar langsung ke kurir, di luar total"; ambil sendiri: 0 | |
+| `biaya_kirim` | diantar pabrik: "Gratis, diantar pabrik"; ambil sendiri: 0 (tanpa pilihan kurir) | |
 | `potongan` | 0 (belum ada mekanisme potongan) | |
 | `ppn` | belum ada sumber pajak | **Belum diverifikasi** |
 | `total_tagihan` | subtotal, dengan catatan pajak belum diverifikasi | |
@@ -136,9 +136,9 @@ Di halaman detail UMKM, pabrik, dan Pengguna (panel Admin) ada kartu laporan: pi
 | Detail | Laporan | Template | Komisi |
 |---|---|---|---|
 | UMKM | Laporan penghasilan (workshop dan produk) | `penghasilan-*.docx` | 5% dari penjualan |
-| Pabrik | Laporan keuangan (lot Grade A-B) | `laporan-keuangan-pabrik.docx` (turunan `penghasilan-semua-sumber-semua-periode.docx`) | 2%, ditanggung pabrik |
+| Pabrik | Laporan pendapatan (lot Grade A-B) | `laporan-pendapatan-pabrik.docx` (turunan `penghasilan-semua-sumber-semua-periode.docx`) | potongan marketplace 2% di setiap penjualan |
 | Pengguna | Laporan belanja (tiket dan produk dibayar) | `laporan-belanja-pengguna.docx` (turunan template penghasilan) | 0 untuk pembeli |
 
 - Akun demo memakai transaksi di browser ini. Akun contoh demo memakai data yang dibangkitkan otomatis dan deterministik dari id akun (`app/features/admin/contoh.ts`), selalu berlabel contoh demo.
-- Material Connect (Grade C dan D) gratis: tidak masuk omzet atau komisi pabrik, hanya disebut di catatan laporan.
-- Penyusun laporan pabrik: `app/lib/documents/keuanganPabrik.ts`. Bukan dokumen pajak.
+- Material Connect (Grade C dan D) gratis: tidak masuk omzet atau potongan marketplace pabrik, hanya disebut di catatan laporan.
+- Penyusun laporan pabrik: `app/lib/documents/pendapatanPabrik.ts`. Bukan dokumen pajak.

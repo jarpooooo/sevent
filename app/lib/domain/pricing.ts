@@ -1,7 +1,7 @@
-import type { Lot, Pickup } from "./types";
+import type { Lot } from "./types";
 
 /**
- * Aturan harga dan komisi: logika murni (tanpa React, tanpa I/O) yang dipakai klien dan server.
+ * Aturan harga dan potongan marketplace: logika murni (tanpa React, tanpa I/O) yang dipakai klien dan server.
  * Server memakai ulang fungsi yang sama untuk memvalidasi pesanan, jadi angka di layar dan di
  * backend tidak bisa berbeda.
  */
@@ -10,10 +10,11 @@ const isConnectLot = (lot: Partial<Pick<Lot, "category" | "grade">>) =>
   lot.grade !== undefined &&
   (lot.category === "Mixed Textile Scraps" || lot.grade >= "C");
 
-/** Komisi platform 2% dari nilai barang, ditanggung pabrik (bukan UMKM). Tidak berlaku untuk Material Connect (Rp0). */
-export const COMMISSION_RATE = 0.02;
-export const commission = (total: number) => Math.round(total * COMMISSION_RATE);
-export const factoryNet = (total: number) => total - commission(total);
+/** Potongan marketplace 2% dari tiap penjualan lot, diambil dari penjualan pabrik (bukan UMKM). Tidak berlaku untuk Material Connect (Rp0). */
+export const MARKETPLACE_CUT_RATE = 0.02;
+export const marketplaceCut = (total: number) => Math.round(total * MARKETPLACE_CUT_RATE);
+/** Yang diterima pabrik dari satu penjualan setelah potongan marketplace. */
+export const factoryNet = (total: number) => total - marketplaceCut(total);
 
 /** Harga satuan per kg untuk satu lot. Lot Material Connect (Grade C, D, dan E) selalu Rp0. */
 export const unitPriceOf = (lot: Lot) => (isConnectLot(lot) ? 0 : (lot.price ?? 0));
@@ -32,16 +33,16 @@ export type Quote =
       qty: number;
       unitPrice: number;
       subtotal: number;
-      commission: number;
+      marketplaceCut: number;
       factoryNet: number;
-      /** ambil sendiri Rp0; diantar: ongkir dihitung setelah alamat dikonfirmasi */
-      shipping: "Rp0" | "dihitung-kemudian";
+      /** ambil sendiri dan diantar pabrik sama-sama gratis */
+      shipping: "Rp0";
     }
   | { ok: false; errors: string[] };
 
 /** Menghitung dan memvalidasi pesanan berbayar (Grade A dan B). Lot Material Connect (Grade C, D, dan E) tidak melalui checkout. */
-export function quote(lot: Lot, qty: number, pickup: Pickup): Quote {
-  // Lot Grade C sampai E dipesan seperti lot biasa lewat checkout, hanya harganya Rp0 (unitPriceOf) dan komisinya 0.
+export function quote(lot: Lot, qty: number): Quote {
+  // Lot Grade C sampai E dipesan seperti lot biasa lewat checkout, hanya harganya Rp0 (unitPriceOf) dan potongan marketplace-nya 0.
   const errors: string[] = [];
   // stok tersisa di bawah MOQ: boleh beli sisanya, tapi minimal 1
   const min = Math.max(1, Math.min(lot.moq, lot.stock));
@@ -59,8 +60,8 @@ export function quote(lot: Lot, qty: number, pickup: Pickup): Quote {
     qty,
     unitPrice,
     subtotal,
-    commission: commission(subtotal),
+    marketplaceCut: marketplaceCut(subtotal),
     factoryNet: factoryNet(subtotal),
-    shipping: pickup === "ambil" ? "Rp0" : "dihitung-kemudian",
+    shipping: "Rp0",
   };
 }

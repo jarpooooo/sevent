@@ -62,7 +62,7 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
             <span className="text-[15px] text-text-muted">Rp0 / {lot.unit}</span>
           </p>
           <p className="mt-2 text-[13px] leading-5 text-text-muted">
-            Material Connect (Grade C, D, dan E). Dipesan lewat checkout seperti biasa, tanpa komisi, dan ongkir ditanggung pabrik.
+            Material Connect (Grade C, D, dan E). Dipesan lewat checkout seperti biasa, tanpa potongan marketplace, dan diantar pabrik.
           </p>
         </>
       ) : (
@@ -141,17 +141,17 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
       {connect && (
         <dl className="mt-4 flex flex-col gap-1.5 rounded-[2px] border border-line bg-card/70 px-3.5 py-3 text-[13px]">
           <div className="flex justify-between gap-4">
-            <dt className="text-text-muted">Biaya material & komisi</dt>
+            <dt className="text-text-muted">Biaya material & potongan</dt>
             <dd className="font-medium text-brand">Rp0 (Gratis)</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-text-muted">Pengiriman (ongkir)</dt>
+            <dt className="text-text-muted">Pengiriman</dt>
             <dd className="font-medium text-text">Ditanggung pabrik</dd>
           </div>
         </dl>
       )}
       <p className="mt-3 text-[13px] text-text-muted">
-        {connect ? "Ambil sendiri atau diantar dipilih saat checkout. Tanpa pembayaran." : "Pengiriman atau pickup dipilih saat checkout."}
+        {connect ? "Ambil sendiri atau diantar pabrik dipilih saat checkout, dua-duanya gratis. Tanpa pembayaran." : "Ambil sendiri atau diantar pabrik dipilih saat checkout, dua-duanya gratis."}
       </p>
 
       <motion.div whileTap={{ scale: 0.99 }} className="mt-5">
@@ -165,8 +165,8 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
       </motion.div>
       <p className="mt-3.5 text-[12px] leading-[1.45] text-text-muted">
         {connect
-          ? "Khusus UMKM terverifikasi. Pesanan gratis tidak dikenai komisi platform dan tidak dicatat sebagai omzet pabrik."
-          : "Khusus UMKM terverifikasi. Ongkir belum termasuk."}
+          ? "Khusus UMKM terverifikasi. Pesanan gratis tidak dikenai potongan marketplace dan tidak dicatat sebagai omzet pabrik."
+          : "Khusus UMKM terverifikasi. Diantar pabrik, gratis."}
       </p>
     </aside>
   );

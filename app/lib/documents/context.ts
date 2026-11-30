@@ -63,7 +63,6 @@ const joinAlamat = (p: PartyProfile) => {
   return [base, ...extra].filter(Boolean).join(", ");
 };
 const kontak = (p: { phone: string; email?: string }) => [filled(p.phone), filled(p.email)].filter(Boolean).join(", ");
-const kurirName = (c?: string) => (c === "J&T" ? "J&T Express" : (c ?? "JNE atau J&T"));
 
 const KATEGORI_USUL: Record<string, string> = { "Cutting Offcuts": "Perca pemotongan", "Mixed Textile Scraps": "Perca pemotongan", "End-of-roll": "Sisa bahan baku", "Defective Fabric": "Produk reject" };
 const kategoriUsulan = (lot?: Lot) => (lot ? (KATEGORI_USUL[lot.category] ?? "") : "");
@@ -155,15 +154,15 @@ export function invoiceContext(i: DocInput) {
     ],
 
     subtotal: num(subtotal(o)),
-    biaya_kirim: kirim ? "Dibayar langsung ke kurir, di luar total" : "0",
+    biaya_kirim: kirim ? "Gratis, diantar pabrik" : "0",
     potongan: "0",
     // pajak yang belum dipastikan tidak boleh ditulis nihil
     ppn: BELUM,
     total_tagihan: `${num(subtotal(o))} (belum termasuk pajak yang belum diverifikasi)`,
     status_bayar: dibayar ? "Lunas, pembayaran dikonfirmasi PJP" : "Menunggu pembayaran",
 
-    metode_distribusi: kirim ? `Diantar kurir ${kurirName(o.courier)}` : "Ambil sendiri di pabrik",
-    nomor_resi: filled(o.resi) || P(kirim ? "nomor resi, diisi pabrik saat dikirim" : "kode pickup, diisi pabrik saat siap diambil"),
+    metode_distribusi: kirim ? "Diantar pabrik, gratis" : "Ambil sendiri di pabrik",
+    nomor_resi: filled(o.resi) || P(kirim ? "nomor surat jalan, diisi pabrik saat mengantar" : "kode pickup, diisi pabrik saat siap diambil"),
     alamat_kirim: kirim ? filled(o.address) || P("alamat kirim") : "Diambil di lokasi pabrik",
     metode_bayar: "Virtual account lewat PJP",
     ref_faktur_pajak: filled(o.refFakturPajak) || BELUM,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { bulanLabel, KEUANGAN_PABRIK_TEMPLATE, keuanganPabrikContext, keuanganRows } from "../../lib/documents/keuanganPabrik";
+import { bulanLabel, PENDAPATAN_PABRIK_TEMPLATE, pendapatanPabrikContext, pendapatanRows } from "../../lib/documents/pendapatanPabrik";
 import { laporanRows, penghasilanContext, penghasilanTemplate } from "../../lib/documents/penghasilan";
 import { renderTemplate } from "../../lib/documents/render";
 import { monthOf, type Sale, SALE_KIND_LABEL, salesOf } from "../../lib/domain/commerce";
@@ -129,7 +129,7 @@ export function LaporanUmkm({ akun }: { akun: Akun }) {
 
 const KATEGORI = ["Cutting Offcuts", "End-of-roll", "Defective Fabric"];
 
-/** Laporan keuangan satu pabrik (template laporan-keuangan-pabrik.docx, komisi 2%): akun demo dari buku besar penjualan, akun contoh dari data bangkitan. */
+/** Laporan pendapatan satu pabrik (template laporan-pendapatan-pabrik.docx, potongan marketplace 2%): akun demo dari buku besar penjualan, akun contoh dari data bangkitan. */
 export function LaporanPabrik({ akun }: { akun: Akun }) {
   const fid = useId();
   const { records: ledger, connectKg, connectCount } = usePabrikAnalytics();
@@ -138,10 +138,10 @@ export function LaporanPabrik({ akun }: { akun: Akun }) {
   const [now] = useState(() => new Date());
 
   const records = useMemo(() => (akun.sample ? contohLedger(akun.id) : ledger), [akun.sample, akun.id, ledger]);
-  const months = useMemo(() => [...new Set(keuanganRows(records, "", "").map((r) => monthOf(r.paidAt ?? r.createdAt)))].sort().reverse(), [records]);
+  const months = useMemo(() => [...new Set(pendapatanRows(records, "", "").map((r) => monthOf(r.paidAt ?? r.createdAt)))].sort().reverse(), [records]);
   const ctx = useMemo(
     () =>
-      keuanganPabrikContext({
+      pendapatanPabrikContext({
         records,
         bulan,
         kategori,
@@ -156,12 +156,12 @@ export function LaporanPabrik({ akun }: { akun: Akun }) {
 
   return (
     <Generator
-      label="laporan keuangan"
+      label="laporan pendapatan"
       sample={akun.sample}
-      count={keuanganRows(records, bulan, kategori).length}
-      build={() => renderTemplate(KEUANGAN_PABRIK_TEMPLATE, ctx)}
-      buildKey={`${KEUANGAN_PABRIK_TEMPLATE}-${JSON.stringify(ctx)}`}
-      fileBase={`laporan-keuangan-${akun.id}-${kategori ? kategori.toLowerCase().replace(/\s+/g, "-") : "semua"}-${bulan ? bulan.replace("-", "") : "semua-periode"}`}
+      count={pendapatanRows(records, bulan, kategori).length}
+      build={() => renderTemplate(PENDAPATAN_PABRIK_TEMPLATE, ctx)}
+      buildKey={`${PENDAPATAN_PABRIK_TEMPLATE}-${JSON.stringify(ctx)}`}
+      fileBase={`laporan-pendapatan-${akun.id}-${kategori ? kategori.toLowerCase().replace(/\s+/g, "-") : "semua"}-${bulan ? bulan.replace("-", "") : "semua-periode"}`}
       filters={
         <>
           <div className={field}>

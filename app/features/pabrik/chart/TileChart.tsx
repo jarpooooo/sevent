@@ -4,7 +4,7 @@ import Link from "next/link";
 import { m as motion } from "motion/react";
 import { useState, type FocusEvent, type MouseEvent } from "react";
 import { useSafeReducedMotion } from "../../../components/motion/useSafeReducedMotion";
-import { commission } from "../../../lib/domain/pricing";
+import { marketplaceCut } from "../../../lib/domain/pricing";
 import {
   PABRIK_SERIES_KEYS,
   PABRIK_SERIES_META,
@@ -50,7 +50,7 @@ export default function TileChart({
     return (
       <div className="flex min-h-[180px] items-center justify-center rounded-[2px] border border-dashed border-line bg-surface/50 px-6 py-10 text-center">
         <p className="max-w-[400px] text-[14px] leading-5 text-text-muted">
-          Belum ada transaksi jual Grade A dan B pada periode ini. Penyaluran Material Connect (Grade C, D, dan E) bersifat gratis Rp0 dan tidak tercatat di omzet komisi.
+          Belum ada transaksi jual Grade A dan B pada periode ini. Penyaluran Material Connect (Grade C, D, dan E) bersifat gratis Rp0 dan tidak tercatat di omzet.
         </p>
       </div>
     );
@@ -172,7 +172,7 @@ export default function TileChart({
                     {PABRIK_SERIES_META[tile.series].short}, {num(tile.kg)} kg
                   </span>
                   <span className="mt-0.5 font-medium tabular-nums">
-                    {rupiah(tile.value)} (komisi 2%: {rupiah(commission(tile.value))})
+                    {rupiah(tile.value)} (potongan marketplace 2%: {rupiah(marketplaceCut(tile.value))})
                   </span>
                   <span className="text-[11px] text-on-dark-muted">
                     #{tile.id} · {tile.pending ? "Menunggu konfirmasi UMKM" : "Terkonfirmasi"}
@@ -198,7 +198,7 @@ export default function TileChart({
                     </span>
                   ))}
                   <span className="mt-0.5 border-t border-on-dark/20 pt-1 text-[11px] tabular-nums text-on-dark-muted">
-                    Komisi 2%: {rupiah(commission(c.total))}
+                    Potongan marketplace 2%: {rupiah(marketplaceCut(c.total))}
                   </span>
                 </div>
               )}

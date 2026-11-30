@@ -45,7 +45,7 @@ const FLOWS: Record<
       {
         icon: Layers,
         t: "Pilah lot sesuai grade",
-        d: "Unggah kategori kain, berat, dan grade: A dan B dijual terjangkau, sedangkan C, D, dan E disalurkan gratis (Rp0) lewat Material Connect dengan ongkir pabrik.",
+        d: "Unggah kategori kain, berat, dan grade: A dan B dijual terjangkau, sedangkan C, D, dan E disalurkan gratis (Rp0) lewat Material Connect dan diantar pabrik.",
         tag: "Grade A sampai E",
       },
       {
@@ -56,9 +56,9 @@ const FLOWS: Record<
       },
       {
         icon: Banknote,
-        t: "Kirim bahan dan pantau komisi",
-        d: "Kirim lewat kurir atau pickup gudang, lalu pantau tagihan komisi 2% yang ditanggung pabrik.",
-        tag: "Komisi pabrik 2%",
+        t: "Kirim bahan dan pantau pendapatan",
+        d: "Antar sendiri ke UMKM atau sediakan pickup gudang, lalu pantau pendapatan pabrik; tiap penjualan dipotong 2% untuk marketplace.",
+        tag: "Potongan marketplace 2%",
       },
     ],
     cta: { label: "Masuk sebagai Pabrik", href: "/masuk" },
@@ -704,7 +704,7 @@ export default function AlurKerja() {
             {flow.cta.label}
           </Link>
           <p className="mt-4 text-[13px] leading-5 text-text-muted">
-            Setiap akun pabrik dan UMKM serta konfirmasi kurir ditinjau oleh Admin di Panel Admin.
+            Setiap akun pabrik dan UMKM ditinjau oleh Admin di Panel Admin.
           </p>
         </motion.div>
       </div>

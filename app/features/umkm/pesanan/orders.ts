@@ -5,36 +5,31 @@ import { useSyncExternalStore } from "react";
 /**
  * Pesanan demo, disimpan di localStorage browser (bukan server). Tidak ada uang yang bergerak.
  * UMKM membayar ke virtual account PJP. Di produksi, PJP mengabari server lewat webhook; di demo, tombol
- * simulasi meniru webhook itu. Dana ditahan PJP sampai barang diterima. Komisi 2% ditanggung pabrik. Enam status mengikuti keputusan produk.
+ * simulasi meniru webhook itu. Dana ditahan PJP sampai barang diterima. Potongan marketplace 2% diambil dari penjualan pabrik. Enam status mengikuti keputusan produk.
  */
 import type { Courier, Order, OrderStatus, Pickup } from "../../../lib/domain/types";
 import { makeStore } from "../../../lib/local-store";
 
 export type { Courier, Order, OrderStatus, Pickup };
 
-export const COURIERS: { v: Courier; logo: string; w: number; h: number }[] = [
-  { v: "JNE", logo: "/images/kurir/jne.png", w: 640, h: 257 },
-  { v: "J&T", logo: "/images/kurir/jnt.svg", w: 1000, h: 209 },
-];
-
 export const MAX_STATUS: OrderStatus = 5;
 /** Masa komplain setelah barang diterima. */
 export const COMPLAINT_HOURS = 48;
 
-/** `gratis` = pesanan lot Grade C sampai E (Rp0): tanpa pembayaran, tanpa komisi, ongkir ditanggung pabrik. */
+/** `gratis` = pesanan lot Grade C sampai E (Rp0): tanpa pembayaran, tanpa potongan marketplace, diantar pabrik. */
 export const ORDER_STEPS = (pickup: Pickup, gratis = false) => [
   { t: "Pesanan dibuat", d: gratis ? "Tanpa pembayaran, material gratis (Rp0)." : "Bayar ke virtual account." },
-  { t: gratis ? "Pesanan dikonfirmasi" : "Pembayaran berhasil", d: gratis ? "Ongkir ditanggung pabrik." : "PJP mengabari bahwa pembayaran masuk." },
+  { t: gratis ? "Pesanan dikonfirmasi" : "Pembayaran berhasil", d: gratis ? "Pesanan masuk ke pabrik." : "PJP mengabari bahwa pembayaran masuk." },
   { t: "Barang dipersiapkan", d: "Pabrik menyiapkan lot." },
   {
-    t: pickup === "ambil" ? "Siap diambil" : "Dikirim",
-    d: pickup === "ambil" ? "Ambil di lokasi pabrik." : "Lot menuju alamatmu.",
+    t: pickup === "ambil" ? "Siap diambil" : "Diantar pabrik",
+    d: pickup === "ambil" ? "Ambil di lokasi pabrik." : "Pabrik mengantar lot ke alamatmu, gratis.",
   },
   {
     t: "Barang diterima",
-    d: pickup === "ambil" ? "Kamu konfirmasi, masa komplain 48 jam." : "Kurir konfirmasi, masa komplain 48 jam.",
+    d: "Kamu konfirmasi, masa komplain 48 jam.",
   },
-  { t: "Transaksi selesai", d: gratis ? "Pesanan selesai, tidak ada komisi." : "Dana diteruskan ke pabrik, komisi dicatat." },
+  { t: "Transaksi selesai", d: gratis ? "Pesanan selesai, tidak ada potongan marketplace." : "Dana diteruskan ke pabrik, potongan marketplace 2% dicatat." },
 ];
 
 const KEY = "kn-orders-v2";
@@ -86,8 +81,8 @@ export function patchOrder(id: string, patch: Partial<Order>) {
   write(read().map((o) => (o.id === id ? { ...o, ...patch } : o)));
 }
 
-/** Yang mengonfirmasi barang diterima: UMKM bila ambil sendiri, kurir eksternal (JNE atau J&T) bila diantar. */
-export const receiverOf = (pickup: Pickup): "umkm" | "kurir" => (pickup === "ambil" ? "umkm" : "kurir");
+/** Barang diterima selalu dikonfirmasi UMKM sendiri, baik ambil sendiri maupun diantar pabrik. */
+export const receiverOf = (): "umkm" => "umkm";
 
 export function advanceOrder(id: string) {
   write(
@@ -95,7 +90,7 @@ export function advanceOrder(id: string) {
       if (o.id !== id || o.status >= MAX_STATUS) return o;
       const next = (o.status + 1) as OrderStatus;
       // 3 -> 4 adalah konfirmasi penerimaan; catat siapa yang mengonfirmasi
-      return next === 4 ? { ...o, status: next, receivedBy: receiverOf(o.pickup), receivedAt: new Date().toISOString() } : { ...o, status: next };
+      return next === 4 ? { ...o, status: next, receivedBy: receiverOf(), receivedAt: new Date().toISOString() } : { ...o, status: next };
     }),
   );
 }

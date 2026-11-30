@@ -9,8 +9,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../components/ui/icons";
 import { inputBox, panel } from "../../components/ui/styles";
 import {
-  CATEGORIES, CATEGORY_HELP, type Category, type Grade, GRADE_HELP, GRADES, isMaterialConnect, LOT_TYPES, type LotCustoms,
-  type LotType, type Material, MATERIALS,
+  CATEGORIES, CATEGORY_HELP, type Category, type Grade, GRADE_HELP, GRADES, isMaterialConnect, type LotCustoms,
+  type Material, MATERIALS,
 } from "../../lib/domain/types";
 import { num, rupiah } from "../../lib/format";
 import { uploadMediaImage } from "../../lib/supabase-storage";
@@ -20,12 +20,6 @@ import KanalJual, { KANAL_AWAL, type Kanal, kanalErrors, kanalHarga, kanalLabel 
 import { addLot } from "./lots-store";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-
-const TYPE_HELP: Record<LotType, string> = {
-  Homogen: "Homogen: satu bahan, satu warna. Foto bukti tiap tipe dinilai terpisah.",
-  "Semi-campuran": "Semi-campuran: satu bahan, beberapa warna atau motif. Foto bukti tiap tipe dinilai terpisah.",
-  "Campuran penuh": "Campuran penuh: beberapa bahan dan warna dalam satu lot. Foto bukti tiap tipe dinilai terpisah.",
-};
 
 const CHECKS = [
   "Foto seluruh lot jelas",
@@ -84,7 +78,6 @@ export default function TambahLotView() {
   const id = useId();
   const router = useRouter();
 
-  const [tipe, setTipe] = useState<LotType>("Homogen");
   const [kode, setKode] = useState("KN-BTG-0412 (contoh demo)");
   const [bahan, setBahan] = useState("Perca katun polos");
   const [category, setCategory] = useState<Category>("Cutting Offcuts");
@@ -202,27 +195,6 @@ export default function TambahLotView() {
             {/* Data lot */}
             <motion.section variants={panelIn} aria-label="Data lot" className={`${panel} flex flex-col gap-5 p-[25px]`}>
               <h2 className="text-[18px] font-medium">Data lot</h2>
-              <div>
-                <span className="block text-[12px] font-medium text-text-muted">Tipe lot</span>
-                <div role="radiogroup" aria-label="Tipe lot" className="mt-2 flex flex-wrap gap-2">
-                  {LOT_TYPES.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      role="radio"
-                      aria-checked={tipe === t}
-                      onClick={() => setTipe(t)}
-                      className={`h-9 rounded-[2px] px-4 text-[13px] font-medium transition-colors duration-300 ${
-                        tipe === t ? "bg-brand text-surface" : "bg-brand-soft text-brand hover:bg-brand-soft/70"
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-2 text-[13px] text-text-muted">{TYPE_HELP[tipe]}</p>
-              </div>
-
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Kode batch">
                   <input className={inputBox} value={kode} onChange={(e) => setKode(e.target.value)} aria-label="Kode batch" />
@@ -293,7 +265,7 @@ export default function TambahLotView() {
               </div>
               <p className="-mt-2 text-[13px] text-text-muted">
                 Grade {grade}: {GRADE_HELP[grade]}.
-                {connect && " Lot ini masuk Material Connect: gratis (Rp0), tanpa komisi, ongkir ditanggung pabrik."}
+                {connect && " Lot ini masuk Material Connect: gratis (Rp0), tanpa potongan marketplace, diantar pabrik."}
               </p>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Berat total">
@@ -495,7 +467,7 @@ export default function TambahLotView() {
             )}
             <p className="mt-4 rounded-[2px] bg-brand-soft px-3 py-[8px] text-[12px] font-medium leading-[15px] text-brand">
               {connect
-                ? "Disalurkan gratis (Rp0) lewat Material Connect, tanpa komisi, ongkir ditanggung pabrik"
+                ? "Disalurkan gratis (Rp0) lewat Material Connect, tanpa potongan marketplace, diantar pabrik"
                 : "Pembelian kecil 5 sampai 25 kg dilayani lebih dulu"}
             </p>
 

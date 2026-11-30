@@ -37,7 +37,7 @@ const PABRIK_LINKS: NavLink[] = [
   { href: "/lot-saya", label: "Lot saya" },
   { href: "/pesanan-masuk", label: "Pesanan masuk" },
   { href: "/pemeriksaan-exim", label: "Pemeriksaan EXIM" },
-  { href: "/tagihan-komisi", label: "Tagihan komisi" },
+  { href: "/pendapatan-pabrik", label: "Pendapatan pabrik" },
 ];
 
 const ADMIN_LINKS: NavLink[] = [
