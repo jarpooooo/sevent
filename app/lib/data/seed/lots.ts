@@ -1,5 +1,5 @@
 import type { Lot } from "../../domain/types";
-import { media } from "../../media";
+import { media } from "../../media.ts";
 
 /**
  * Data contoh demo katalog Kainara (Bahan pilihan & Perca gratis). Bukan harga pasar dan bukan stok asli.
