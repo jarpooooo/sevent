@@ -7,6 +7,7 @@ import { useSafeReducedMotion } from "../../components/motion/useSafeReducedMoti
 import { inputBox } from "../../components/ui/styles";
 import { PROVINSI } from "../../lib/domain/wilayah";
 import type { Account, Role } from "../auth/session";
+import { removeBukti, saveBukti } from "./bukti";
 import { Field, Grid, Section, Select } from "./FormParts";
 import ProfilHero from "./ProfilHero";
 import SectionNav, { type NavItem } from "./SectionNav";
@@ -202,9 +203,14 @@ export default function ProfilForm({
 
   const addDocs = (list: FileList | null) => {
     if (!list) return;
-    const names = Array.from(list).map((x) => x.name);
+    const files = Array.from(list);
+    const names = files.map((x) => x.name);
     setF((p) => ({ ...p, docs: Array.from(new Set([...p.docs, ...names])) }));
     clear("docs");
+    // isi berkas disimpan di browser ini supaya Admin bisa memeriksanya; yang terlalu besar hanya tercatat namanya
+    void Promise.all(files.map((x) => saveBukti(kind, x))).then((r) => {
+      if (r.some((ok) => !ok)) setNote("Sebagian berkas terlalu besar atau bukan JPG, PNG, PDF kecil, jadi hanya namanya yang dicatat.");
+    });
   };
 
   const fid = (k: string) => `${id}-${k}`;
@@ -613,7 +619,10 @@ export default function ProfilForm({
                 <li key={d} className="flex items-center justify-between gap-3 rounded-[2px] border border-line bg-card px-4 py-2.5 text-[14px]">
                   <span className="min-w-0 truncate">{d}</span>
                   {!lock && (
-                    <button type="button" onClick={() => set("docs", f.docs.filter((x) => x !== d))} className="shrink-0 text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover" aria-label={`Hapus ${d}`}>
+                    <button type="button" onClick={() => {
+                      removeBukti(kind, d);
+                      set("docs", f.docs.filter((x) => x !== d));
+                    }} className="shrink-0 text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover" aria-label={`Hapus ${d}`}>
                       Hapus
                     </button>
                   )}
@@ -631,8 +640,8 @@ export default function ProfilForm({
                 </span>
                 <span className="text-[12px] leading-[15px] text-text-muted">
                   {isPabrik
-                    ? "Salinan NIB, NPWP, izin Kawasan Berikat (bila berlaku), atau foto gudang dan area sortir pabrik. JPG, PNG, atau PDF. Di demo ini hanya nama berkas yang dicatat."
-                    : "Foto tempat produksi, hasil kerajinan, katalog produk, akun usaha, atau salinan NIB. JPG, PNG, atau PDF. Di demo ini hanya nama berkas yang dicatat."}
+                    ? "Salinan NIB, NPWP, izin Kawasan Berikat (bila berlaku), atau foto gudang dan area sortir pabrik. JPG, PNG, atau PDF. Di demo ini berkas disimpan di browser ini agar Admin bisa memeriksanya."
+                    : "Foto tempat produksi, hasil kerajinan, katalog produk, akun usaha, atau salinan NIB. JPG, PNG, atau PDF. Di demo ini berkas disimpan di browser ini agar Admin bisa memeriksanya."}
                 </span>
                 <input
                   id={fid("docs")}

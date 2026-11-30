@@ -140,6 +140,23 @@ export function adminVerifyPengguna(id: string) {
   notify(id, "Akun diverifikasi Admin", "Akunmu kini aktif untuk mendaftar workshop dan belanja produk UMKM.", "/workshop");
 }
 
+/** Tindakan Admin: ubah status akun Pengguna secara manual (terverifikasi, belum verifikasi, ditangguhkan). */
+export function adminSetPengguna(id: string, status: "aktif" | "belum" | "ditangguhkan", reason = "") {
+  const now = new Date().toISOString();
+  const clean = reason.trim() || "Aktivitas akun sedang ditinjau oleh Admin Kainara.";
+  write(
+    read().map((a) => {
+      if (a.id !== id) return a;
+      if (status === "aktif") return { ...a, verifiedAt: a.verifiedAt ?? now, suspendedAt: undefined, suspendReason: undefined };
+      if (status === "belum") return { ...a, verifiedAt: undefined, suspendedAt: undefined, suspendReason: undefined };
+      return { ...a, suspendedAt: now, suspendReason: clean };
+    }),
+  );
+  if (status === "aktif") notify(id, "Akun diverifikasi Admin", "Akunmu kini aktif untuk mendaftar workshop dan belanja produk UMKM.", "/workshop");
+  else if (status === "belum") notify(id, "Verifikasi akun perlu diperbarui", "Admin meminta verifikasi ulang akunmu sebelum bertransaksi kembali.", "/verifikasi");
+  else notify(id, "Akun ditangguhkan sementara", clean, "/profil");
+}
+
 /** Tindakan Admin: cabut status verifikasi akun Pengguna agar perlu verifikasi ulang. */
 export function adminRevokePengguna(id: string) {
   write(read().map((a) => (a.id === id ? { ...a, verifiedAt: undefined } : a)));

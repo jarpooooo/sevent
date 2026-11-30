@@ -1,15 +1,17 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { Order } from "../../lib/domain/types";
 import type { ProductOrder } from "../../lib/domain/commerce";
 import type { WorkshopTicket } from "../../lib/domain/workshop";
-import { initialProfil, type Profil, useProfil } from "../akun/profil";
-import { DEMO_PENGGUNA, type PenggunaAkun, useAllPengguna } from "../auth/pengguna";
+import { makeStore } from "../../lib/local-store";
+import { initialProfil, type Profil, saveProfil, useProfil } from "../akun/profil";
+import { adminSetPengguna, DEMO_PENGGUNA, type PenggunaAkun, useAllPengguna } from "../auth/pengguna";
+import { notify } from "../notif/store";
 import { ACCOUNTS } from "../auth/session";
 import { useProductOrders } from "../produk/store";
 import { SAMPLES } from "../umkm/pesanan/samples";
-import { useOrders } from "../umkm/pesanan/orders";
+import { ORDER_STEPS, patchOrder, useOrders } from "../umkm/pesanan/orders";
 import { useTickets } from "../workshop/store";
 
 export type Kind = "umkm" | "pabrik";
@@ -27,6 +29,18 @@ export type Akun = {
 
 export const V_LABEL: Record<VStatus, string> = { ok: "Terverifikasi", menunggu: "Menunggu cek admin", revisi: "Perlu revisi", belum: "Belum dikirim" };
 export const V_TONE: Record<VStatus, "ok" | "wait" | "idle"> = { ok: "ok", menunggu: "wait", revisi: "wait", belum: "idle" };
+export const V_OPTIONS = (["ok", "menunggu", "revisi", "belum"] as VStatus[]).map((v) => ({ v, t: V_LABEL[v] }));
+
+/**
+ * Perubahan manual Admin pada baris contoh demo (akun, pengguna, pesanan). Baris contoh tidak punya penyimpanan sendiri,
+ * jadi keputusan Admin dicatat di sini dan ditumpangkan ke datanya. Akun nyata milik browser ini diubah langsung di storenya.
+ */
+type Ov = { key: string; val: string; note?: string; at: string };
+const OV_EMPTY: Ov[] = [];
+const ovStore = makeStore<Ov>("kn-admin-ov-v1", OV_EMPTY);
+const setOv = (key: string, val: string, note?: string) =>
+  ovStore.write([...ovStore.read().filter((o) => o.key !== key), { key, val, note, at: new Date().toISOString() }]);
+const useOverrides = () => useSyncExternalStore(ovStore.subscribe, ovStore.read, () => OV_EMPTY);
 
 export const vstatus = (p: Profil): VStatus => (p.approvedAt ? "ok" : p.submittedAt ? "menunggu" : p.revisionNote ? "revisi" : "belum");
 
@@ -58,6 +72,29 @@ const SAMPLE_PABRIK: Akun[] = [
   { id: "f-perca-bantul", kind: "pabrik", sample: true, joined: at("2026-11-20"), p: base({ business: "Pabrik Perca Bantul Contoh", person: "Yoga Saputra", kota: "Bantul", jabatan: "Kepala gudang", pabrik: { ...KOSONG_PABRIK, sektor: "hilir", kawasanBerikat: true }, revisionNote: "Lengkapi NIB 13 digit serta nomor izin KB dan kantor pabean (wajib untuk pabrik Kawasan Berikat)." }) },
 ];
 
+/** Bidang profil yang menentukan status verifikasi, untuk status yang dipilih Admin. */
+function profilPatch(v: VStatus, p: Profil, n: string, note?: string): Pick<Profil, "submittedAt" | "approvedAt" | "revisionNote"> {
+  if (v === "ok") return { submittedAt: p.submittedAt ?? n, approvedAt: n, revisionNote: undefined };
+  if (v === "menunggu") return { submittedAt: n, approvedAt: undefined, revisionNote: undefined };
+  if (v === "revisi") return { submittedAt: undefined, approvedAt: undefined, revisionNote: note?.trim() || "Lengkapi data dan bukti usaha lalu kirim ulang." };
+  return { submittedAt: undefined, approvedAt: undefined, revisionNote: undefined };
+}
+
+const V_NOTIF: Record<VStatus, [string, string]> = {
+  ok: ["Usahamu diverifikasi", "Admin menyetujui verifikasi usahamu. Akun bisa bertransaksi."],
+  menunggu: ["Verifikasi sedang diperiksa", "Admin menandai data usahamu sedang diperiksa."],
+  revisi: ["Verifikasi perlu revisi", ""],
+  belum: ["Status verifikasi direset", "Admin mengembalikan verifikasi ke belum dikirim. Lengkapi data lalu kirim ulang."],
+};
+
+/** Ubah status verifikasi UMKM atau pabrik secara manual. Akun demo milik browser ini disimpan di profilnya dan diberi notifikasi. */
+export function setAkunStatus(a: Akun, v: VStatus, note?: string) {
+  if (a.sample) return setOv(`akun:${a.kind}:${a.id}`, v, note);
+  saveProfil(a.kind, { ...a.p, ...profilPatch(v, a.p, new Date().toISOString(), note) });
+  const [t, d] = V_NOTIF[v];
+  notify(a.kind === "umkm" ? "umkm-demo" : "pabrik", t, v === "revisi" ? note?.trim() || "Lengkapi data dan bukti usaha lalu kirim ulang." : d, "/profil");
+}
+
 /** Akun demo milik browser ini (profil tersimpan, atau data bawaan akun demo bila belum disimpan). */
 function real(kind: Kind, saved: Profil | null | undefined): Akun | null {
   if (saved === undefined) return null;
@@ -66,10 +103,15 @@ function real(kind: Kind, saved: Profil | null | undefined): Akun | null {
 
 export function useAkun(kind: Kind): Akun[] {
   const saved = useProfil(kind);
+  const ovs = useOverrides();
   return useMemo(() => {
     const r = real(kind, saved);
-    return [...(r ? [r] : []), ...(kind === "umkm" ? SAMPLE_UMKM : SAMPLE_PABRIK)];
-  }, [kind, saved]);
+    const samples = (kind === "umkm" ? SAMPLE_UMKM : SAMPLE_PABRIK).map((a) => {
+      const o = ovs.find((x) => x.key === `akun:${kind}:${a.id}`);
+      return o ? { ...a, p: { ...a.p, ...profilPatch(o.val as VStatus, a.p, o.at, o.note) } } : a;
+    });
+    return [...(r ? [r] : []), ...samples];
+  }, [kind, saved, ovs]);
 }
 
 export const useAkunById = (kind: Kind, id: string | null) => useAkun(kind).find((a) => a.id === id);
@@ -78,7 +120,24 @@ export type Pesanan = { o: Order; sample: boolean };
 
 export function usePesanan(): Pesanan[] {
   const orders = useOrders();
-  return useMemo(() => [...orders.map((o) => ({ o, sample: false })), ...SAMPLES.map((r) => ({ o: r.o, sample: true }))], [orders]);
+  const ovs = useOverrides();
+  return useMemo(
+    () => [
+      ...orders.map((o) => ({ o, sample: false })),
+      ...SAMPLES.map((r) => {
+        const v = ovs.find((x) => x.key === `psn:${r.o.id}`);
+        return { o: v ? { ...r.o, status: Number(v.val) as Order["status"] } : r.o, sample: true };
+      }),
+    ],
+    [orders, ovs],
+  );
+}
+
+/** Ubah tahap pesanan secara manual. Pesanan demo milik browser ini diubah di storenya (dan UMKM diberi tahu); pesanan contoh dicatat sebagai override. */
+export function setPesananStatus(r: Pesanan, st: Order["status"]) {
+  if (r.sample) return setOv(`psn:${r.o.id}`, String(st));
+  patchOrder(r.o.id, { status: st, ...(st >= 1 && !r.o.paidAt ? { paidAt: new Date().toISOString() } : {}) });
+  notify("umkm-demo", "Status pesanan diubah Admin", `Pesanan #${r.o.id} sekarang berstatus "${ORDER_STEPS(r.o.pickup)[st].t}".`, `/pesanan-saya/detail?id=${r.o.id}`);
 }
 
 export const kotaOf = (p: Profil) => p.kota || p.address.split(",").pop()?.trim() || "-";
@@ -97,6 +156,12 @@ export const PG_TONE: Record<PenggunaStatus, "ok" | "wait" | "idle"> = {
   belum: "wait",
   ditangguhkan: "wait",
 };
+export const PG_OPTIONS = (["aktif", "belum", "ditangguhkan"] as PenggunaStatus[]).map((v) => ({ v, t: PG_LABEL[v] }));
+
+export const WS_OPTIONS = [
+  { v: "buka", t: "Pendaftaran buka" },
+  { v: "tutup", t: "Pendaftaran tutup" },
+];
 
 export type AdminPengguna = {
   id: string;
@@ -127,7 +192,14 @@ const pgMetode = (a: PenggunaAkun): AdminPengguna["metode"] =>
 const PAID_TICKET = new Set(["lunas", "dikonfirmasi", "terdaftar"]);
 const PAID_ORDER = new Set(["lunas", "dikirim", "selesai"]);
 
+/** Ubah status akun Pengguna secara manual. Akun nyata lewat store akunnya (dengan notifikasi); baris contoh dicatat sebagai override. */
+export function setPenggunaStatus(u: AdminPengguna, s: PenggunaStatus, reason?: string) {
+  if (u.sample) return setOv(`pg:${u.id}`, s, reason);
+  adminSetPengguna(u.id, s, reason);
+}
+
 export function usePenggunaAdmin(): AdminPengguna[] {
+  const ovs = useOverrides();
   const realUsers = useAllPengguna();
   const tickets = useTickets();
   const orders = useProductOrders();
@@ -139,7 +211,16 @@ export function usePenggunaAdmin(): AdminPengguna[] {
       ...SAMPLE_PENGGUNA.filter((s) => !seen.has(s.email.toLowerCase())).map((akun) => ({ akun, sample: true })),
     ];
 
-    return combined.map(({ akun, sample }) => {
+    return combined.map(({ akun: base, sample }) => {
+      const o = sample ? ovs.find((x) => x.key === `pg:${base.id}`) : undefined;
+      const akun: PenggunaAkun = o
+        ? {
+            ...base,
+            verifiedAt: o.val === "belum" ? undefined : (base.verifiedAt ?? o.at),
+            suspendedAt: o.val === "ditangguhkan" ? o.at : undefined,
+            suspendReason: o.val === "ditangguhkan" ? o.note?.trim() || "Aktivitas akun sedang ditinjau oleh Admin Kainara." : undefined,
+          }
+        : base;
       const email = akun.email.toLowerCase();
       const myTickets = tickets.filter((t) => t.userId === akun.id || t.email.toLowerCase() === email);
       const myOrders = orders.filter((o) => o.buyerId === akun.id || o.email.toLowerCase() === email);
@@ -158,7 +239,7 @@ export function usePenggunaAdmin(): AdminPengguna[] {
         orders: myOrders,
       };
     });
-  }, [realUsers, tickets, orders]);
+  }, [realUsers, tickets, orders, ovs]);
 }
 
 export function usePenggunaById(id: string | null): AdminPengguna | undefined {

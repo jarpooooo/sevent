@@ -58,6 +58,8 @@ const SEED_LEDGER: PabrikLedgerRecord[] = [
 export type PabrikAnalytics = {
   weekly: HistogramSeries;
   daily: HistogramSeries;
+  /** Semua baris buku besar (nyata + contoh demo), untuk laporan keuangan */
+  records: PabrikLedgerRecord[];
   /** Pesanan berbayar nyata (dari localStorage / backend nanti) */
   realPaidCount: number;
   /** Rincian pesanan dalam jendela 7 hari untuk tabel Tagihan komisi */
@@ -97,6 +99,7 @@ export function usePabrikAnalytics(): PabrikAnalytics {
     return {
       weekly,
       daily,
+      records: merged,
       realPaidCount: realPaid.length,
       dailyRecords,
       connectKg,

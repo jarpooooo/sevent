@@ -159,6 +159,9 @@ export default function DocxPreview({
 
   const actions = (
     <div className="flex flex-wrap gap-3">
+      <button type="button" onClick={() => window.print()} disabled={state !== "siap" || busy !== null} className={`${btn} border border-border-strong hover:bg-brand-soft`}>
+        Cetak
+      </button>
       <button type="button" onClick={downloadDocx} disabled={state !== "siap" || busy !== null} className={`${btn} border border-brand text-brand hover:bg-brand-soft`}>
         Unduh DOCX
       </button>
@@ -173,6 +176,13 @@ export default function DocxPreview({
       <style>{`
         .dok-host .docx-wrapper{background:transparent!important;padding:0!important;align-items:flex-start}
         .dok-host section.docx{box-shadow:0 0 0 1px rgba(11,15,12,.15)!important;margin-bottom:20px!important;max-width:none}
+        @media print{
+          body *{visibility:hidden!important}
+          .dok-host,.dok-host *{visibility:visible!important}
+          .dok-host{position:absolute!important;left:0;top:0;zoom:1!important;display:block!important}
+          .dok-host .docx-wrapper{padding:0!important}
+          .dok-host section.docx{box-shadow:none!important;margin:0!important;break-after:page}
+        }
       `}</style>
       {header(actions)}
       {children}

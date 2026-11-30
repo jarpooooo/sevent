@@ -1,6 +1,6 @@
 "use client";
 
-import { Factory, LayoutDashboard, LogOut, PackageCheck, Store, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, Factory, LayoutDashboard, LogOut, PackageCheck, Store, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { KainaraWordmark } from "../../components/brand/KainaraLogo";
@@ -13,6 +13,7 @@ const NAV: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "/admin/umkm", label: "UMKM", Icon: Store },
   { href: "/admin/pabrik", label: "Pabrik", Icon: Factory },
   { href: "/admin/pengguna", label: "Pengguna", Icon: Users },
+  { href: "/admin/workshop", label: "Workshop", Icon: CalendarDays },
   { href: "/admin/pesanan", label: "Pesanan", Icon: PackageCheck },
 ];
 

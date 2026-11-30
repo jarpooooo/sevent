@@ -5,25 +5,27 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { StatusPill } from "../../components/ui/table";
-import { inputBox } from "../../components/ui/styles";
 import { LOTS } from "../../lib/data/seed/lots";
 import { ORDER_STATUS_LABEL } from "../../lib/domain/commerce";
 import { PENGELUARAN_LABEL } from "../../lib/domain/types";
-import { TICKET_STATUS_LABEL } from "../../lib/domain/workshop";
+import { activeTickets, seatsLeft, TICKET_STATUS_LABEL, type Workshop } from "../../lib/domain/workshop";
+import { umkmCommission } from "../../lib/domain/commerce";
 import { num, rupiah } from "../../lib/format";
-import { isKawasanBerikat, saveProfil, SEKTOR_LABEL } from "../akun/profil";
-import {
-  adminRevokePengguna,
-  adminSuspendPengguna,
-  adminUnsuspendPengguna,
-  adminVerifyPengguna,
-} from "../auth/pengguna";
+import { buktiKey, useBukti } from "../akun/bukti";
+import { isKawasanBerikat, SEKTOR_LABEL } from "../akun/profil";
 import DokumenMenu from "../dokumen/DokumenMenu";
+import { dokUrl } from "../dokumen/links";
 import { LockTiles, LotThumb } from "../pabrik/tiles";
 import { advanceOrder, ORDER_STEPS } from "../umkm/pesanan/orders";
-import { useWorkshops } from "../workshop/store";
-import { type Kind, PG_LABEL, PG_TONE, V_LABEL, V_TONE, kotaOf, tgl, useAkunById, usePenggunaById, usePesanan, vstatus } from "./data";
-import { back, Card, Kv, PageHead } from "./ui";
+import { adminSetWorkshopStatus, useHydrated, useTickets, useWorkshops } from "../workshop/store";
+import { fmtDate, fmtTime } from "../workshop/ui";
+import {
+  type Kind, PG_LABEL, PG_OPTIONS, PG_TONE, type PenggunaStatus, setAkunStatus, setPenggunaStatus, setPesananStatus,
+  V_LABEL, V_OPTIONS, V_TONE, WS_OPTIONS, type VStatus, kotaOf, tgl, useAkunById, usePenggunaById, usePesanan, vstatus,
+} from "./data";
+import BerkasViewer, { type Berkas } from "./BerkasViewer";
+import { LaporanPabrik, LaporanPengguna, LaporanUmkm } from "./LaporanAkun";
+import { back, Card, Kv, PageHead, StatusEditor } from "./ui";
 
 const btn = "h-11 rounded-[2px] px-5 text-[14px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 const NotFound = ({ href, label }: { href: string; label: string }) => (
@@ -33,39 +35,36 @@ const NotFound = ({ href, label }: { href: string; label: string }) => (
   </div>
 );
 
+const dlink = "font-medium text-brand underline underline-offset-4 hover:text-brand-hover";
+
 const mask = (n?: string) => (n && n.length > 4 ? `•••• ${n.slice(-4)}` : n || "");
 
 /** Detail satu akun UMKM atau pabrik, dengan keputusan verifikasi untuk akun demo milik browser ini. */
 export function DetailAkun({ kind }: { kind: Kind }) {
   const id = useSearchParams().get("id");
   const a = useAkunById(kind, id);
-  const [note, setNote] = useState("");
-  const [asking, setAsking] = useState(false);
+  const bukti = useBukti();
+  const [open, setOpen] = useState<Berkas | null>(null);
   const umkm = kind === "umkm";
   const list = `/admin/${kind}`;
   if (!a) return <NotFound href={list} label={`Kembali ke daftar ${umkm ? "UMKM" : "pabrik"}`} />;
 
   const p = a.p;
   const v = vstatus(p);
-  const pending = !a.sample && v === "menunggu";
-  const decide = (ok: boolean) => {
-    saveProfil(kind, ok ? { ...p, approvedAt: new Date().toISOString(), revisionNote: undefined } : { ...p, submittedAt: undefined, approvedAt: undefined, revisionNote: note.trim() || "Lengkapi bukti usaha lalu kirim ulang." });
-    setAsking(false);
-    setNote("");
-  };
 
   const steps = umkm ? ["Identitas", "Bukti usaha", "Kebutuhan material", "Cek admin"] : ["Identitas", "Izin dan bukti usaha", "Cek admin"];
   const done = v === "ok" ? steps.length : v === "menunggu" ? steps.length - 1 : p.docs.length || p.nib ? 2 : 1;
 
   return (
     <div className="flex flex-col gap-7">
+      {open && <BerkasViewer berkas={open} onClose={() => setOpen(null)} />}
       {back(list, `Kembali ke daftar ${umkm ? "UMKM" : "pabrik"}`)}
       <PageHead
         title={p.business}
         desc={`${p.person}${p.jabatan ? `, ${p.jabatan}` : ""}. ${kotaOf(p)}, ${p.provinsi ?? ""}.`}
         action={<StatusPill tone={V_TONE[v]}>{V_LABEL[v]}</StatusPill>}
       />
-      {a.sample && <p className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">Baris contoh demo: data rekaan, tidak bisa diubah. Akun demo milik browser ini bisa diputuskan.</p>}
+      {a.sample && <p className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">Baris contoh demo: data rekaan. Status verifikasinya tetap bisa diubah dan tersimpan di browser ini.</p>}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-6">
@@ -109,6 +108,9 @@ export function DetailAkun({ kind }: { kind: Kind }) {
               )}
             </dl>
           </Card>
+          <Card title={umkm ? "Laporan penghasilan" : "Laporan keuangan"} desc={umkm ? "Dibuat otomatis dari penjualan workshop dan produk usaha ini, dengan komisi platform 5%." : "Dibuat otomatis dari penjualan lot Grade A dan B pabrik ini, dengan komisi platform 2%."}>
+            {umkm ? <LaporanUmkm akun={a} /> : <LaporanPabrik akun={a} />}
+          </Card>
           <Card title="Alamat dan pajak">
             <dl className="flex flex-col gap-3">
               <Kv k="Alamat" v={p.address} />
@@ -143,44 +145,40 @@ export function DetailAkun({ kind }: { kind: Kind }) {
               <p className="text-[14px] font-medium">Bukti usaha</p>
               {p.docs.length ? (
                 <ul className="flex flex-col gap-2">
-                  {p.docs.map((d) => (
-                    <li key={d} className="rounded-[2px] border border-line bg-card px-3.5 py-2 text-[13px]">
-                      {d}
-                    </li>
-                  ))}
+                  {p.docs.map((d) => {
+                    const b = a.sample ? undefined : bukti.find((x) => x.key === buktiKey(kind, d));
+                    return (
+                      <li key={d} className="flex items-center justify-between gap-3 rounded-[2px] border border-line bg-card px-3.5 py-2 text-[13px]">
+                        <span className="min-w-0 truncate">{d}</span>
+                        <button
+                          type="button"
+                          onClick={() => setOpen({ name: d, sub: `${p.business}, ${umkm ? "UMKM" : "pabrik"}`, type: b?.type, data: b?.data })}
+                          className="shrink-0 font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
+                          aria-label={`Pratinjau ${d}`}
+                        >
+                          Pratinjau
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="text-[13px] text-text-muted">{p.nib ? "Hanya NIB, tanpa berkas lain." : "Belum ada berkas."}</p>
               )}
             </div>
             {p.revisionNote && v === "revisi" && <p className="rounded-[2px] bg-warn-soft px-3.5 py-3 text-[13px] leading-5">Catatan revisi: {p.revisionNote}</p>}
-            {pending && !asking && (
-              <div className="flex flex-wrap gap-2.5">
-                <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => decide(true)} className={`${btn} bg-brand text-surface hover:bg-brand-hover`}>
-                  Setujui
-                </motion.button>
-                <button type="button" onClick={() => setAsking(true)} className={`${btn} border border-border-strong hover:bg-card`}>
-                  Minta revisi
-                </button>
-              </div>
-            )}
-            {pending && asking && (
-              <div className="flex flex-col gap-2.5">
-                <label htmlFor="rev" className="text-[14px] font-medium">
-                  Catatan revisi
-                </label>
-                <textarea id="rev" rows={3} value={note} onChange={(e) => setNote(e.target.value)} className={`${inputBox} h-auto resize-y py-3 leading-5`} />
-                <div className="flex gap-2.5">
-                  <button type="button" onClick={() => decide(false)} className={`${btn} bg-brand text-surface hover:bg-brand-hover`}>
-                    Kirim catatan
-                  </button>
-                  <button type="button" onClick={() => setAsking(false)} className={`${btn} border border-border-strong hover:bg-card`}>
-                    Batal
-                  </button>
-                </div>
-              </div>
-            )}
-            {!pending && !a.sample && v !== "ok" && <p className="text-[13px] text-text-muted">Menunggu pengguna mengirim data untuk diperiksa.</p>}
+            <div className="flex flex-col gap-2 border-t border-line pt-4">
+              <p className="text-[14px] font-medium">Ubah status manual</p>
+              <StatusEditor
+                options={V_OPTIONS}
+                value={v}
+                noteOn="revisi"
+                noteLabel="Catatan revisi"
+                noteHint="Contoh: tambahkan foto tempat produksi."
+                onApply={(nv, note) => setAkunStatus(a, nv as VStatus, note)}
+              />
+              {!a.sample && <p className="text-[12px] leading-5 text-text-muted">Akun demo menerima notifikasi tiap kali status berubah.</p>}
+            </div>
             <p className="text-[12px] text-text-muted">Bergabung {tgl(a.joined)}.</p>
           </Card>
         </div>
@@ -210,7 +208,7 @@ export function DetailPesanan() {
         desc={`${o.title}, ${num(o.qty)} ${o.unit}, ${rupiah(o.qty * o.price)}. Dibuat ${tgl(o.createdAt)}.`}
         action={<StatusPill tone={o.status === 0 ? "wait" : o.status === 5 ? "idle" : "ok"}>{steps[o.status].t}</StatusPill>}
       />
-      {sample && <p className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">Pesanan contoh demo: tidak bisa diubah.</p>}
+      {sample && <p className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">Pesanan contoh demo. Tahapnya tetap bisa diubah dan tersimpan di browser ini.</p>}
 
       <Card title="Tahap pesanan">
         <ol className="grid grid-cols-3 gap-2 sm:grid-cols-6" aria-label="Tahap pesanan">
@@ -262,6 +260,13 @@ export function DetailPesanan() {
               </motion.button>
             </Card>
           )}
+          <Card title="Ubah tahap manual" desc="Pilih tahap pesanan yang benar, lalu terapkan. Compliance Lock tetap hanya dinyatakan EXIM.">
+            <StatusEditor
+              options={steps.map((st, i) => ({ v: String(i), t: st.t }))}
+              value={String(o.status)}
+              onApply={(v) => setPesananStatus(r, Number(v) as typeof o.status)}
+            />
+          </Card>
           <DokumenMenu order={o} role="admin" title="Dokumen" />
         </div>
       </div>
@@ -274,18 +279,10 @@ export function DetailPengguna() {
   const id = useSearchParams().get("id");
   const u = usePenggunaById(id);
   const workshops = useWorkshops();
-  const [suspending, setSuspending] = useState(false);
-  const [reason, setReason] = useState("");
   if (!u) return <NotFound href="/admin/pengguna" label="Kembali ke daftar Pengguna" />;
 
   const { akun, sample, status, metode, tickets, orders, paidTotal } = u;
   const wsName = (wsId: string) => workshops.find((w) => w.id === wsId)?.title ?? wsId;
-
-  const confirmSuspend = () => {
-    adminSuspendPengguna(akun.id, reason);
-    setSuspending(false);
-    setReason("");
-  };
 
   return (
     <div className="flex flex-col gap-7">
@@ -297,7 +294,7 @@ export function DetailPengguna() {
       />
       {sample && (
         <p className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">
-          Baris contoh demo: data rekaan yang terhubung dengan transaksi contoh. Masuk atau daftar sebagai Pengguna di browser ini untuk menguji tindakan verifikasi dan penangguhan.
+          Baris contoh demo: data rekaan yang terhubung dengan transaksi contoh. Status akunnya tetap bisa diubah dan tersimpan di browser ini.
         </p>
       )}
       {status === "ditangguhkan" && (
@@ -320,7 +317,7 @@ export function DetailPengguna() {
             </dl>
           </Card>
 
-          <Card title="Riwayat tiket workshop" desc={`${tickets.length} tiket tercatat.`}>
+          <Card title="Riwayat tiket workshop" desc={`${tickets.length} tiket tercatat. Tiket dan nota bisa dipratinjau dengan zoom.`}>
             {tickets.length === 0 ? (
               <p className="text-[13px] text-text-muted">Belum pernah mendaftar workshop.</p>
             ) : (
@@ -333,7 +330,19 @@ export function DetailPengguna() {
                         Kode {t.code}, {tgl(t.createdAt)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                      {t.status !== "menunggu" && t.status !== "dibatalkan" && (
+                        <span className="flex gap-x-3 text-[13px]">
+                          <Link href={dokUrl("tiket-workshop", t.code)} className={dlink} aria-label={`Pratinjau tiket ${t.code}`}>
+                            Tiket
+                          </Link>
+                          {t.amount > 0 && (
+                            <Link href={dokUrl("nota-workshop", t.code)} className={dlink} aria-label={`Pratinjau nota ${t.code}`}>
+                              Nota
+                            </Link>
+                          )}
+                        </span>
+                      )}
                       <StatusPill tone={t.status === "dibatalkan" ? "idle" : t.status === "menunggu" ? "wait" : "ok"}>
                         {TICKET_STATUS_LABEL[t.status]}
                       </StatusPill>
@@ -358,7 +367,12 @@ export function DetailPengguna() {
                         #{o.id}, {num(o.qty)} {o.unit}, penjual {o.seller}, {tgl(o.createdAt)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                      {(o.status === "lunas" || o.status === "dikirim") && (
+                        <Link href={dokUrl("nota-produk", o.id)} className={`${dlink} text-[13px]`} aria-label={`Pratinjau nota ${o.id}`}>
+                          Nota
+                        </Link>
+                      )}
                       <StatusPill tone={o.status === "dibatalkan" ? "idle" : o.status === "menunggu" ? "wait" : "ok"}>
                         {ORDER_STATUS_LABEL[o.status]}
                       </StatusPill>
@@ -368,6 +382,10 @@ export function DetailPengguna() {
                 ))}
               </ul>
             )}
+          </Card>
+
+          <Card title="Laporan belanja" desc="Dibuat otomatis dari tiket workshop dan pesanan produk yang sudah dibayar akun ini. Pembeli tidak dikenai biaya platform.">
+            <LaporanPengguna u={u} />
           </Card>
         </div>
 
@@ -380,83 +398,113 @@ export function DetailPengguna() {
             </dl>
           </Card>
 
-          <Card title="Tindakan admin" aside={<StatusPill tone={PG_TONE[status]}>{PG_LABEL[status]}</StatusPill>}>
-            {sample ? (
-              <p className="text-[13px] leading-5 text-text-muted">
-                Tindakan aktif untuk akun Pengguna yang didaftarkan atau masuk di browser ini.
-              </p>
+          <Card title="Ubah status manual" aside={<StatusPill tone={PG_TONE[status]}>{PG_LABEL[status]}</StatusPill>}>
+            <StatusEditor
+              options={PG_OPTIONS}
+              value={status}
+              noteOn="ditangguhkan"
+              noteLabel="Alasan penangguhan"
+              noteHint="Contoh: terindikasi pembatalan berulang atau data tidak valid"
+              onApply={(v, note) => setPenggunaStatus(u, v as PenggunaStatus, note)}
+            />
+            <p className="text-[12px] leading-5 text-text-muted">
+              Perubahan status langsung berpengaruh ke izin mendaftar workshop dan membeli produk UMKM{sample ? "" : ", serta mengirim notifikasi ke akun Pengguna"}.
+            </p>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Detail satu workshop: acara, peserta, pendapatan, daftar peserta yang bisa dipratinjau, dan ubah status pendaftaran. */
+export function DetailWorkshop() {
+  const id = useSearchParams().get("id");
+  const hydrated = useHydrated();
+  const w = useWorkshops().find((x) => x.id === id);
+  const tickets = useTickets();
+  if (!hydrated) return null;
+  if (!w) return <NotFound href="/admin/workshop" label="Kembali ke daftar workshop" />;
+
+  const all = tickets.filter((t) => t.workshopId === w.id);
+  const active = activeTickets(tickets, w.id);
+  const hadir = active.filter((t) => t.status === "dikonfirmasi").length;
+  const omzet = active.filter((t) => t.status === "lunas" || t.status === "dikonfirmasi").reduce((n, t) => n + t.amount, 0);
+  const komisi = umkmCommission(omzet);
+
+  return (
+    <div className="flex flex-col gap-7">
+      {back("/admin/workshop", "Kembali ke daftar workshop")}
+      <PageHead
+        title={w.title}
+        desc={`${w.organizer}. ${fmtDate(w.date)}, ${fmtTime(w)}. ${w.venue}.`}
+        action={<StatusPill tone={w.status === "buka" ? "ok" : "idle"}>{w.status === "buka" ? "Pendaftaran buka" : "Pendaftaran tutup"}</StatusPill>}
+      />
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card title="Acara">
+            <dl className="flex flex-col gap-3">
+              <Kv k="Penyelenggara" v={w.organizer} />
+              <Kv k="Tanggal" v={fmtDate(w.date)} />
+              <Kv k="Jam" v={fmtTime(w)} />
+              <Kv k="Lokasi" v={w.venue} />
+              <Kv k="Alamat" v={w.address} />
+              <Kv k="Harga tiket" v={w.price > 0 ? rupiah(w.price) : "Gratis"} />
+              <Kv k="Dibuat" v={tgl(w.createdAt)} />
+            </dl>
+            {w.description && <p className="text-[13px] leading-5 text-text-muted">{w.description}</p>}
+          </Card>
+
+          <Card title="Peserta" desc={`${active.length} dari ${w.quota} kursi terisi, ${all.length - active.length} dibatalkan.`}>
+            {all.length === 0 ? (
+              <p className="text-[13px] text-text-muted">Belum ada peserta.</p>
             ) : (
-              <div className="flex flex-col gap-3">
-                {status === "ditangguhkan" ? (
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => adminUnsuspendPengguna(akun.id)}
-                    className={`${btn} bg-brand text-surface hover:bg-brand-hover`}
-                  >
-                    Aktifkan kembali akun
-                  </motion.button>
-                ) : (
-                  <>
-                    <div className="flex flex-wrap gap-2.5">
-                      {status === "belum" ? (
-                        <motion.button
-                          type="button"
-                          whileTap={{ scale: 0.98 }}
-                          onClick={() => adminVerifyPengguna(akun.id)}
-                          className={`${btn} bg-brand text-surface hover:bg-brand-hover`}
-                        >
-                          Verifikasi akun
-                        </motion.button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => adminRevokePengguna(akun.id)}
-                          className={`${btn} border border-border-strong hover:bg-card`}
-                        >
-                          Cabut verifikasi
-                        </button>
-                      )}
-                      {!suspending && (
-                        <button
-                          type="button"
-                          onClick={() => setSuspending(true)}
-                          className={`${btn} border border-border-strong hover:bg-warn-soft`}
-                        >
-                          Tangguhkan akun
-                        </button>
-                      )}
+              <ul className="flex flex-col divide-y divide-line">
+                {all.map((t) => (
+                  <li key={t.code} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-medium">{t.name}</p>
+                      <p className="truncate text-[12px] text-text-muted">
+                        Kode {t.code}, {t.email}, daftar {tgl(t.createdAt)}
+                      </p>
                     </div>
-                    {suspending && (
-                      <div className="flex flex-col gap-2.5 pt-1">
-                        <label htmlFor="suspend-reason" className="text-[13px] font-medium">
-                          Alasan penangguhan
-                        </label>
-                        <textarea
-                          id="suspend-reason"
-                          rows={3}
-                          placeholder="Contoh: terindikasi pembatalan berulang atau data tidak valid"
-                          value={reason}
-                          onChange={(e) => setReason(e.target.value)}
-                          className={`${inputBox} h-auto resize-y py-3 leading-5`}
-                        />
-                        <div className="flex gap-2.5">
-                          <button type="button" onClick={confirmSuspend} className={`${btn} bg-brand text-surface hover:bg-brand-hover`}>
-                            Simpan penangguhan
-                          </button>
-                          <button type="button" onClick={() => setSuspending(false)} className={`${btn} border border-border-strong hover:bg-card`}>
-                            Batal
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-                <p className="text-[12px] leading-5 text-text-muted">
-                  Perubahan status langsung berpengaruh ke izin mendaftar workshop dan membeli produk UMKM, serta mengirim notifikasi ke akun Pengguna.
-                </p>
-              </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                      {t.status !== "menunggu" && t.status !== "dibatalkan" && (
+                        <Link href={dokUrl("tiket-workshop", t.code)} className={`${dlink} text-[13px]`} aria-label={`Pratinjau tiket ${t.code}`}>
+                          Tiket
+                        </Link>
+                      )}
+                      <StatusPill tone={t.status === "dibatalkan" ? "idle" : t.status === "menunggu" ? "wait" : "ok"}>{TICKET_STATUS_LABEL[t.status]}</StatusPill>
+                      <span className="text-[14px] font-medium tabular-nums">{t.amount > 0 ? rupiah(t.amount) : "Gratis"}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
+          </Card>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card title="Ringkasan">
+            <dl className="flex flex-col gap-3">
+              <Kv k="Kursi terisi" v={`${num(active.length)} dari ${num(w.quota)}`} />
+              <Kv k="Sisa kuota" v={num(seatsLeft(w, tickets as Parameters<typeof seatsLeft>[1]))} />
+              <Kv k="Sudah hadir" v={num(hadir)} />
+              <Kv k="Omzet terbayar" v={<span className="text-brand">{rupiah(omzet)}</span>} />
+              <Kv k="Komisi platform 5%" v={`-${rupiah(komisi)}`} />
+              <Kv k="Pendapatan bersih" v={rupiah(omzet - komisi)} />
+            </dl>
+          </Card>
+
+          <Card title="Daftar peserta" desc="Lembar absensi yang bisa dicetak penyelenggara.">
+            <Link href={dokUrl("daftar-peserta", w.id)} className="inline-flex h-11 items-center self-start rounded-[2px] bg-brand px-5 text-[14px] font-medium text-surface transition-colors hover:bg-brand-hover">
+              Pratinjau daftar peserta
+            </Link>
+          </Card>
+
+          <Card title="Ubah status manual" desc="Tutup pendaftaran bila ada masalah, atau buka lagi. Penyelenggara menerima notifikasi.">
+            <StatusEditor options={WS_OPTIONS} value={w.status} onApply={(v) => adminSetWorkshopStatus(w.id, v as Workshop["status"])} />
           </Card>
         </div>
       </div>

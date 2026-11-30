@@ -102,12 +102,16 @@ const Kosong = ({ t, d, href, cta }: { t: string; d: string; href: string; cta: 
  */
 function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind }) {
   const me = usePengguna();
+  const role = useRole();
   const hydrated = useHydrated();
   const sale = jenis === "nota-produk" ? "produk" : "workshop";
   const dok = usePembelianDok(sale, id);
+  // Admin memeriksa dokumen dari detail Pengguna; selain itu hanya pembelinya
+  const admin = role === "admin";
+  const back = admin && dok ? { href: `/admin/pengguna/detail?id=${encodeURIComponent(dok.buyerId)}`, label: "Kembali ke detail Pengguna" } : { href: "/pembelian", label: "Kembali ke Pembelian saya" };
 
-  if (!hydrated || me === undefined) return <PageSkeleton />;
-  if (!dok || !me || dok.buyerId !== me.id) {
+  if (!hydrated || me === undefined || role === undefined) return <PageSkeleton />;
+  if (!dok || (!admin && (!me || dok.buyerId !== me.id))) {
     return <Kosong t="Dokumen tidak ditemukan" d="Nota dan tiket hanya bisa dibuka oleh pembelinya, di browser tempat pembelian dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
   }
   if (dok.waiting) {
@@ -127,8 +131,8 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
   return (
     <section aria-label={`Tinjauan ${spec.title}`} className="pt-[72px]">
       <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
-        <Link href="/pembelian" className="text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
-          Kembali ke Pembelian saya
+        <Link href={back.href} className="text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
+          {back.label}
         </Link>
         <DocxPreview
           build={() => renderDocx(kind, make())}
@@ -175,12 +179,15 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
 /** Tinjauan daftar peserta workshop untuk UMKM pemiliknya, dibuka dari halaman Peserta. */
 function PratinjauPeserta({ id }: { id: string }) {
   const s = useSession();
+  const role = useRole();
   const hydrated = useHydrated();
   const w = useWorkshops().find((x) => x.id === id);
   const tickets = useTickets();
-  const back = `/kelola-workshop/peserta?id=${encodeURIComponent(id)}`;
-  if (!hydrated || s === undefined) return <PageSkeleton />;
-  if (!w || w.ownerId !== (s?.uid ?? DEMO_OWNER)) {
+  // Admin memeriksa dari detail workshop; selain itu hanya UMKM pemiliknya
+  const admin = role === "admin";
+  const back = admin ? `/admin/workshop/detail?id=${encodeURIComponent(id)}` : `/kelola-workshop/peserta?id=${encodeURIComponent(id)}`;
+  if (!hydrated || s === undefined || role === undefined) return <PageSkeleton />;
+  if (!w || (!admin && w.ownerId !== (s?.uid ?? DEMO_OWNER))) {
     return <Kosong t="Dokumen tidak ditemukan" d="Daftar peserta hanya bisa dibuka UMKM pemilik workshop, di browser tempat workshop dibuat." href="/kelola-workshop" cta="Ke daftar workshop" />;
   }
   const spec = DOC_SPECS["daftar-peserta"];
@@ -189,7 +196,7 @@ function PratinjauPeserta({ id }: { id: string }) {
     <section aria-label={`Tinjauan ${spec.title}`} className="pt-[72px]">
       <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
         <Link href={back} className="text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
-          Kembali ke peserta workshop
+          {admin ? "Kembali ke detail workshop" : "Kembali ke peserta workshop"}
         </Link>
         <DocxPreview
           build={() => renderDocx("daftar-peserta", daftarPesertaContext({ workshop: w, tickets: mine, now: new Date() }))}

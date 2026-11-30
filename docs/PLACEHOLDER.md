@@ -127,3 +127,18 @@ Template: `invoice-usaha-produk.docx`, `invoice-usaha-workshop.docx`, `daftar-pe
 - **Daftar peserta:** tombol "Pratinjau daftar peserta" di halaman Peserta workshop, membuka `/dokumen?id=<workshop>&jenis=daftar-peserta`.
   Isinya tiket yang memakai kuota (selain dibatalkan), urut waktu daftar. Peserta yang belum membayar tetap tercantum, dengan catatan bahwa mereka belum dianggap hadir.
   Kolom tanda tangan diisi tangan di lokasi.
+
+## Laporan otomatis di panel Admin
+
+Di halaman detail UMKM, pabrik, dan Pengguna (panel Admin) ada kartu laporan: pilih sumber/kategori dan periode, klik **Buat laporan**, lalu periksa pratinjaunya
+(zoom, **Cetak**, Unduh PDF, Unduh DOCX). Laporan disusun otomatis dari transaksi.
+
+| Detail | Laporan | Template | Komisi |
+|---|---|---|---|
+| UMKM | Laporan penghasilan (workshop dan produk) | `penghasilan-*.docx` | 5% dari penjualan |
+| Pabrik | Laporan keuangan (lot Grade A-B) | `laporan-keuangan-pabrik.docx` (turunan `penghasilan-semua-sumber-semua-periode.docx`) | 2%, ditanggung pabrik |
+| Pengguna | Laporan belanja (tiket dan produk dibayar) | `laporan-belanja-pengguna.docx` (turunan template penghasilan) | 0 untuk pembeli |
+
+- Akun demo memakai transaksi di browser ini. Akun contoh demo memakai data yang dibangkitkan otomatis dan deterministik dari id akun (`app/features/admin/contoh.ts`), selalu berlabel contoh demo.
+- Material Connect (Grade C dan D) gratis: tidak masuk omzet atau komisi pabrik, hanya disebut di catatan laporan.
+- Penyusun laporan pabrik: `app/lib/documents/keuanganPabrik.ts`. Bukan dokumen pajak.

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { num } from "../../lib/format";
 import { panel } from "../../components/ui/styles";
-import { CELL_FIT, MiniBar, StatusPill, tableMin } from "../../components/ui/table";
+import { CELL_FIT, MiniBar, NO_HEAD, NO_RESET, NO_ROW, StatusPill, tableMin, withNo } from "../../components/ui/table";
 import { SEED_LOTS, useAddedLots, type PabrikLot } from "./lots-store";
 
 const W = "minmax(0,1fr) 150px 150px 240px 190px 82px";
@@ -56,8 +56,8 @@ function LotRow({ lot, open, onToggle }: { lot: PabrikLot; open: boolean; onTogg
   return (
     <div className="border-t border-text/10 first:border-t-0">
       <div
-        className={`grid items-center gap-4 px-6 py-[18px] text-[14px] leading-[17px] ${CELL_FIT}`}
-        style={{ gridTemplateColumns: W }}
+        className={`grid items-center gap-4 px-6 py-[18px] text-[14px] leading-[17px] ${CELL_FIT} ${NO_ROW}`}
+        style={{ gridTemplateColumns: withNo(W) }}
       >
         <span className="font-medium">{lot.name}</span>
         <span>{lot.channel}</span>
@@ -114,12 +114,12 @@ export default function LotTable() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
-    <div className={`${panel} overflow-hidden`}>
+    <div className={`${panel} overflow-hidden ${NO_RESET}`}>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabel lot saya">
-        <div style={{ minWidth: tableMin(W) }}>
+        <div style={{ minWidth: tableMin(withNo(W)) }}>
           <div
-            className={`mx-px mt-px grid items-center gap-4 rounded-full bg-brand-soft/50 px-6 py-3 text-[12px] font-medium leading-[15px] text-text-muted ${CELL_FIT}`}
-            style={{ gridTemplateColumns: W }}
+            className={`mx-px mt-px grid items-center gap-4 rounded-full bg-brand-soft/50 px-6 py-3 text-[12px] font-medium leading-[15px] text-text-muted ${CELL_FIT} ${NO_HEAD}`}
+            style={{ gridTemplateColumns: withNo(W) }}
           >
             {HEAD.map((h) => (
               <span key={h}>{h}</span>

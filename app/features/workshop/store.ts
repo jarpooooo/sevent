@@ -115,6 +115,12 @@ const SEED_SSR = seedWorkshops(BUILD_TIME);
 const SEED_TICKETS: WorkshopTicket[] = [
   { code: "WS-DEMO-A7K2", workshopId: "ws-tote-denim", userId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(12), paidAt: isoDaysAgo(12), va: vaNumber(() => 0.3) },
   { code: "WS-DEMO-M3QP", workshopId: "ws-tote-denim", userId: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(5, 14), paidAt: isoDaysAgo(5, 14), va: vaNumber(() => 0.6) },
+  { code: "WS-DEMO-B4RT", workshopId: "ws-tote-denim", userId: "demo-sinta", name: "Sinta Contoh", email: "sinta@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(24, 10), paidAt: isoDaysAgo(24, 10), va: vaNumber(() => 0.7) },
+  { code: "WS-DEMO-C9LW", workshopId: "ws-majun-kerajinan", userId: "demo-bayu", name: "Bayu Contoh", email: "bayu@contoh.id", qty: 1, amount: 35000, note: "", status: "lunas", createdAt: isoDaysAgo(31, 9), paidAt: isoDaysAgo(31, 9), va: vaNumber(() => 0.5) },
+  { code: "WS-DEMO-D2XV", workshopId: "ws-tote-denim", userId: "demo-maya", name: "Maya Contoh", email: "maya@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(38, 15), paidAt: isoDaysAgo(38, 15), va: vaNumber(() => 0.3) },
+  { code: "WS-DEMO-E6NF", workshopId: "ws-majun-kerajinan", userId: "demo-fajar", name: "Fajar Contoh", email: "fajar@contoh.id", qty: 1, amount: 35000, note: "", status: "lunas", createdAt: isoDaysAgo(47, 11), paidAt: isoDaysAgo(47, 11), va: vaNumber(() => 0.3) },
+  { code: "WS-DEMO-F1GZ", workshopId: "ws-tote-denim", userId: "demo-lia", name: "Lia Contoh", email: "lia@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(58, 13), paidAt: isoDaysAgo(58, 13), va: vaNumber(() => 0.5) },
+  { code: "WS-DEMO-G8HK", workshopId: "ws-majun-kerajinan", userId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", qty: 1, amount: 35000, note: "", status: "lunas", createdAt: isoDaysAgo(72, 10), paidAt: isoDaysAgo(72, 10), va: vaNumber(() => 0.1) },
   { code: "WS-DEMO-H8TN", workshopId: "ws-patchwork-dasar", userId: "demo-ayu", name: "Ayu Contoh", email: "ayu@contoh.id", qty: 1, amount: 0, note: "", status: "terdaftar", createdAt: isoDaysAgo(2), paidAt: isoDaysAgo(2) },
 ];
 
@@ -183,6 +189,19 @@ export function setWorkshopStatus(id: string, status: Workshop["status"]): Resul
   if (!owner || !w || w.ownerId !== owner) return { ok: false, error: "Workshop ini bukan milikmu." };
   ws.write(ws.read().map((x) => (x.id === id ? { ...x, status } : x)));
   return { ok: true, value: null };
+}
+
+/** Tindakan Admin: buka atau tutup pendaftaran workshop siapa pun, lalu beri tahu penyelenggaranya. */
+export function adminSetWorkshopStatus(id: string, status: Workshop["status"]) {
+  const w = ws.read().find((x) => x.id === id);
+  if (!w || w.status === status) return;
+  ws.write(ws.read().map((x) => (x.id === id ? { ...x, status } : x)));
+  notify(
+    w.ownerId,
+    status === "buka" ? "Workshop dibuka Admin" : "Workshop ditutup Admin",
+    status === "buka" ? `Pendaftaran ${w.title} dibuka kembali.` : `Pendaftaran ${w.title} ditutup. Peserta yang sudah terdaftar tetap tercatat.`,
+    "/kelola-workshop",
+  );
 }
 
 /** Hapus workshop. Tiket aktif ikut dibatalkan supaya receipt peserta tidak menggantung. */

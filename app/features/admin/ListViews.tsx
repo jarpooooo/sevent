@@ -2,12 +2,18 @@
 
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { StatusPill } from "../../components/ui/table";
 import { isKawasanBerikat, SEKTOR_LABEL } from "../akun/profil";
+import { activeTickets, seatsLeft, type Workshop } from "../../lib/domain/workshop";
 import { num, rupiah } from "../../lib/format";
+import { adminSetWorkshopStatus, todayISO, useHydrated, useTickets, useWorkshops } from "../workshop/store";
+import { fmtDate, fmtTime } from "../workshop/ui";
 import { ORDER_STEPS } from "../umkm/pesanan/orders";
-import { type Akun, type AdminPengguna, PG_LABEL, PG_TONE, type PenggunaStatus, V_LABEL, V_TONE, type Kind, kotaOf, tgl, useAkun, usePenggunaAdmin, usePesanan, vstatus, type VStatus } from "./data";
-import { filterRows, LinkTable, PageHead, Toolbar } from "./ui";
+import type { Order } from "../../lib/domain/types";
+import {
+  type Akun, type AdminPengguna, PG_LABEL, PG_TONE, type PenggunaStatus, setAkunStatus, setPenggunaStatus, setPesananStatus,
+  V_LABEL, V_OPTIONS, V_TONE, PG_OPTIONS, WS_OPTIONS, type Kind, kotaOf, tgl, useAkun, usePenggunaAdmin, usePesanan, vstatus, type VStatus,
+} from "./data";
+import { filterRows, LinkTable, PageHead, StatusSelect, Toolbar } from "./ui";
 
 const Tag = ({ sample }: { sample: boolean }) => (
   <span className="ml-2 rounded-full border border-line px-2 py-0.5 text-[11px] font-normal text-text-muted">{sample ? "contoh demo" : "akun demo"}</span>
@@ -35,10 +41,9 @@ export function ListAkun({ kind }: { kind: Kind }) {
   }, [items, q, chip, sort]);
 
   const chips = [{ v: "semua", t: "Semua", n: items.length }, ...VCHIPS.map((v) => ({ v, t: V_LABEL[v], n: items.filter((a) => vstatus(a.p) === v).length }))];
-  const W = umkm ? "minmax(0,1.5fr) 130px minmax(0,1.1fr) 150px 180px 110px" : "minmax(0,1.5fr) 130px minmax(0,1.3fr) 130px 180px 110px";
+  const W = umkm ? "minmax(0,1.5fr) 130px minmax(0,1.1fr) 150px 110px" : "minmax(0,1.5fr) 130px minmax(0,1.3fr) 130px 110px";
 
   const cell = (a: Akun) => {
-    const v = vstatus(a.p);
     const name = (
       <span className="flex flex-col">
         <span className="font-medium">
@@ -48,14 +53,12 @@ export function ListAkun({ kind }: { kind: Kind }) {
         <span className="text-[12px] text-text-muted">{a.p.person}</span>
       </span>
     );
-    const status = <StatusPill tone={V_TONE[v]}>{V_LABEL[v]}</StatusPill>;
     return umkm
       ? [
           name,
           kotaOf(a.p),
           a.p.needs?.fabric ? `${a.p.needs.fabric}, ${a.p.needs.monthlyKg || "?"} kg/bln` : <span className="text-text-muted">Belum diisi</span>,
           a.p.nib ? "NIB ada" : a.p.docs.length ? `${a.p.docs.length} berkas` : <span className="text-text-muted">Belum ada</span>,
-          status,
           tgl(a.joined),
         ]
       : [
@@ -73,7 +76,6 @@ export function ListAkun({ kind }: { kind: Kind }) {
           ) : (
             <span className="text-text-muted">Non-KB (Opsional)</span>
           ),
-          status,
           tgl(a.joined),
         ];
   };
@@ -82,7 +84,7 @@ export function ListAkun({ kind }: { kind: Kind }) {
     <div className="flex flex-col gap-7">
       <PageHead
         title={umkm ? "UMKM" : "Pabrik"}
-        desc={umkm ? "Akun penjahit dan pengrajin. Klik baris untuk melihat bukti dan memutuskan verifikasi." : "Akun pabrik penjual. Klik baris untuk memeriksa izin, data usaha, dan memutuskan verifikasi."}
+        desc={umkm ? "Akun penjahit dan pengrajin. Klik baris untuk melihat bukti, atau ubah status verifikasi langsung dari tabel." : "Akun pabrik penjual. Klik baris untuk memeriksa izin dan data usaha, atau ubah status verifikasi langsung dari tabel."}
       />
       <Toolbar
         q={q}
@@ -100,11 +102,16 @@ export function ListAkun({ kind }: { kind: Kind }) {
       <LinkTable
         label={`Tabel ${kind}`}
         widths={W}
-        head={umkm ? ["Usaha", "Kota", "Kebutuhan", "Bukti", "Status", "Bergabung"] : ["Pabrik", "Kota", "Kegiatan", "Izin KB", "Status", "Bergabung"]}
-        rows={rows.map((a) => ({ id: a.id, href: `/admin/${kind}/detail?id=${a.id}`, cells: cell(a) }))}
+        head={umkm ? ["Usaha", "Kota", "Kebutuhan", "Bukti", "Bergabung"] : ["Pabrik", "Kota", "Kegiatan", "Izin KB", "Bergabung"]}
+        rows={rows.map((a) => ({
+          id: a.id,
+          href: `/admin/${kind}/detail?id=${a.id}`,
+          cells: cell(a),
+          actions: <StatusSelect label={`Ubah status verifikasi ${a.p.business}`} value={vstatus(a.p)} options={V_OPTIONS} tone={V_TONE[vstatus(a.p)]} onChange={(v) => setAkunStatus(a, v as VStatus)} />,
+        }))}
         empty="Tidak ada yang cocok. Ubah kata cari atau filter."
       />
-      <p className="text-[12px] text-text-muted">Baris berlabel &quot;contoh demo&quot; adalah data rekaan supaya tabel terlihat; hanya akun demo yang bisa diubah.</p>
+      <p className="text-[12px] text-text-muted">Baris berlabel &quot;contoh demo&quot; adalah data rekaan; status yang kamu ubah tersimpan di browser ini. Pada akun demo, perubahan juga mengirim notifikasi ke akunnya.</p>
     </div>
   );
 }
@@ -134,7 +141,7 @@ export function ListPesanan() {
 
   return (
     <div className="flex flex-col gap-7">
-      <PageHead title="Pesanan" desc="Semua pesanan UMKM. Klik baris untuk melihat tahap, Compliance Lock, konfirmasi kurir, dan dokumen." />
+      <PageHead title="Pesanan" desc="Semua pesanan UMKM. Klik baris untuk melihat tahap, Compliance Lock, konfirmasi kurir, dan dokumen, atau ubah tahap langsung dari tabel." />
       <Toolbar
         q={q}
         onQ={setQ}
@@ -150,11 +157,22 @@ export function ListPesanan() {
       />
       <LinkTable
         label="Tabel pesanan"
-        widths="110px minmax(0,1.4fr) minmax(0,1fr) 150px 190px 120px 110px"
-        head={["Pesanan", "Lot", "Pembeli", "Pengiriman", "Status", "Total", "Tanggal"]}
-        rows={rows.map(({ o, sample }) => ({
+        widths="110px minmax(0,1.4fr) minmax(0,1fr) 150px 120px 110px"
+        head={["Pesanan", "Lot", "Pembeli", "Pengiriman", "Total", "Tanggal"]}
+        rows={rows.map((r) => {
+          const { o, sample } = r;
+          return {
           id: o.id,
           href: `/admin/pesanan/detail?id=${o.id}`,
+          actions: (
+            <StatusSelect
+              label={`Ubah tahap pesanan ${o.id}`}
+              value={String(o.status)}
+              tone={o.status === 0 ? "wait" : o.status === 5 ? "idle" : "ok"}
+              options={ORDER_STEPS(o.pickup).map((st, i) => ({ v: String(i), t: st.t }))}
+              onChange={(v) => setPesananStatus(r, Number(v) as Order["status"])}
+            />
+          ),
           cells: [
             <span key="i" className="font-medium">
               {o.id}
@@ -168,15 +186,13 @@ export function ListPesanan() {
             </span>,
             o.buyer ? o.buyer.business || o.buyer.person : "Sari Jahit Rumahan",
             o.pickup === "ambil" ? "Ambil sendiri" : `Diantar ${o.courier === "J&T" ? "J&T" : (o.courier ?? "JNE")}`,
-            <StatusPill key="s" tone={o.status === 0 ? "wait" : o.status === 5 ? "idle" : "ok"}>
-              {ORDER_STEPS(o.pickup)[o.status].t}
-            </StatusPill>,
             <span key="t" className="tabular-nums">
               {rupiah(o.qty * o.price)}
             </span>,
             tgl(o.createdAt),
           ],
-        }))}
+        };
+        })}
         empty="Tidak ada pesanan yang cocok. Ubah kata cari atau filter."
       />
     </div>
@@ -223,7 +239,7 @@ export function ListPengguna() {
     { v: "google", t: "Login Google", n: googleCount },
   ];
 
-  const W = "minmax(0,1.6fr) 110px 170px 140px 160px 110px";
+  const W = "minmax(0,1.6fr) 110px 170px 140px 110px";
 
   const cell = (u: AdminPengguna) => [
     <span key="n" className="flex flex-col">
@@ -242,9 +258,6 @@ export function ListPengguna() {
     <span key="t" className="font-medium tabular-nums">
       {rupiah(u.paidTotal)}
     </span>,
-    <StatusPill key="s" tone={PG_TONE[u.status]}>
-      {PG_LABEL[u.status]}
-    </StatusPill>,
     tgl(u.akun.createdAt),
   ];
 
@@ -252,7 +265,7 @@ export function ListPengguna() {
     <div className="flex flex-col gap-7">
       <PageHead
         title="Pengguna"
-        desc="Akun masyarakat umum yang mengikuti workshop dan membeli produk UMKM. Klik baris untuk melihat riwayat transaksi atau mengelola verifikasi dan penangguhan."
+        desc="Akun masyarakat umum yang mengikuti workshop dan membeli produk UMKM. Klik baris untuk melihat riwayat transaksi, atau ubah status verifikasi dan penangguhan langsung dari tabel."
       />
 
       <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -292,13 +305,96 @@ export function ListPengguna() {
       <LinkTable
         label="Tabel pengguna"
         widths={W}
-        head={["Pengguna", "Metode", "Aktivitas", "Total belanja", "Status", "Bergabung"]}
-        rows={rows.map((u) => ({ id: u.id, href: `/admin/pengguna/detail?id=${encodeURIComponent(u.id)}`, cells: cell(u) }))}
+        head={["Pengguna", "Metode", "Aktivitas", "Total belanja", "Bergabung"]}
+        rows={rows.map((u) => ({
+          id: u.id,
+          href: `/admin/pengguna/detail?id=${encodeURIComponent(u.id)}`,
+          cells: cell(u),
+          actions: <StatusSelect label={`Ubah status akun ${u.akun.name}`} value={u.status} options={PG_OPTIONS} tone={PG_TONE[u.status]} onChange={(v) => setPenggunaStatus(u, v as PenggunaStatus)} />,
+        }))}
         empty="Tidak ada akun Pengguna yang cocok. Ubah kata cari atau filter."
       />
       <p className="text-[12px] text-text-muted">
-        Baris berlabel &quot;contoh demo&quot; terhubung dengan contoh tiket workshop dan pesanan produk; akun Pengguna nyata di browser ini bisa diverifikasi atau ditangguhkan langsung.
+        Baris berlabel &quot;contoh demo&quot; terhubung dengan contoh tiket workshop dan pesanan produk; status yang kamu ubah tersimpan di browser ini, dan akun nyata juga menerima notifikasi.
       </p>
+    </div>
+  );
+}
+
+/** Daftar workshop dari semua UMKM: cari, filter status, urutkan; ubah buka atau tutup pendaftaran langsung dari tabel. */
+export function ListWorkshop() {
+  const items = useWorkshops();
+  const tickets = useTickets();
+  const hydrated = useHydrated();
+  const [q, setQ] = useState("");
+  const [chip, setChip] = useState("semua");
+  const [sort, setSort] = useState("jadwal");
+  const today = hydrated ? todayISO() : "";
+
+  const stat = (w: Workshop) => (today && w.date < today ? "lewat" : w.status);
+  const rows = useMemo(() => {
+    const f = filterRows(items, q, chip, (w) => `${w.title} ${w.organizer} ${w.venue} ${w.address} ${w.id}`, stat);
+    return [...f].sort((a, b) => (sort === "nama" ? a.title.localeCompare(b.title) : sort === "harga" ? b.price - a.price : b.date.localeCompare(a.date)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, q, chip, sort, today]);
+
+  const chips = [
+    { v: "semua", t: "Semua", n: items.length },
+    { v: "buka", t: "Pendaftaran buka", n: items.filter((w) => stat(w) === "buka").length },
+    { v: "tutup", t: "Pendaftaran tutup", n: items.filter((w) => stat(w) === "tutup").length },
+    { v: "lewat", t: "Sudah lewat", n: items.filter((w) => stat(w) === "lewat").length },
+  ];
+
+  return (
+    <div className="flex flex-col gap-7">
+      <PageHead title="Workshop" desc="Semua workshop dari UMKM. Klik baris untuk melihat peserta dan laporannya, atau buka dan tutup pendaftaran langsung dari tabel." />
+      <Toolbar
+        q={q}
+        onQ={setQ}
+        chips={chips}
+        chip={chip}
+        onChip={setChip}
+        sort={sort}
+        onSort={setSort}
+        sorts={[{ v: "jadwal", t: "Jadwal terbaru" }, { v: "nama", t: "Nama A sampai Z" }, { v: "harga", t: "Harga tertinggi" }]}
+        shown={rows.length}
+        total={items.length}
+        label="workshop, penyelenggara, atau lokasi"
+      />
+      <LinkTable
+        label="Tabel workshop"
+        widths="minmax(0,1.6fr) minmax(0,1.2fr) 190px 110px 110px"
+        head={["Workshop", "Penyelenggara", "Jadwal", "Kuota", "Harga"]}
+        rows={rows.map((w) => ({
+          id: w.id,
+          href: `/admin/workshop/detail?id=${encodeURIComponent(w.id)}`,
+          cells: [
+            <span key="t" className="flex flex-col">
+              <span className="font-medium">{w.title}</span>
+              <span className="text-[12px] text-text-muted">{w.venue}</span>
+            </span>,
+            w.organizer,
+            <span key="j" className="flex flex-col">
+              <span>{fmtDate(w.date)}</span>
+              <span className="text-[12px] text-text-muted">
+                {fmtTime(w)}
+                {stat(w) === "lewat" ? ", sudah lewat" : ""}
+              </span>
+            </span>,
+            <span key="k" className="tabular-nums">
+              {num(activeTickets(tickets, w.id).length)} dari {num(w.quota)}
+              <span className="block text-[12px] text-text-muted">sisa {num(seatsLeft(w, tickets))}</span>
+            </span>,
+            <span key="h" className="tabular-nums">
+              {w.price > 0 ? rupiah(w.price) : "Gratis"}
+            </span>,
+          ],
+          actions: (
+            <StatusSelect label={`Ubah pendaftaran ${w.title}`} value={w.status} options={WS_OPTIONS} tone={w.status === "buka" ? "ok" : "idle"} onChange={(v) => adminSetWorkshopStatus(w.id, v as Workshop["status"])} />
+          ),
+        }))}
+        empty="Tidak ada workshop yang cocok. Ubah kata cari atau filter."
+      />
     </div>
   );
 }
