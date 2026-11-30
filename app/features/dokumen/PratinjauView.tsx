@@ -106,13 +106,19 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
   const hydrated = useHydrated();
   const sale = jenis === "nota-produk" ? "produk" : "workshop";
   const dok = usePembelianDok(sale, id);
-  // Admin memeriksa dokumen dari detail Pengguna; selain itu hanya pembelinya
+  const sesi = useSession();
+  // Boleh dibuka: pembelinya, Admin (dari detail Pengguna), dan UMKM penyelenggara (dari daftar peserta workshopnya)
   const admin = role === "admin";
-  const back = admin && dok ? { href: `/admin/pengguna/detail?id=${encodeURIComponent(dok.buyerId)}`, label: "Kembali ke detail Pengguna" } : { href: "/pembelian", label: "Kembali ke Pembelian saya" };
+  const penjual = role === "umkm" && !!dok && dok.sellerId === (sesi?.uid ?? DEMO_OWNER);
+  const back = admin && dok
+    ? { href: `/admin/pengguna/detail?id=${encodeURIComponent(dok.buyerId)}`, label: "Kembali ke detail Pengguna" }
+    : penjual && dok?.workshopId
+      ? { href: `/kelola-workshop/peserta?id=${encodeURIComponent(dok.workshopId)}`, label: "Kembali ke peserta workshop" }
+      : { href: "/pembelian", label: "Kembali ke Pembelian saya" };
 
-  if (!hydrated || me === undefined || role === undefined) return <PageSkeleton />;
-  if (!dok || (!admin && (!me || dok.buyerId !== me.id))) {
-    return <Kosong t="Dokumen tidak ditemukan" d="Nota dan tiket hanya bisa dibuka oleh pembelinya, di browser tempat pembelian dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
+  if (!hydrated || me === undefined || role === undefined || sesi === undefined) return <PageSkeleton />;
+  if (!dok || (!admin && !penjual && (!me || dok.buyerId !== me.id))) {
+    return <Kosong t="Dokumen tidak ditemukan" d="Nota dan tiket hanya bisa dibuka oleh pembelinya atau penyelenggara workshop, di browser tempat pembelian dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
   }
   if (dok.waiting) {
     return <Kosong t="Dokumen belum terbit" d="Nota dan tiket terbit setelah pembayaran ke virtual account diterima." href={`/pembayaran?jenis=${sale === "workshop" ? "tiket" : "produk"}&id=${id}`} cta="Bayar sekarang" />;
