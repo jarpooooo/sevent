@@ -5,7 +5,7 @@ import { pageMeta } from "../../../lib/seo";
 export const metadata: Metadata = pageMeta(
   "/tentang",
   "Tentang Kainara | Riset lapangan bersama Rumah Tukik Yogyakarta",
-  "Kisah di balik Kainara dari kunjungan lapangan bersama Ibu Yenny Christin di Tukik Eco Learning Space, Yogyakarta, hingga rantai hulu ke hilir untuk pabrik, UMKM, dan masyarakat.",
+  "Kainara berawal dari kunjungan lapangan ke Ibu Yenny Christin di Tukik Eco Learning Space, Yogyakarta. Halaman ini menceritakan temuannya dan peran pabrik, UMKM, serta masyarakat.",
 );
 
 export default function TentangPage() {

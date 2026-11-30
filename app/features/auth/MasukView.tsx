@@ -530,7 +530,7 @@ export default function MasukView() {
             </form>
           ) : (
             <p className="text-[14px] leading-[22px] text-text-muted">
-              Setelah daftar dengan Google, tim kami melakukan verifikasi singkat sebelum akunmu aktif bertransaksi.
+              Setelah daftar dengan Google, tim kami memeriksa akunmu sebentar sebelum bisa bertransaksi.
             </p>
           )}
           </>

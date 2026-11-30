@@ -45,7 +45,7 @@ const FLOWS: Record<
       {
         icon: Layers,
         t: "Pilah lot sesuai grade",
-        d: "Ukur luas layak pakai dan bidang utuh terbesar; sistem menghitung Grade A atau B untuk dijual terjangkau, sedangkan C, D, dan E disalurkan gratis (Rp0) lewat perca gratis dan diantar pabrik.",
+        d: "Ukur luas layak pakai dan bidang utuh terbesar; sistem menghitung Grade A atau B untuk dijual terjangkau, sedangkan C, D, dan E disalurkan lewat jalur perca gratis (Rp0) dan diantar pabrik.",
         tag: "Grade A sampai E",
       },
       {
@@ -111,7 +111,7 @@ const FLOWS: Record<
       {
         icon: ShieldCheck,
         t: "Bayar lewat virtual account",
-        d: "Selesaikan pembayaran dengan aman. Nota pembelian dan tiket workshop terbit otomatis.",
+        d: "Nota pembelian dan tiket workshop terbit otomatis setelah pembayaran masuk.",
         tag: "Nota dan tiket otomatis",
       },
       {

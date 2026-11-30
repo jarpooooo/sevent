@@ -50,7 +50,7 @@ export default function TileChart({
     return (
       <div className="flex min-h-[180px] items-center justify-center rounded-[2px] border border-dashed border-line bg-surface/50 px-6 py-10 text-center">
         <p className="max-w-[400px] text-[14px] leading-5 text-text-muted">
-          Belum ada transaksi jual Grade A dan B pada periode ini. Penyaluran Perca gratis (Grade C, D, dan E) bersifat gratis Rp0 dan tidak tercatat di omzet.
+          Belum ada transaksi jual Grade A dan B pada periode ini. Perca gratis (Grade C, D, dan E) disalurkan Rp0 dan tidak tercatat di omzet.
         </p>
       </div>
     );

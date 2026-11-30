@@ -23,7 +23,7 @@ const STORY = [
 export const metadata: Metadata = pageMeta(
   "/",
   "Kainara | Sisa kain pabrik. Karya baru UMKM.",
-  "Platform ekonomi sirkular sisa tekstil dari hulu ke hilir: pabrik menyalurkan kain terpilah (Grade A dan B serta Perca gratis), UMKM membuka workshop dan memasarkan produk olahan.",
+  "Kainara menyambungkan pabrik yang punya sisa kain dengan UMKM pengolah. Grade A dan B dijual murah, perca disalurkan gratis, lalu UMKM membuka workshop dan menjual produk olahannya.",
 );
 
 export default function Home() {
@@ -36,7 +36,7 @@ export default function Home() {
           image="/images/hero.webp"
           finale={{
             title: ["Sisa kain pabrik.", "Karya baru UMKM."],
-            body: "Satu platform dari hulu ke hilir. Pabrik menyalurkan kain sisa terpilah, UMKM mengolahnya menjadi kelas workshop dan produk siap jual.",
+            body: "Pabrik menyalurkan sisa kain yang sudah dipilah. UMKM mengolahnya, membuka kelas workshop, dan menjual produknya.",
             primary: { label: "Masuk atau daftar", href: "/masuk" },
             secondary: { label: "Baca kisah kami", href: "/tentang" },
           }}

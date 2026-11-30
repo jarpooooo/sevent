@@ -22,14 +22,14 @@ const DESC = "Marketplace B2B sisa tekstil yang menghubungkan pabrik dengan UMKM
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: "Kainara | Bahan yang adil. Jahitan yang jalan.", template: "%s" },
+  title: { default: "Kainara | Sisa kain pabrik untuk UMKM penjahit", template: "%s" },
   description: DESC,
   applicationName: "Kainara",
   openGraph: {
     type: "website",
     locale: "id_ID",
     siteName: "Kainara",
-    title: "Kainara | Bahan yang adil. Jahitan yang jalan.",
+    title: "Kainara | Sisa kain pabrik untuk UMKM penjahit",
     description: DESC,
     images: [OG_IMAGE],
   },

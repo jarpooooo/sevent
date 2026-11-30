@@ -28,7 +28,7 @@ export default function CtaFooter() {
           </div>
 
           <h2 className="font-display mt-10 text-[clamp(38px,5.2vw,60px)] leading-[1.04] tracking-[-0.035em] text-on-dark md:mt-14">
-            {["Siap bergabung?", "Mulai sesuai peranmu."].map((line, i) => (
+            {["Punya sisa kain atau butuh bahan?", "Mulai dari peranmu."].map((line, i) => (
               <span key={line} className="block overflow-hidden pb-[0.08em]">
                 <motion.span
                   className="block"

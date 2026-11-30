@@ -17,14 +17,14 @@ export function Specs({ lot }: { lot: Lot }) {
     ["Kondisi", lot.spec.kondisi],
     [
       connect ? "Jalur penyaluran" : "Satuan jual",
-      connect ? "Perca gratis (Gratis Rp0, diantar pabrik)" : `Per ${lot.unit}, boleh beli sebagian`,
+      connect ? "Perca gratis (Rp0, diantar pabrik)" : `Per ${lot.unit}, boleh beli sebagian`,
     ],
     ["Kontaminasi", lot.spec.kontaminasi],
     ["Identitas lot", lot.code],
   ];
   return (
     <div>
-      <h2 className={h2}>01 / Spesifikasi material</h2>
+      <h2 className={h2}>Spesifikasi material</h2>
       <dl className="mt-5 border-t border-line">
         {rows.map(([k, v]) => (
           <div
@@ -43,20 +43,20 @@ export function Specs({ lot }: { lot: Lot }) {
 export function Notes({ lot }: { lot: Lot }) {
   return (
     <div>
-      <h2 className={h2}>02 / Catatan kondisi</h2>
+      <h2 className={h2}>Catatan kondisi</h2>
       <div className="mt-5 border-t border-line pt-5">
         <p className="text-[15px] leading-[22px] text-text-muted">{lot.notes}</p>
       </div>
       <div className={`${rule} mt-8`} />
       <h3 className="mt-6 text-[14px] font-medium">Catatan dari pabrik</h3>
       <p className="mt-2 text-[14px] leading-[21px] text-text-muted">
-        Informasi kondisi bersifat deklarasi. Periksa foto dan video lot sebelum memesan; bukti material aktual
+        Kondisi ini dinyatakan sendiri oleh pabrik. Periksa foto dan video lot sebelum memesan; bukti material aktual
         perlu diunggah pabrik.
       </p>
       <div className={`${rule} mt-8`} />
       <h3 className="mt-6 text-[14px] font-medium">Dokumentasi lot</h3>
       <p className="mt-2 text-[14px] leading-[21px] text-text-muted">
-        Foto timbangan, identitas batch dan video tersedia dalam galeri apabila telah diunggah.
+        Foto timbangan, label batch, dan video muncul di galeri setelah pabrik mengunggahnya.
       </p>
     </div>
   );

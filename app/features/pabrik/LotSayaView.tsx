@@ -10,7 +10,7 @@ export default function LotSayaView() {
     <PabrikPage
       label="Lot saya"
       title="Lot saya"
-      desc="Kelola lot sisa produksi pabrikmu. Lot Grade A dan B dijual berbayar, Perca gratis (Grade C, D, dan E) gratis Rp0. Penjualan dan potongan marketplace ada di Pendapatan pabrik."
+      desc="Kelola lot sisa produksi pabrikmu. Lot Grade A dan B dijual berbayar, Perca gratis (Grade C, D, dan E) disalurkan Rp0. Penjualan dan potongan marketplace ada di Pendapatan pabrik."
       note={`${CLOUD ? "Lot tersimpan di akunmu dan langsung tayang di katalog UMKM." : "Lot tersimpan di browser ini (demo)."} Indikator SDG 12 ada di Pendapatan pabrik; dokumen internal dan Compliance Lock ada di Pemeriksaan EXIM.`}
       action={
         <Link

@@ -84,7 +84,7 @@ export function pendapatanPabrikContext(i: PendapatanPabrikInput): Record<string
 
   const notes = [
     selisih ? `Potongan marketplace dibulatkan per kategori; jumlah potongan per bulan berbeda Rp${num(Math.abs(selisih))} dari total karena pembulatan.` : "",
-    i.connect.count ? `Di luar laporan ini: Perca gratis ${num(i.connect.count)} permintaan (${num(i.connect.kg)} kg), gratis Rp0 dan tanpa potongan.` : "",
+    i.connect.count ? `Di luar laporan ini: Perca gratis ${num(i.connect.count)} permintaan (${num(i.connect.kg)} kg), Rp0 dan tanpa potongan.` : "",
   ].filter(Boolean);
 
   return {

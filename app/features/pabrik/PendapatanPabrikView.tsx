@@ -77,7 +77,7 @@ export default function PendapatanPabrikView() {
     <PabrikPage
       label="Pendapatan pabrik"
       title="Pendapatan pabrik"
-      desc={`Penjualan lot Grade A dan B dari UMKM. Setiap penjualan dipotong ${PCT} untuk marketplace; sisanya diterima pabrik setelah barang diterima. Perca gratis (Grade C, D, dan E) gratis dan tidak ada potongan.`}
+      desc={`Penjualan lot Grade A dan B dari UMKM. Setiap penjualan dipotong ${PCT} untuk marketplace; sisanya diterima pabrik setelah barang diterima. Perca gratis (Grade C, D, dan E) tidak dibayar dan tidak dipotong.`}
       note="Ringkasan, grafik, dan tabel dihitung dari buku besar penjualan (siap disambungkan ke API atau Firestore). Pesanan nyata yang dibayar otomatis masuk ke sini; sisanya contoh demo."
     >
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -157,8 +157,8 @@ export default function PendapatanPabrikView() {
           )}
           <p className="text-[12px] leading-[15px] text-text-muted">
             {connectCount > 0
-              ? `Perca gratis: ${connectCount} pesanan (${num(connectKg)} kg), gratis Rp0 dan tanpa potongan.`
-              : "Perca gratis (Grade C, D, dan E) gratis Rp0 dan tanpa potongan, jadi tidak muncul di tabel ini."}
+              ? `Perca gratis: ${connectCount} pesanan (${num(connectKg)} kg), Rp0 dan tanpa potongan.`
+              : "Perca gratis (Grade C, D, dan E) Rp0 dan tanpa potongan, jadi tidak muncul di tabel ini."}
           </p>
         </div>
         <Ubin />

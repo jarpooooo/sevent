@@ -78,7 +78,7 @@ export default function Gallery({ lot }: { lot: Lot }) {
           <p className="mt-2 text-[11px] font-medium text-text-muted">Video 10–20 dtk</p>
         </li>
       </ul>
-      <p className="mt-3 text-[12px] text-text-muted">Foto &amp; video lot. Aset ilustratif, bukti asli menyusul.</p>
+      <p className="mt-3 text-[12px] text-text-muted">Foto &amp; video lot. Gambar contoh, foto asli dari pabrik menyusul.</p>
     </div>
   );
 }
