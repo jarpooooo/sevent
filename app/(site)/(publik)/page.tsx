@@ -11,7 +11,6 @@ const StageSteps = dynamic(() => import("../../features/publik/home/StageSteps")
 const UmkmDemo = dynamic(() => import("../../features/publik/home/UmkmDemo"));
 const GradeKain = dynamic(() => import("../../features/publik/home/GradeKain"));
 const Faq = dynamic(() => import("../../features/publik/home/Faq"));
-const CtaFooter = dynamic(() => import("../../features/publik/home/CtaFooter"));
 
 const STORY = [
   "Pada 2024, sekitar 803 ribu ton sampah tekstil tercatat di Indonesia.",
@@ -48,7 +47,6 @@ export default function Home() {
         <GradeKain />
         <Faq />
       </main>
-      <CtaFooter />
     </>
   );
 }
