@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import MasukView from "../features/auth/MasukView";
+import CtaFooter from "../features/publik/home/CtaFooter";
 
 export const metadata: Metadata = {
   title: "Masuk atau daftar | Kainara",
@@ -7,5 +8,10 @@ export const metadata: Metadata = {
 };
 
 export default function MasukPage() {
-  return <MasukView />;
+  return (
+    <>
+      <MasukView />
+      <CtaFooter />
+    </>
+  );
 }

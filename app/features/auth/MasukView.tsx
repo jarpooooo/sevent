@@ -220,7 +220,7 @@ export default function MasukView() {
     "h-12 w-full rounded-[2px] border border-border bg-card px-3.5 text-[15px] outline-none placeholder:text-text-muted focus:border-brand md:h-[clamp(40px,5.4svh,46px)]";
 
   return (
-    <main className="relative grid min-h-svh md:h-svh md:min-h-0 md:grid-cols-2 md:overflow-hidden">
+    <main className="relative grid min-h-[calc(100svh-120px)] md:grid-cols-2">
       <Link
         href="/"
         className="absolute left-10 top-[30px] z-10 hidden items-center md:flex"
@@ -231,15 +231,17 @@ export default function MasukView() {
 
       {/* Foto + mosaik */}
       <div className="relative hidden bg-inverse md:block">
-        <Image src="/images/umkm.webp" alt="" fill priority sizes="50vw" className="object-cover" />
-        <MosaicLoop cols={6} rows={8} seed={7} line={1} slow={1.2} keeps={KEEPS} className="absolute inset-0" />
-        <p className="font-display absolute bottom-[14%] left-[60px] max-w-[480px] text-[clamp(26px,2.4vw,34px)] leading-[1.12] tracking-[-0.03em]">
-          Dari sisa kain pabrik, jadi kelas dan karya UMKM.
-        </p>
+        <div className="sticky top-0 h-svh max-h-[900px] min-h-[560px] overflow-hidden">
+          <Image src="/images/umkm.webp" alt="" fill priority sizes="50vw" className="object-cover" />
+          <MosaicLoop cols={6} rows={8} seed={7} line={1} slow={1.2} keeps={KEEPS} className="absolute inset-0" />
+          <p className="font-display absolute bottom-[14%] left-[60px] max-w-[480px] text-[clamp(26px,2.4vw,34px)] leading-[1.12] tracking-[-0.03em]">
+            Dari sisa kain pabrik, jadi kelas dan karya UMKM.
+          </p>
+        </div>
       </div>
 
       {/* Form */}
-      <div className="relative flex flex-col px-5 sm:px-10 md:h-full md:items-center md:overflow-y-auto">
+      <div className="relative flex flex-col px-5 sm:px-10 md:items-center">
         <Link
           href="/"
           className="absolute left-5 top-8 flex items-center sm:left-10 md:hidden"
@@ -256,7 +258,7 @@ export default function MasukView() {
         </Link>
 
         {/* my-auto: konten berada di tengah tinggi layar, dan tetap aman bila layar sangat pendek */}
-        <div className="my-auto flex w-full max-w-[440px] flex-col gap-5 pb-12 pt-28 md:gap-[clamp(10px,2svh,20px)] md:py-[clamp(48px,7svh,96px)]">
+        <div className="my-auto flex w-full max-w-[440px] flex-col gap-5 pb-12 pt-28 md:gap-5 md:py-28">
           {account && (
             <div className="flex items-center justify-between gap-3 rounded-[2px] border border-border bg-brand-soft px-4 py-3 text-[13px]">
               <span className="min-w-0 truncate text-text">
@@ -307,7 +309,7 @@ export default function MasukView() {
               <h1 className="font-display text-[clamp(32px,3vw,40px)] leading-[1.1] tracking-[-0.03em] md:text-[clamp(24px,min(3vw,4.4svh),40px)]">
                 {isAdmin ? "Masuk ke Panel Admin" : tab === "masuk" ? "Masuk ke Kainara" : "Daftar ke Kainara"}
               </h1>
-              <p className="text-[16px] leading-6 text-text-muted md:text-[clamp(14px,2svh,16px)] md:[@media(max-height:760px)]:hidden">
+              <p className="text-[16px] leading-6 text-text-muted md:text-[clamp(14px,2svh,16px)]">
                 {isAdmin
                   ? "Panel pengatur Kainara untuk memverifikasi akun UMKM dan pabrik serta memantau pesanan, workshop, dan dokumen."
                   : isPengguna
@@ -399,8 +401,11 @@ export default function MasukView() {
                 )}
               </form>
               {tab === "masuk" && (
-                <div className="flex flex-col gap-2.5 border-t border-border pt-4">
-                  <p className="text-[13px] font-medium">Coba dengan akun demo</p>
+                <div className="flex flex-col gap-3 rounded-[2px] border border-border bg-panel p-4">
+                  <div>
+                    <p className="text-[14px] font-medium">Belum punya akun? Coba akun demo</p>
+                    <p className="mt-0.5 text-[12px] leading-[1.45] text-text-muted">Satu klik, langsung masuk dan lihat isi tiap peran.</p>
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     {DEMO_AKUN.map((a) => (
                       <button key={a.role} type="button" disabled={busy} onClick={() => masukDemo(a.role)} className="h-11 rounded-[2px] border border-border-strong text-[14px] font-medium transition-colors hover:bg-brand-soft disabled:opacity-60">
