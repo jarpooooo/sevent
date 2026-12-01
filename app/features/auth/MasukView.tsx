@@ -271,7 +271,7 @@ export default function MasukView() {
           <div
             role="tablist"
             aria-label="Masuk atau daftar"
-            className="flex w-fit gap-1 rounded-full bg-brand-soft p-1"
+            className="flex w-fit gap-1 rounded-[2px] bg-brand-soft p-1"
           >
             {(["masuk", "daftar"] as Tab[]).map((t) => (
               <button
@@ -280,14 +280,14 @@ export default function MasukView() {
                 type="button"
                 aria-selected={tab === t}
                 onClick={() => switchTab(t)}
-                className={`relative rounded-full px-[26px] py-2.5 text-[15px] font-medium capitalize transition-colors duration-200 md:py-[clamp(7px,1.3svh,10px)] ${
+                className={`relative rounded-[2px] px-[26px] py-2.5 text-[15px] font-medium capitalize transition-colors duration-200 md:py-[clamp(7px,1.3svh,10px)] ${
                   tab === t ? "text-on-dark" : "text-text"
                 }`}
               >
                 {tab === t && (
                   <motion.span
                     layoutId="masuk-tab"
-                    className="absolute inset-0 rounded-full bg-brand"
+                    className="absolute inset-0 rounded-[2px] bg-brand"
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
                   />
                 )}

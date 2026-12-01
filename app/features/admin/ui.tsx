@@ -7,6 +7,7 @@ import { type ReactNode, useId, useState } from "react";
 import { useSafeReducedMotion } from "../../components/motion/useSafeReducedMotion";
 import { inputBox, panel } from "../../components/ui/styles";
 import { CELL_FIT, NO_RESET, NO_ROW, tableMin, useTableSort, withNo } from "../../components/ui/table";
+import { chipClass } from "../../components/ui/tabs";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -115,9 +116,9 @@ export function Toolbar({
             type="button"
             aria-pressed={chip === c.v}
             onClick={() => onChip(c.v)}
-            className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${chip === c.v ? "bg-brand text-on-dark" : "bg-card text-text hover:bg-brand-soft"}`}
+            className={chipClass(chip === c.v)}
           >
-            {c.t} <span className="tabular-nums opacity-70">{c.n}</span>
+            {c.t} <span className="ml-1.5 tabular-nums opacity-70">{c.n}</span>
           </button>
         ))}
         <span role="status" className="ml-auto text-[13px] text-text-muted">

@@ -7,6 +7,7 @@ import { Icon } from "../../components/ui/icons";
 import { usePengguna } from "../auth/pengguna";
 import { useTickets, useToday, useWorkshops } from "./store";
 import { EASE, VerifyBanner, WorkshopCard } from "./ui";
+import { chipClass } from "../../components/ui/tabs";
 
 type Filter = "semua" | "buka" | "gratis";
 const FILTERS: [Filter, string][] = [
@@ -62,9 +63,7 @@ export default function WorkshopView() {
                 type="button"
                 aria-pressed={filter === id}
                 onClick={() => setFilter(id)}
-                className={`shrink-0 rounded-full px-3.5 py-2 text-[12px] font-medium transition-colors ${
-                  filter === id ? "bg-inverse text-surface" : "border border-border-strong hover:bg-card"
-                }`}
+                className={chipClass(filter === id)}
               >
                 {label}
               </button>

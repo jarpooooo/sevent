@@ -20,6 +20,7 @@ import { DateTile, fmtDate, fmtStamp, fmtTime, priceLabel, VerifyBanner } from "
 import { PageSkeleton } from "../../components/ui/Skeleton";
 import { dokUrl } from "../dokumen/links";
 import { CLOUD } from "../../lib/cloud/config";
+import { TabBar } from "../../components/ui/tabs";
 
 type Tab = "workshop" | "produk" | "laporan";
 
@@ -82,26 +83,16 @@ export default function PembelianView({ initial = "workshop" }: { initial?: Tab 
     >
       {me && !me.verifiedAt && <VerifyBanner />}
 
-      <div role="tablist" aria-label="Jenis pembelian" className="flex w-fit gap-1 rounded-full bg-brand-soft p-1">
-        {(
-          [
-            ["workshop", `Tiket workshop (${tickets.length})`],
-            ["produk", `Produk (${orders.length})`],
-            ["laporan", "Laporan belanja"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={`rounded-full px-5 py-2 text-[14px] font-medium transition-colors ${tab === id ? "bg-brand text-on-dark" : "text-text hover:bg-card/60"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <TabBar
+        label="Jenis pembelian"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { k: "workshop", t: "Tiket workshop", n: tickets.length },
+          { k: "produk", t: "Produk", n: orders.length },
+          { k: "laporan", t: "Laporan belanja" },
+        ]}
+      />
 
       {tab === "laporan" ? (
         <div className={`${panel} flex flex-col gap-4 p-5 sm:p-6`}>

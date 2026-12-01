@@ -14,6 +14,7 @@ import { num, rupiah } from "../../../lib/format";
 import { CLOUD } from "../../../lib/cloud/config";
 import { SAMPLES, tone, when, type Row } from "./samples";
 import { advanceOrder, clearOrders, COMPLAINT_HOURS, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
+import { ChipBar, TabBar } from "../../../components/ui/tabs";
 
 function Dl({ title, rows }: { title: string; rows: [string, string][] }) {
   return (
@@ -273,39 +274,18 @@ export default function PesananView() {
           Pantau lot yang sudah kamu pesan, dari dibuat sampai diterima. Kamu membayar lewat virtual account PJP, tanpa biaya platform.
         </p>
 
-        <div role="tablist" aria-label="Jenis pesanan" className="mt-7 flex flex-wrap gap-2">
-          {JENIS.map((j) => (
-            <button
-              key={j.k}
-              type="button"
-              role="tab"
-              aria-selected={jenis === j.k}
-              onClick={() => {
-                setJenis(j.k);
-                setFilter("semua");
-              }}
-              className={`rounded-[2px] px-4 py-2.5 text-[14px] font-medium transition-colors ${jenis === j.k ? "bg-brand text-on-dark" : "border border-border-strong hover:bg-brand-soft"}`}
-            >
-              {j.t} <span className="tabular-nums opacity-70">{rows.filter((r) => inJenis(r, j.k)).length}</span>
-            </button>
-          ))}
-        </div>
+        <TabBar
+          className="mt-7"
+          label="Jenis pesanan"
+          value={jenis}
+          onChange={(k) => {
+            setJenis(k);
+            setFilter("semua");
+          }}
+          tabs={JENIS.map((j) => ({ k: j.k, t: j.t, n: rows.filter((r) => inJenis(r, j.k)).length }))}
+        />
 
-        <div role="group" aria-label="Saring status pesanan" className="mt-4 flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
-            <button
-              key={f.k}
-              type="button"
-              aria-pressed={filter === f.k}
-              onClick={() => setFilter(f.k)}
-              className={`rounded-full border px-4 py-2 text-[13px] font-medium transition-colors ${
-                filter === f.k ? "border-text bg-text text-surface" : "border-border-strong bg-card hover:bg-surface"
-              }`}
-            >
-              {f.t} <span className="ml-1 tabular-nums">{count(f.k)}</span>
-            </button>
-          ))}
-        </div>
+        <ChipBar className="mt-4" label="Saring status pesanan" value={filter} onChange={setFilter} chips={FILTERS.map((f) => ({ k: f.k, t: f.t, n: count(f.k) }))} />
 
         <div ref={anchor} className="mt-6 flex scroll-mt-24 flex-col gap-4">
           {shown.length === 0 ? (

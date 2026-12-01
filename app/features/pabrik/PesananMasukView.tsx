@@ -12,6 +12,7 @@ import { type Grade, GRADE_HELP, PENGELUARAN_LABEL, type PengeluaranStatus } fro
 import { num, rupiah } from "../../lib/format";
 import { type Incoming, STATUS_LABEL, useIncoming } from "./incoming";
 import { CLOUD } from "../../lib/cloud/config";
+import { chipClass } from "../../components/ui/tabs";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const W = "100px 140px minmax(0,1fr) 70px 90px 110px 170px 170px minmax(0,190px)";
@@ -176,7 +177,7 @@ export default function PesananMasukView() {
                 aria-pressed={on}
                 title={g === "semua" ? undefined : GRADE_HELP[g]}
                 onClick={() => setGrade(g)}
-                className={`shrink-0 rounded-full px-3.5 py-2 text-[12px] font-medium transition-colors ${on ? "bg-inverse text-surface" : "border border-border-strong hover:bg-card"}`}
+                className={chipClass(on)}
               >
                 {g === "semua" ? "Semua grade" : `Grade ${g}`}
               </button>

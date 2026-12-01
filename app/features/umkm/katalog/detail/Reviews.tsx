@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "../../../../components/ui/icons";
 import type { Lot } from "../../../../lib/domain/types";
 import { h2, rule, Stars } from "./shared";
+import { chipClass } from "../../../../components/ui/tabs";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -87,11 +88,7 @@ export default function Reviews({ lot }: { lot: Lot }) {
                 type="button"
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
-                className={`h-9 rounded-full border px-4 text-[12px] font-medium transition-colors ${
-                  filter === f
-                    ? "border-brand bg-brand text-on-dark"
-                    : "border-line bg-panel text-text-muted hover:bg-brand-soft"
-                }`}
+                className={chipClass(filter === f)}
               >
                 {f === "semua" ? "Semua" : `${f} bintang`}
               </button>

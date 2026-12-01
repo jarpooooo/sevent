@@ -18,6 +18,7 @@ import {
 } from "./data";
 import { StatusPill } from "../../components/ui/table";
 import { filterRows, LinkTable, PageHead, StatusSelect, Toolbar } from "./ui";
+import { TabBar } from "../../components/ui/tabs";
 
 const Tag = ({ sample }: { sample: boolean }) => (
   <span className="ml-2 rounded-full border border-line px-2 py-0.5 text-[11px] font-normal text-text-muted">{sample ? "contoh demo" : "akun demo"}</span>
@@ -253,20 +254,12 @@ export function ListPesanan() {
   return (
     <div className="flex flex-col gap-7">
       <PageHead title="Pesanan" desc="Pesanan pabrik ke UMKM (lot kain) dan UMKM ke pengguna (produk). Ringkasan keuangan mengikuti tab yang dibuka. Klik baris untuk melihat rincian." />
-      <div role="tablist" aria-label="Jenis pesanan" className="flex flex-wrap gap-2">
-        {TAB_PESANAN.map((t) => (
-          <button
-            key={t.v}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.v}
-            onClick={() => pilihTab(t.v)}
-            className={`rounded-[2px] px-4 py-2.5 text-[14px] font-medium transition-colors ${tab === t.v ? "bg-brand text-on-dark" : "border border-border-strong hover:bg-brand-soft"}`}
-          >
-            {t.t} <span className="tabular-nums opacity-70">{jumlahTab(t.v)}</span>
-          </button>
-        ))}
-      </div>
+      <TabBar
+        label="Jenis pesanan"
+        value={tab as "semua" | "lot" | "produk"}
+        onChange={pilihTab}
+        tabs={TAB_PESANAN.map((t) => ({ k: t.v, t: t.t, n: jumlahTab(t.v) }))}
+      />
       <RingkasanKeuangan rows={dalamTab} tab={tab} />
       <Toolbar
         q={q}

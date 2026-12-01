@@ -380,7 +380,7 @@ export function Table({
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
         <div ref={ref} data-table-root="" className="flex flex-col" style={{ minWidth: tableMin(withNo(widths)) }}>
           <div
-            className={`order-first grid items-center gap-4 rounded-full bg-brand-soft/50 px-6 py-3 text-[12px] font-medium text-text-muted ${CELL_FIT}`}
+            className={`order-first grid items-center gap-4 rounded-[2px] bg-brand-soft/50 px-6 py-3 text-[12px] font-medium text-text-muted ${CELL_FIT}`}
             style={{ gridTemplateColumns: withNo(widths) }}
           >
             {headers}

@@ -119,7 +119,7 @@ export default function LotTable() {
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabel lot saya">
         <div ref={ref} data-table-root="" className="flex flex-col" style={{ minWidth: tableMin(withNo(W)) }}>
           <div
-            className={`order-first mx-px mt-px grid items-center gap-4 rounded-full bg-brand-soft/50 px-6 py-3 text-[12px] font-medium leading-[15px] text-text-muted ${CELL_FIT}`}
+            className={`order-first mx-px mt-px grid items-center gap-4 rounded-[2px] bg-brand-soft/50 px-6 py-3 text-[12px] font-medium leading-[15px] text-text-muted ${CELL_FIT}`}
             style={{ gridTemplateColumns: withNo(W) }}
           >
             {headers}

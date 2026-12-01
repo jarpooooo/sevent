@@ -14,6 +14,7 @@ import {
   type Material, MATERIALS,
 } from "../../../lib/domain/types";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
+import { chipClass } from "../../../components/ui/tabs";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -203,7 +204,7 @@ export default function KatalogView({ lots: seedLots }: { lots: Lot[] }) {
               Filter
               {filtered && <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />}
             </button>
-            <div role="group" aria-label="Tampilan" className={`${box} flex gap-1 rounded-full p-1`}>
+            <div role="group" aria-label="Tampilan" className={`${box} flex gap-1 rounded-[2px] p-1`}>
               {(["kotak", "daftar"] as const).map((v) => (
                 <button
                   key={v}
@@ -270,9 +271,7 @@ export default function KatalogView({ lots: seedLots }: { lots: Lot[] }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setCat(c)}
-                className={`shrink-0 rounded-full px-3.5 py-2 text-[12px] font-medium transition-colors ${
-                  on ? "bg-inverse text-surface" : "border border-border-strong hover:bg-card"
-                }`}
+                className={chipClass(on)}
               >
                 {c === "semua" ? "Semua kategori" : c}
               </button>
@@ -368,9 +367,7 @@ function ChipRow<T extends string>({
           title={u.title}
           aria-pressed={value === u.id}
           onClick={() => onChange(u.id)}
-          className={`rounded-full px-3.5 py-2 text-[12px] font-medium transition-colors ${
-            value === u.id ? "bg-brand text-surface" : "border border-border-strong hover:bg-card"
-          }`}
+          className={chipClass(value === u.id)}
         >
           {u.label}
         </button>

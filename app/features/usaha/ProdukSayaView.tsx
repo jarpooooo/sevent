@@ -17,6 +17,7 @@ import { useHydrated } from "../workshop/store";
 import { fmtStamp } from "../workshop/ui";
 import { useOwnerId } from "./useUsaha";
 import { TableSkeleton } from "../../components/ui/Skeleton";
+import { TabBar } from "../../components/ui/tabs";
 
 const W = "minmax(0,1fr) 120px 170px 100px 100px 240px";
 const HEAD = ["Produk", "Harga", "Stok", "Terjual", "Status", ""];
@@ -61,29 +62,16 @@ export default function ProdukSayaView() {
         <TableSkeleton label="Memuat produk" />
       ) : (
         <>
-          <div role="tablist" aria-label="Produk dan pesanan" className="flex flex-wrap gap-2">
-            {(
-              [
-                { k: "produk", t: "Produk dijual", n: mine.length },
-                { k: "pesanan", t: "Pesanan masuk", n: incoming.length },
-                { k: "ulasan", t: "Ulasan", n: ulasan.length },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.k}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.k}
-                onClick={() => setTab(t.k)}
-                className={`rounded-[2px] px-4 py-2.5 text-[14px] font-medium transition-colors ${tab === t.k ? "bg-brand text-on-dark" : "border border-border-strong hover:bg-brand-soft"}`}
-              >
-                {t.t} <span className="tabular-nums opacity-70">{t.n}</span>
-                {t.k === "pesanan" && perluKirim > 0 && (
-                  <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${tab === t.k ? "bg-on-dark text-brand" : "bg-accent text-text"}`}>{perluKirim} perlu diproses</span>
-                )}
-              </button>
-            ))}
-          </div>
+          <TabBar
+            label="Produk dan pesanan"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { k: "produk", t: "Produk dijual", n: mine.length },
+              { k: "pesanan", t: "Pesanan masuk", n: incoming.length, badge: perluKirim > 0 ? <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold tabular-nums text-text">{perluKirim} perlu diproses</span> : undefined },
+              { k: "ulasan", t: "Ulasan", n: ulasan.length },
+            ]}
+          />
 
           {tab === "produk" && (mine.length === 0 ? (
             <div className={`${panel} flex flex-col items-start gap-3 p-7`}>
@@ -183,7 +171,7 @@ export default function ProdukSayaView() {
                     </span>
                     <span className="font-medium tabular-nums">{rupiah(o.amount)}</span>
                     <span>
-                      <span className="flex flex-col gap-1.5">
+                      <span className="flex flex-col items-start gap-1.5">
                         <StatusPill tone={o.status === "menunggu" ? "wait" : "ok"}>{orderStatusLabel(o)}</StatusPill>
                         {o.status === "menunggu" && o.expiresMs && <PayCountdown expiresMs={o.expiresMs} kecil />}
                       </span>

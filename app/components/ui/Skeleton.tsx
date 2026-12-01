@@ -24,7 +24,7 @@ function Loading({ children, className = "", label = "Memuat" }: { children: Rea
 export function TableSkeleton({ rows = 4, label }: { rows?: number; label?: string }) {
   return (
     <Loading className={`${panel} overflow-hidden`} label={label}>
-      <Bone className="mx-6 mt-3 h-9 rounded-full" />
+      <Bone className="mx-6 mt-3 h-9 rounded-[2px]" />
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-4 border-t border-border px-6 py-[18px] first-of-type:border-t-0">
           <Bone className="size-11 shrink-0" />

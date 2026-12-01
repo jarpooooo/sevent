@@ -73,7 +73,7 @@ export default function LaporanView() {
           header={(actions) => (
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div className="flex flex-wrap items-end gap-4">
-                <div role="radiogroup" aria-label="Sumber" className="flex gap-1 rounded-full bg-brand-soft p-1">
+                <div role="radiogroup" aria-label="Sumber" className="flex gap-1 rounded-[2px] bg-brand-soft p-1">
                   {SUMBER.map(([id, label]) => (
                     <button
                       key={id}
@@ -81,7 +81,7 @@ export default function LaporanView() {
                       role="radio"
                       aria-checked={sumber === id}
                       onClick={() => setSumber(id)}
-                      className={`rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${sumber === id ? "bg-brand text-on-dark" : "text-text hover:bg-card/60"}`}
+                      className={`rounded-[2px] px-4 py-2 text-[13px] font-medium transition-colors ${sumber === id ? "bg-brand text-on-dark" : "text-text hover:bg-card/60"}`}
                     >
                       {label}
                     </button>
