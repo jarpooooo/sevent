@@ -8,16 +8,15 @@ import { useId, useState } from "react";
 import MosaicCover from "../../components/mosaic/MosaicCover";
 import { Icon } from "../../components/ui/icons";
 import { inputBox, panel } from "../../components/ui/styles";
-import { isCourier, SHIPPING_FEE, SHIPPING_LABEL, type ShippingKind, PRODUCT_BLOCK_LABEL, productBlock, stockLeft } from "../../lib/domain/commerce";
+import { PRODUCT_BLOCK_LABEL, productBlock, stockLeft } from "../../lib/domain/commerce";
 import { rupiah } from "../../lib/format";
-import { useProfil } from "../akun/profil";
 import ProdukUlasan from "./ProdukUlasan";
 import { usePengguna } from "../auth/pengguna";
 import { useSession } from "../auth/session";
 import { useHydrated } from "../workshop/store";
 import { Missing, VerifyBanner } from "../workshop/ui";
-import { ProductStock } from "./ProdukView";
-import { createOrder, useProductOrders, useProducts } from "./store";
+import { ProductCard, ProductStock } from "./ProdukView";
+import { useProductOrders, useProducts } from "./store";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 
 const step = "grid size-11 place-items-center rounded-[2px] border border-border-strong transition-colors hover:bg-brand-soft disabled:opacity-40";
@@ -31,34 +30,29 @@ export default function ProdukDetailView() {
   const me = usePengguna();
   const hydrated = useHydrated();
   const orders = useProductOrders();
-  const p = useProducts().find((x) => x.id === id);
+  const allProducts = useProducts();
+  const p = allProducts.find((x) => x.id === id);
   const [qty, setQty] = useState(1);
-  const [shipping, setShipping] = useState<ShippingKind>("jne");
-  const profil = useProfil("pengguna");
-  // isian awal dari alamat di profil Pengguna; pengguna tetap bisa mengubahnya untuk pesanan ini
-  const alamatProfil = profil ? [profil.address, profil.kota, profil.provinsi, profil.kodePos].map((x) => (x ?? "").trim()).filter(Boolean).join(", ") : "";
-  const [alamatUbah, setAlamatUbah] = useState<string | null>(null);
-  const address = alamatUbah ?? alamatProfil;
-  const setAddress = (v: string) => setAlamatUbah(v);
-  const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
-  const [err, setErr] = useState("");
 
   if (!hydrated) return <PageSkeleton />;
   if (!p || p.status !== "aktif") return <Missing title="Produk tidak ditemukan" text="Produk ini sudah tidak dijual." href="/produk" cta="Lihat produk lain" />;
 
   const left = stockLeft(p, orders);
+  // saran: produk aktif yang masih ada stoknya; penjual yang sama dan harga terdekat didahulukan
+  const saran = allProducts
+    .filter((x) => x.id !== p.id && x.status === "aktif" && stockLeft(x, orders) > 0)
+    .sort((a, b) => Number(b.ownerId === p.ownerId) - Number(a.ownerId === p.ownerId) || Math.abs(a.price - p.price) - Math.abs(b.price - p.price))
+    .slice(0, 4);
   const user = session ? { role: session.role, verified: !!me?.verifiedAt } : null;
-  const block = productBlock(p, orders, user, qty, address, shipping);
+  const block = productBlock(p, orders, user, qty, "", "ambil");
   // kesalahan isian (alamat, jumlah) baru ditampilkan setelah mencoba; tombol tetap bisa ditekan
-  const fieldBlock = block === "alamat" || block === "jumlah";
+  const fieldBlock = block === "jumlah";
 
   const buy = () => {
     setTried(true);
     if (block) return;
-    const r = createOrder(p.id, qty, address, note, shipping);
-    if (!r.ok) return setErr(r.error);
-    router.push(`/pembayaran?jenis=produk&id=${r.value.id}`);
+    router.push(`/produk/checkout?id=${encodeURIComponent(p.id)}&qty=${qty}`);
   };
 
   return (
@@ -153,64 +147,11 @@ export default function ProdukDetailView() {
                   </div>
                 </div>
 
-                <fieldset className="flex flex-col gap-2.5">
-                  <legend className="text-[14px] font-medium">Cara terima</legend>
-                  {(["ambil", "jne", "jnt"] as const).map((k) => (
-                    <label
-                      key={k}
-                      className={`flex cursor-pointer items-start gap-3 rounded-[2px] border px-4 py-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${shipping === k ? "border-brand bg-brand-soft/60" : "border-border hover:bg-brand-soft/30"}`}
-                    >
-                      <input type="radio" name={`${fid}-ship`} value={k} checked={shipping === k} onChange={() => setShipping(k)} className="mt-1 size-4 accent-[var(--color-brand)]" />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex items-baseline justify-between gap-3 text-[14px] font-medium">
-                          {SHIPPING_LABEL[k]}
-                          <span className="tabular-nums">{SHIPPING_FEE[k] === 0 ? "Gratis ongkir" : rupiah(SHIPPING_FEE[k])}</span>
-                        </span>
-                        <span className="text-[12px] leading-4 text-text-muted">
-                          {k === "ambil" ? (p.pickup ? `Ambil di ${p.pickup}` : "Ambil di tempat penjual, alamat diberi tahu setelah dibayar") : `Dikirim penjual lewat ${SHIPPING_LABEL[k]}, nomor resi muncul di Pembelian saya`}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-
-                {isCourier(shipping) && (
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor={`${fid}-addr`} className="text-[14px] font-medium">
-                    Alamat pengiriman
-                  </label>
-                  <textarea
-                    id={`${fid}-addr`}
-                    rows={2}
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Jalan, nomor, kota"
-                    aria-invalid={tried && block === "alamat"}
-                    className={`${inputBox} h-auto resize-y py-3 leading-6`}
-                  />
-                  <p className="text-[12px] text-text-muted">Terisi dari alamat di profilmu. Bisa diubah untuk pesanan ini.</p>
-                </div>
-                )}
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor={`${fid}-note`} className="text-[14px] font-medium">
-                    Catatan untuk penjual, opsional
-                  </label>
-                  <input id={`${fid}-note`} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={inputBox} placeholder="Contoh: warna dominan biru" />
-                </div>
-                <dl className="flex flex-col gap-2 border-t border-line pt-4 text-[14px]">
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-text-muted">Subtotal</dt>
-                    <dd className="tabular-nums">{rupiah(qty * p.price)}</dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-text-muted">Ongkir</dt>
-                    <dd className="tabular-nums">{rupiah(SHIPPING_FEE[shipping])}</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-4 pt-1">
-                    <dt className="font-medium">Total</dt>
-                    <dd className="font-display text-[26px] tabular-nums tracking-[-0.02em] text-brand">{rupiah(qty * p.price + SHIPPING_FEE[shipping])}</dd>
-                  </div>
+                <dl className="flex items-baseline justify-between gap-4 border-t border-line pt-4">
+                  <dt className="text-[14px] font-medium">Subtotal</dt>
+                  <dd className="font-display text-[26px] tabular-nums tracking-[-0.02em] text-brand">{rupiah(qty * p.price)}</dd>
                 </dl>
+                <p className="text-[12px] leading-4 text-text-muted">Cara terima, alamat, dan catatan diisi di langkah checkout.</p>
                 <motion.button
                   type="button"
                   whileTap={block && !fieldBlock ? undefined : { scale: 0.98 }}
@@ -218,15 +159,35 @@ export default function ProdukDetailView() {
                   onClick={buy}
                   className="h-12 rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-thumb-empty disabled:text-text-soft"
                 >
-                  {block && !fieldBlock ? PRODUCT_BLOCK_LABEL[block] : "Beli, lanjut bayar"}
+                  {block && !fieldBlock ? PRODUCT_BLOCK_LABEL[block] : "Lanjut checkout"}
                 </motion.button>
                 <p role="alert" className="min-h-4 text-[13px] leading-4 text-text-soft">
-                  {(tried && fieldBlock ? PRODUCT_BLOCK_LABEL[block!] + "." : "") || err}
+                  {tried && fieldBlock ? PRODUCT_BLOCK_LABEL[block!] + "." : ""}
                 </p>
               </div>
             )}
           </aside>
         </div>
+
+        {saran.length > 0 && (
+          <section aria-labelledby={`${fid}-saran`} className="mt-16 border-t border-line pt-10">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2 id={`${fid}-saran`} className="font-display text-[clamp(24px,2.4vw,30px)] tracking-[-0.02em]">
+                Produk lain untukmu
+              </h2>
+              <Link href="/produk" className="text-[14px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
+                Lihat semua produk
+              </Link>
+            </div>
+            <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {saran.map((x, i) => (
+                <li key={x.id}>
+                  <ProductCard p={x} orders={orders} index={i} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );

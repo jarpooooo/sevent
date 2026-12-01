@@ -52,6 +52,8 @@ export type Review = {
   date: string;
   qty: string;
   text: string;
+  /** balasan berurutan: pabrik (penjual lot) dan UMKM pemberi ulasan */
+  replies?: { role: "pabrik" | "umkm"; name: string; date: string; text: string }[];
 };
 
 export type Lot = {

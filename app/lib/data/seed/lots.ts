@@ -110,6 +110,7 @@ export const LOTS: Lot[] = [
           date: "22 Nov 2026",
           qty: "25 kg",
           text: "Potongannya cukup besar untuk membuat dompet dan aksesori. Material kering, berat sesuai pesanan, dan pengambilan mudah.",
+          replies: [{ role: "pabrik", name: "Pabrik mitra", date: "23 Nov 2026", text: "Terima kasih atas ulasannya. Senang material ini cocok untuk produksimu." }],
         },
         {
           initials: "KB",
@@ -119,6 +120,7 @@ export const LOTS: Lot[] = [
           date: "20 Nov 2026",
           qty: "15 kg",
           text: "Warna denim sesuai foto. Ada beberapa potongan lebih kecil, tetapi masih bisa dipakai untuk produk kerajinan.",
+          replies: [{ role: "pabrik", name: "Pabrik mitra", date: "21 Nov 2026", text: "Terima kasih masukannya. Kami catat untuk memperjelas ukuran potongan di deskripsi lot." }, { role: "umkm", name: "Kriya B", date: "21 Nov 2026", text: "Baik, terima kasih sudah cepat menanggapi." }],
         },
       ],
     },

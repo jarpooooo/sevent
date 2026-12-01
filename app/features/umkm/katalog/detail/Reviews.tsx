@@ -12,6 +12,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 /* ───────── Rating dan ulasan ───────── */
 const LABELS = ["Sangat kurang", "Kurang", "Cukup", "Bagus", "Sangat bagus"];
 
+/** Rating dan ulasan lot. Datanya dibaca dari dokumen lot di Firestore (lot.reviews), termasuk balasan pabrik dan UMKM. */
 export default function Reviews({ lot }: { lot: Lot }) {
   const r = lot.reviews;
   const [filter, setFilter] = useState<number | "semua">("semua");
@@ -100,8 +101,8 @@ export default function Reviews({ lot }: { lot: Lot }) {
       {r ? (
         <ul>
           {shown.length === 0 && <li className="py-8 text-[14px] text-text-muted">Belum ada ulasan dengan bintang ini.</li>}
-          {shown.map((v) => (
-            <li key={v.name} className="grid grid-cols-[42px_1fr] gap-x-4 border-b border-line py-6">
+          {shown.map((v, i) => (
+            <li key={`${v.name}-${v.date}-${i}`} className="grid grid-cols-[42px_1fr] gap-x-4 border-b border-line py-6">
               <span className="flex size-[42px] items-center justify-center rounded-full bg-brand-soft text-[13px] font-semibold text-brand">
                 {v.initials}
               </span>
@@ -118,6 +119,22 @@ export default function Reviews({ lot }: { lot: Lot }) {
                   </span>
                 </div>
                 <p className="mt-3 max-w-[1160px] text-[15px] leading-[22px]">{v.text}</p>
+                {v.replies && v.replies.length > 0 && (
+                  <ul aria-label={`Balasan untuk ulasan ${v.name}`} className="mt-4 flex max-w-[1160px] flex-col gap-3 border-l-2 border-line pl-4">
+                    {v.replies.map((x, k) => (
+                      <li key={k} className="flex flex-col gap-1">
+                        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[13px]">
+                          <span className="font-semibold">{x.name}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${x.role === "pabrik" ? "bg-inverse text-on-dark" : "bg-brand-soft text-brand"}`}>
+                            {x.role === "pabrik" ? "Pabrik" : "Pembeli"}
+                          </span>
+                          <span className="text-text-muted">{x.date}</span>
+                        </p>
+                        <p className="whitespace-pre-line text-[14px] leading-5 text-text-soft">{x.text}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </li>
           ))}
@@ -159,4 +176,3 @@ export default function Reviews({ lot }: { lot: Lot }) {
     </section>
   );
 }
-
