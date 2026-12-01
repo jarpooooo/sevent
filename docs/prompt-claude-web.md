@@ -22,8 +22,8 @@ Kamu bertindak sebagai reviewer produk dan front-end senior yang kritis. Jangan 
 - Dua model beli: **Harga Tetap Regional** dan **Lelang Menurun Nasional (Dutch auction), TTL 15 menit**.
 - Ambil sendiri (Rp0) atau diantar. Beli sebagian diperbolehkan.
 - Dana dilepas lewat PJP **hanya setelah barang diterima dan dikonfirmasi** pembeli.
-- MOQ per kategori. **Angka MOQ belum final.**
-- Catatan dari userflow: stok lot harus berubah secara atomik (lot 500 kg bisa terpecah ke banyak pesanan); selisih kg dan status kepabeanan disimpan sebagai audit trail; biaya akhir regional adalah *landed cost* (lokasi penerima, bobot, moda kirim), **bukan** harga berbeda menurut kekayaan daerah; status legal ditentukan instansi berwenang, bukan algoritma.
+- MOQ per kategori. - Catatan dari userflow: stok lot harus berubah secara atomik (lot 500 kg bisa terpecah ke banyak pesanan); selisih kg dan status kepabeanan disimpan sebagai audit trail; biaya akhir regional adalah *landed cost* (lokasi penerima, bobot, moda kirim), **bukan** harga berbeda menurut kekayaan daerah; status legal ditentukan instansi berwenang, bukan algoritma.
+**Angka MOQ belum final.**
 - Pilot awal: Bantul. Wilayah lain "belum dibuka".
 - **Larangan:** jangan mengarang angka pasar. Angka demo harus berlabel "contoh demo". Jangan ubah hal di luar permintaan. Konfirmasi dulu sebelum menjadikan usulan di Google Doc sebagai keputusan tim.
 
