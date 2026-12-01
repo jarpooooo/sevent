@@ -4,6 +4,7 @@ import { m as motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { Pager, usePaged } from "../../../components/ui/paging";
 import { panel } from "../../../components/ui/styles";
 import { StatusPill } from "../../../components/ui/table";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
@@ -241,15 +242,26 @@ const FILTERS: { k: Filter; t: string }[] = [
   { k: "jalan", t: "Berjalan" },
   { k: "selesai", t: "Selesai" },
 ];
+/** Tab utama: jenis pesanan menurut pembayarannya. Gratis = Perca gratis (Grade C sampai E, Rp0). */
+type Jenis = "semua" | "berbayar" | "gratis";
+const JENIS: { k: Jenis; t: string }[] = [
+  { k: "semua", t: "Semua" },
+  { k: "berbayar", t: "Berbayar" },
+  { k: "gratis", t: "Gratis" },
+];
 
 export default function PesananView() {
   const orders = useOrders();
+  const [jenis, setJenis] = useState<Jenis>("semua");
   const [filter, setFilter] = useState<Filter>("semua");
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
 
   const rows: Row[] = orders.length ? orders.map((o) => ({ o, sample: false })) : CLOUD ? [] : SAMPLES;
-  const count = (f: Filter) => rows.filter((r) => (f === "semua" ? true : f === "jalan" ? r.o.status < 5 : r.o.status === 5)).length;
-  const shown = rows.filter((r) => (filter === "semua" ? true : filter === "jalan" ? r.o.status < 5 : r.o.status === 5));
+  const inJenis = (r: Row, j: Jenis) => (j === "semua" ? true : j === "gratis" ? r.o.price === 0 : r.o.price > 0);
+  const dalamJenis = rows.filter((r) => inJenis(r, jenis));
+  const count = (f: Filter) => dalamJenis.filter((r) => (f === "semua" ? true : f === "jalan" ? r.o.status < 5 : r.o.status === 5)).length;
+  const shown = dalamJenis.filter((r) => (filter === "semua" ? true : filter === "jalan" ? r.o.status < 5 : r.o.status === 5));
+  const [anchor, paged] = usePaged(shown, 8, `${jenis}|${filter}`);
   const firstActive = rows.find((r) => r.o.status < 5)?.o.id ?? null;
   const open = openId === undefined ? firstActive : openId;
 
@@ -261,7 +273,25 @@ export default function PesananView() {
           Pantau lot yang sudah kamu pesan, dari dibuat sampai diterima. Kamu membayar lewat virtual account PJP, tanpa biaya platform.
         </p>
 
-        <div role="group" aria-label="Saring pesanan" className="mt-7 flex flex-wrap gap-2">
+        <div role="tablist" aria-label="Jenis pesanan" className="mt-7 flex flex-wrap gap-2">
+          {JENIS.map((j) => (
+            <button
+              key={j.k}
+              type="button"
+              role="tab"
+              aria-selected={jenis === j.k}
+              onClick={() => {
+                setJenis(j.k);
+                setFilter("semua");
+              }}
+              className={`rounded-[2px] px-4 py-2.5 text-[14px] font-medium transition-colors ${jenis === j.k ? "bg-brand text-on-dark" : "border border-border-strong hover:bg-brand-soft"}`}
+            >
+              {j.t} <span className="tabular-nums opacity-70">{rows.filter((r) => inJenis(r, j.k)).length}</span>
+            </button>
+          ))}
+        </div>
+
+        <div role="group" aria-label="Saring status pesanan" className="mt-4 flex flex-wrap gap-2">
           {FILTERS.map((f) => (
             <button
               key={f.k}
@@ -277,14 +307,15 @@ export default function PesananView() {
           ))}
         </div>
 
-        <div className="mt-6 flex flex-col gap-4">
+        <div ref={anchor} className="mt-6 flex scroll-mt-24 flex-col gap-4">
           {shown.length === 0 ? (
             <p className="py-8 text-[15px] text-text-muted">Belum ada pesanan di daftar ini.</p>
           ) : (
-            shown.map((r) => (
+            paged.slice.map((r) => (
               <OrderCard key={r.o.id} r={r} open={open === r.o.id} onToggle={() => setOpenId(open === r.o.id ? null : r.o.id)} />
             ))
           )}
+          <Pager {...paged} noun="pesanan" />
         </div>
 
         {orders.length === 0 ? (

@@ -104,7 +104,7 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
   const me = usePengguna();
   const role = useRole();
   const hydrated = useHydrated();
-  const sale = jenis === "nota-produk" ? "produk" : "workshop";
+  const sale = jenis === "nota-produk" || jenis === "invoice-pembelian-produk" ? "produk" : "workshop";
   const dok = usePembelianDok(sale, id);
   const sesi = useSession();
   // Boleh dibuka: pembelinya, Admin (dari detail Pengguna), dan UMKM penyelenggara (dari daftar peserta workshopnya)
@@ -129,7 +129,7 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
 
   // workshop gratis tidak punya nota (tidak ada pembayaran), hanya tiket
   const gratis = sale === "workshop" && (dok.input.acara?.harga ?? dok.input.total) <= 0;
-  const tabs: PembelianKind[] = sale === "produk" ? ["nota-produk"] : gratis ? ["tiket-workshop"] : ["tiket-workshop", "nota-workshop"];
+  const tabs: PembelianKind[] = sale === "produk" ? ["nota-produk", "invoice-pembelian-produk"] : gratis ? ["tiket-workshop"] : ["tiket-workshop", "nota-workshop", "invoice-pembelian-workshop"];
   const kind = tabs.includes(jenis) ? jenis : tabs[0];
   const spec = DOC_SPECS[kind];
   const make = () => buildPembelianContext(kind, { ...dok.input, now: new Date() });
@@ -173,7 +173,9 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
           <p className={`${panel} mt-6 px-4 py-3 text-[13px] leading-5`}>
             {kind === "tiket-workshop"
               ? "Tunjukkan tiket ini di lokasi. Penyelenggara mencocokkan nomor tiket dengan daftar peserta."
-              : "Nota ini bukti pembayaranmu kepada UMKM lewat Kainara. Komisi platform dipotong dari pendapatan UMKM, bukan dibebankan ke pembeli."}{" "}
+              : kind === "invoice-pembelian-produk" || kind === "invoice-pembelian-workshop"
+                ? "Invoice ini rincian pembelianmu dari UMKM lewat Kainara. Kamu tidak membayar biaya platform; komisinya ditanggung UMKM."
+                : "Nota ini bukti pembayaranmu kepada UMKM lewat Kainara. Komisi platform dipotong dari pendapatan UMKM, bukan dibebankan ke pembeli."}{" "}
             Pembayaran adalah simulasi.
           </p>
         </DocxPreview>

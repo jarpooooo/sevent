@@ -199,6 +199,12 @@ service cloud.firestore {
           && request.resource.data.price is int && request.resource.data.price >= 0
           && request.resource.data.status in ['buka', 'tutup'])
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        // penyelenggara mengembalikan kursi (hanya menurunkan) saat membatalkan tiket yang lewat batas bayar
+        || (roleOf(request.auth.uid) == 'umkm'
+          && resource.data.ownerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sold'])
+          && request.resource.data.sold is int
+          && request.resource.data.sold >= 0 && request.resource.data.sold < resource.data.sold)
         || (roleOf(request.auth.uid) == 'pengguna'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sold'])
           && request.resource.data.sold is int
@@ -229,6 +235,10 @@ service cloud.firestore {
         && ((wsB(request.resource.data.workshopId).price == 0 && request.resource.data.status == 'terdaftar')
           || (wsB(request.resource.data.workshopId).price > 0 && request.resource.data.status == 'menunggu'))
         && request.resource.data.amount == wsB(request.resource.data.workshopId).price
+        // tiket berbayar membawa batas bayar sekitar 15 menit dari waktu server (toleransi jam perangkat)
+        && (request.resource.data.status == 'terdaftar'
+          || (request.resource.data.get('expiresMs', 0) >= request.time.toMillis() + 600000
+            && request.resource.data.get('expiresMs', 0) <= request.time.toMillis() + 1200000))
         && wsA(request.resource.data.workshopId).sold == wsB(request.resource.data.workshopId).sold + 1
         && wsA(request.resource.data.workshopId).sold <= wsB(request.resource.data.workshopId).quota;
       allow update: if signedIn() && (
@@ -241,8 +251,9 @@ service cloud.firestore {
         // pembeli menandai pembayaran simulasi
         || (resource.data.userId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt'])
-          && resource.data.status == 'menunggu' && request.resource.data.status == 'lunas')
-        // UMKM penyelenggara: konfirmasi hadir, atau membatalkan saat workshop dihapus
+          && resource.data.status == 'menunggu' && request.resource.data.status == 'lunas'
+          && request.time.toMillis() < resource.data.get('expiresMs', 9999999999999))
+        // UMKM penyelenggara: konfirmasi hadir, atau membatalkan saat workshop dihapus atau tiket lewat batas bayar
         || (resource.data.ownerId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && request.resource.data.status in ['dikonfirmasi', 'dibatalkan'])
@@ -252,15 +263,15 @@ service cloud.firestore {
 
     // Notifikasi: dibaca dan dihapus penerimanya (field `to` = uid). Akun mana pun yang masuk boleh mengirim ke akun lain.
     match /notifications/{id} {
-      allow read: if signedIn() && resource.data.to == request.auth.uid;
+      allow read: if signedIn() && (resource.data.to == request.auth.uid || (resource.data.to == 'admin' && isAdmin()));
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['to', 't', 'd', 'href', 'at', 'read'])
         && request.resource.data.to is string
         && request.resource.data.t is string && request.resource.data.t.size() <= 120
         && request.resource.data.d is string && request.resource.data.d.size() <= 400;
-      allow update: if signedIn() && resource.data.to == request.auth.uid
+      allow update: if signedIn() && (resource.data.to == request.auth.uid || (resource.data.to == 'admin' && isAdmin()))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
-      allow delete: if signedIn() && resource.data.to == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.to == request.auth.uid || (resource.data.to == 'admin' && isAdmin()));
     }
 
     // Produk: dibaca siapa saja. UMKM pemilik menulis. `held` (jumlah yang ditahan pesanan aktif) adalah penghitung publik
@@ -280,6 +291,12 @@ service cloud.firestore {
           && request.resource.data.price is int && request.resource.data.price >= 1000
           && request.resource.data.stock is int && request.resource.data.stock >= request.resource.data.held)
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        // penjual mengembalikan stok (hanya menurunkan) saat membatalkan pesanan yang lewat batas bayar
+        || (roleOf(request.auth.uid) == 'umkm'
+          && resource.data.ownerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])
+          && request.resource.data.held is int
+          && request.resource.data.held >= 0 && request.resource.data.held < resource.data.held)
         || (roleOf(request.auth.uid) == 'pengguna'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])
           && request.resource.data.held is int
@@ -307,7 +324,12 @@ service cloud.firestore {
         && request.resource.data.sellerId == prB(request.resource.data.productId).ownerId
         && request.resource.data.qty is int && request.resource.data.qty >= 1
         && request.resource.data.price == prB(request.resource.data.productId).price
-        && request.resource.data.amount == request.resource.data.qty * request.resource.data.price
+        && request.resource.data.shipping in ['ambil', 'jne', 'jnt']
+        && request.resource.data.ongkir is int && request.resource.data.ongkir >= 0 && request.resource.data.ongkir <= 100000
+        && request.resource.data.amount == request.resource.data.qty * request.resource.data.price + request.resource.data.ongkir
+        // batas bayar sekitar 15 menit dari waktu server (toleransi jam perangkat)
+        && request.resource.data.get('expiresMs', 0) >= request.time.toMillis() + 600000
+        && request.resource.data.get('expiresMs', 0) <= request.time.toMillis() + 1200000
         && prA(request.resource.data.productId).held == prB(request.resource.data.productId).held + request.resource.data.qty
         && prA(request.resource.data.productId).held <= prB(request.resource.data.productId).stock;
       allow update: if signedIn() && (
@@ -319,14 +341,59 @@ service cloud.firestore {
         // pembeli menandai pembayaran simulasi
         || (resource.data.buyerId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt'])
-          && resource.data.status == 'menunggu' && request.resource.data.status == 'lunas')
-        // penjual: kirim pesanan lunas, atau batalkan pesanan belum dibayar saat produk dihapus
+          && resource.data.status == 'menunggu' && request.resource.data.status == 'lunas'
+          && request.time.toMillis() < resource.data.get('expiresMs', 9999999999999))
+        // pembeli mengonfirmasi pesanan diterima
+        || (resource.data.buyerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'receivedAt'])
+          && resource.data.status == 'dikirim' && request.resource.data.status == 'diterima')
+        // penjual: kemas, kirim (resi) atau siap diambil, atau batalkan pesanan belum dibayar (produk dihapus atau lewat batas bayar)
         || (resource.data.sellerId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-          && ((resource.data.status == 'lunas' && request.resource.data.status == 'dikirim')
-            || (resource.data.status == 'menunggu' && request.resource.data.status == 'dibatalkan')))
+          && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'packedAt'])
+              && resource.data.status == 'lunas' && request.resource.data.status == 'dikemas')
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'shippedAt', 'resi'])
+              && resource.data.status == 'dikemas' && request.resource.data.status == 'dikirim')
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+              && resource.data.status == 'menunggu' && request.resource.data.status == 'dibatalkan')))
       );
       allow delete: if false;
+    }
+
+    // Ulasan produk: dibaca siapa saja. Satu ulasan per pesanan (id dokumen = id pesanan), hanya dari pembeli yang
+    // pesanannya sudah dikirim atau diterima. Tidak bisa diubah atau dihapus.
+    match /product_reviews/{id} {
+      function ord(oid) {
+        return get(/databases/$(database)/documents/product_orders/$(oid)).data;
+      }
+      allow read: if true;
+      allow create: if signedIn()
+        && roleOf(request.auth.uid) == 'pengguna'
+        && request.resource.data.buyerId == request.auth.uid
+        && id == request.resource.data.orderId
+        && ord(request.resource.data.orderId).buyerId == request.auth.uid
+        && ord(request.resource.data.orderId).productId == request.resource.data.productId
+        && ord(request.resource.data.orderId).sellerId == request.resource.data.sellerId
+        && ord(request.resource.data.orderId).status in ['dikirim', 'diterima']
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() >= 10 && request.resource.data.text.size() <= 800
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120;
+      allow update, delete: if false;
+    }
+
+    // Balasan ulasan: penjual produk dan pembeli pemilik ulasan saling menjawab. Dibaca siapa saja, tidak bisa diubah.
+    match /review_replies/{id} {
+      function rev(rid) {
+        return get(/databases/$(database)/documents/product_reviews/$(rid)).data;
+      }
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && rev(request.resource.data.reviewId).productId == request.resource.data.productId
+        && ((request.resource.data.role == 'penjual' && rev(request.resource.data.reviewId).sellerId == request.auth.uid)
+          || (request.resource.data.role == 'pembeli' && rev(request.resource.data.reviewId).buyerId == request.auth.uid))
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120;
+      allow update, delete: if false;
     }
 
     // Pesan Kontak: siapa saja (juga tanpa akun) boleh mengirim. Dibaca pengirimnya (bila masuk), UMKM penyelenggara

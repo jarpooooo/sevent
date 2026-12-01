@@ -286,28 +286,24 @@ export default function KatalogView({ lots: seedLots }: { lots: Lot[] }) {
         {/* Daftar lot */}
         <div ref={anchor} className="scroll-mt-24 pb-4 pt-6">
           {results.length > 0 ? (
-            <motion.ul
-              layout
+            <ul
               className={
                 view === "kotak"
                   ? "grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                   : "flex flex-col gap-3"
               }
             >
-              <AnimatePresence mode="popLayout" initial={false}>
-                {paged.slice.map((lot, i) => (
-                  <motion.li
-                    key={`${view}-${lot.slug}`}
-                    layout="position"
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } }}
-                    exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                  >
-                    {view === "kotak" ? <LotCard lot={lot} index={i} aboveFold={i < 2} /> : <LotRow lot={lot} index={i} />}
-                  </motion.li>
-                ))}
-              </AnimatePresence>
-            </motion.ul>
+              {/* Tanpa animasi keluar/tata letak antar-daftar: daftar selalu langsung mengikuti pilihan filter */}
+              {paged.slice.map((lot, i) => (
+                <motion.li
+                  key={`${view}-${lot.slug}`}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE } }}
+                >
+                  {view === "kotak" ? <LotCard lot={lot} index={i} aboveFold={i < 2} /> : <LotRow lot={lot} index={i} />}
+                </motion.li>
+              ))}
+            </ul>
           ) : (
             <div className="max-w-[460px] py-10">
               <h2 className="font-display text-[28px] tracking-[-0.02em]">Belum ada lot yang cocok.</h2>

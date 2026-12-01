@@ -11,7 +11,9 @@ import { usePabrikAnalytics } from "../pabrik/chart/usePabrikAnalytics";
 import { useProductOrders } from "../produk/store";
 import { DEMO_OWNER, useHydrated, useTickets, useWorkshops } from "../workshop/store";
 import { contohLedger, contohSales } from "./contoh";
-import { type AdminPengguna, type Akun } from "./data";
+import { type Akun } from "./data";
+import type { ProductOrder } from "../../lib/domain/commerce";
+import type { WorkshopTicket } from "../../lib/domain/workshop";
 
 const btn = "h-11 rounded-[2px] px-5 text-[14px] font-medium transition-colors";
 
@@ -183,7 +185,7 @@ export function LaporanPabrik({ akun }: { akun: Akun }) {
 }
 
 /** Laporan belanja satu Pengguna (template laporan-belanja-pengguna.docx): tiket workshop dan produk yang sudah dibayar. Pembeli tidak dikenai biaya platform. */
-export function LaporanPengguna({ u }: { u: AdminPengguna }) {
+export function LaporanPengguna({ id, name, sample = false, tickets, orders, penyetuju = { nama: "Admin Kainara", jabatan: "Admin" } }: { id: string; name: string; sample?: boolean; tickets: WorkshopTicket[]; orders: ProductOrder[]; penyetuju?: { nama: string; jabatan: string } }) {
   const fid = useId();
   const workshops = useWorkshops();
   const [bulan, setBulan] = useState("");
@@ -191,8 +193,8 @@ export function LaporanPengguna({ u }: { u: AdminPengguna }) {
 
   const sales: Sale[] = useMemo(() => {
     const paidT = new Set(["lunas", "dikonfirmasi", "terdaftar"]);
-    const paidO = new Set(["lunas", "dikirim", "selesai"]);
-    const t: Sale[] = u.tickets
+    const paidO = new Set(["lunas", "dikemas", "dikirim", "diterima", "selesai"]);
+    const t: Sale[] = tickets
       .filter((x) => paidT.has(x.status) && x.amount > 0)
       .map((x) => ({
         kind: "workshop",
@@ -205,15 +207,15 @@ export function LaporanPengguna({ u }: { u: AdminPengguna }) {
         amount: x.amount,
         paidAt: x.paidAt ?? x.createdAt,
       }));
-    const o: Sale[] = u.orders
+    const o: Sale[] = orders
       .filter((x) => paidO.has(x.status))
       .map((x) => ({ kind: "produk", ref: x.id, title: x.title, buyer: x.seller, email: x.email, qty: x.qty, unit: x.unit, amount: x.amount, paidAt: x.paidAt ?? x.createdAt }));
     return [...t, ...o].sort((a, b) => b.paidAt.localeCompare(a.paidAt));
-  }, [u.tickets, u.orders, workshops]);
+  }, [tickets, orders, workshops]);
   const months = useMemo(() => [...new Set(sales.map((s) => monthOf(s.paidAt)))].sort().reverse(), [sales]);
 
   const ctx = useMemo(() => {
-    const c = penghasilanContext({ sales, sumber: "semua", bulan, ownerId: u.id, usaha: u.akun.name, penyetuju: { nama: "Admin Kainara", jabatan: "Admin" }, now });
+    const c = penghasilanContext({ sales, sumber: "semua", bulan, ownerId: id, usaha: name, penyetuju, now });
     // pembeli tidak dikenai biaya platform: komisi 0, dibayar = belanja
     const nol = <T extends { omzet: string }>(rows: T[]) => rows.map((r) => ({ ...r, komisi: "0", bersih: r.omzet }));
     return {
@@ -227,16 +229,16 @@ export function LaporanPengguna({ u }: { u: AdminPengguna }) {
       catatan_pembulatan: "",
       ttd_penyiap_nama: "Sistem Kainara",
     };
-  }, [sales, bulan, u.id, u.akun.name, now]);
+  }, [sales, bulan, id, name, penyetuju, now]);
 
   return (
     <Generator
       label="laporan belanja"
-      sample={u.sample}
+      sample={sample}
       count={laporanRows(sales, "semua", bulan).length}
       build={() => renderTemplate("laporan-belanja-pengguna.docx", ctx)}
       buildKey={`belanja-${JSON.stringify(ctx)}`}
-      fileBase={`laporan-belanja-${u.id}-${bulan ? bulan.replace("-", "") : "semua-periode"}`}
+      fileBase={`laporan-belanja-${id}-${bulan ? bulan.replace("-", "") : "semua-periode"}`}
       filters={
         <div className={field}>
           <label htmlFor={`${fid}-b`} className={lbl}>

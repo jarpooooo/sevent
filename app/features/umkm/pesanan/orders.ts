@@ -12,6 +12,8 @@ import { CLOUD } from "../../../lib/cloud/config";
 import { commitBatch, makeDataStore } from "../../../lib/cloud/store";
 import { readSession } from "../../auth/session";
 import { holdLot } from "../katalog/lots-cloud";
+import { notify } from "../../notif/store";
+import { rupiah } from "../../../lib/format";
 
 export type { Courier, Order, OrderStatus, Pickup };
 
@@ -83,19 +85,36 @@ export function addOrder(o: Omit<Order, "id" | "status" | "createdAt">): Order {
     local([withBuyer, ...read()]);
     const { id, ...rest } = withBuyer;
     commitBatch([{ col: "orders", id, data: rest as Record<string, unknown> }, ...(hold ? [hold] : [])]);
+    kabari(withBuyer);
     return withBuyer;
   }
   write([order, ...read()]);
+  kabari(order);
   return order;
+}
+
+/** Kunci akun pabrik dan UMKM pada sebuah pesanan (mode demo memakai kunci peran). */
+const pabrikOf = (o: Order) => o.sellerId || "pabrik";
+const umkmOf = (o: Order) => o.buyerId || "umkm-demo";
+
+/** Pesanan baru: kabari pabrik penjual. Lot gratis langsung dikonfirmasi, lot berbayar menunggu pembayaran. */
+function kabari(o: Order) {
+  const gratis = o.price === 0;
+  notify(pabrikOf(o), "Pesanan baru masuk", `${o.buyer?.business || o.buyer?.person || "UMKM"} memesan ${o.qty} ${o.unit} ${o.title}${gratis ? " (gratis)" : `, ${rupiah(o.qty * o.price)}, menunggu pembayaran`}.`, `/pesanan-masuk/detail?id=${o.id}`);
 }
 
 /** Simulasi webhook PJP: pembayaran ke virtual account diterima, status naik ke Pembayaran berhasil. */
 export function confirmPayment(id: string) {
+  const o = read().find((x) => x.id === id);
   write(
-    read().map((o) =>
-      o.id === id && o.status === 0 ? { ...o, status: 1 as OrderStatus, paidAt: new Date().toISOString() } : o,
+    read().map((x) =>
+      x.id === id && x.status === 0 ? { ...x, status: 1 as OrderStatus, paidAt: new Date().toISOString() } : x,
     ),
   );
+  if (o && o.status === 0) {
+    notify(umkmOf(o), "Pembayaran berhasil", `${rupiah(o.qty * o.price)} untuk ${o.title}. Pabrik menyiapkan lotmu.`, `/pesanan-saya/detail?id=${o.id}`);
+    notify(pabrikOf(o), "Pembayaran pesanan masuk", `${o.buyer?.business || o.buyer?.person || "UMKM"} membayar pesanan ${o.id}. Siapkan lotnya.`, `/pesanan-masuk/detail?id=${o.id}`);
+  }
 }
 
 /** Jumlah yang sudah dipesan (dicadangkan) untuk satu lot, dari semua pesanan di browser ini. */
@@ -119,6 +138,14 @@ export function patchOrder(id: string, patch: Partial<Order>) {
 export const receiverOf = (): "umkm" => "umkm";
 
 export function advanceOrder(id: string) {
+  const o = read().find((x) => x.id === id);
+  if (o && o.status < MAX_STATUS) {
+    const next = (o.status + 1) as OrderStatus;
+    const langkah = ORDER_STEPS(o.pickup, o.price === 0)[next]?.t ?? "";
+    // pabrik memajukan tahap, UMKM mengonfirmasi penerimaan: kabari pihak lainnya
+    if (readSession()?.role === "pabrik") notify(umkmOf(o), `Pesanan ${o.id}: ${langkah}`, `${o.title} sekarang di tahap ${langkah}.`, `/pesanan-saya/detail?id=${o.id}`);
+    else notify(pabrikOf(o), `Pesanan ${o.id}: ${langkah}`, `${o.buyer?.business || o.buyer?.person || "UMKM"}: ${o.title} sekarang di tahap ${langkah}.`, `/pesanan-masuk/detail?id=${o.id}`);
+  }
   write(
     read().map((o) => {
       if (o.id !== id || o.status >= MAX_STATUS) return o;

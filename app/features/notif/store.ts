@@ -1,40 +1,65 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { type SessionData, useSession } from "../auth/session";
 import { makeDataStore } from "../../lib/cloud/store";
 
 /**
- * Notifikasi transaksi (mis. "Pembayaran berhasil"), disimpan di localStorage per akun.
- * Kunci akun: uid, atau "umkm-demo" untuk UMKM demo (sama dengan pemilik workshop dan produk demo).
+ * Notifikasi transaksi (mis. "Pembayaran berhasil"). Mode Firebase: koleksi `notifications`, tiap akun membaca yang
+ * ditujukan kepadanya (`to` = uid). Notifikasi untuk semua Admin memakai `to: "admin"`, dibaca peran Admin saja.
+ * Mode demo: localStorage. Kunci akun: uid, atau "umkm-demo" untuk UMKM demo lokal.
  */
 export type Notif = { id: string; to: string; t: string; d: string; href?: string; at: string; read?: boolean };
 
 const KEY = "kn-notif-v1";
 const EMPTY: Notif[] = [];
-// Mode Firebase: tiap akun hanya membaca notifikasi yang ditujukan kepadanya; siapa pun yang masuk boleh mengirim.
-const { read, write, subscribe } = makeDataStore<Notif>({
+const main = makeDataStore<Notif>({
   local: { key: KEY, seed: EMPTY },
   cloud: { collection: "notifications", idField: "id", scope: (s) => (s?.uid ? [["to", "==", s.uid]] : null) },
 });
-// notifikasi lama dipangkas supaya localStorage tidak tumbuh tanpa batas
-const save = (next: Notif[]) => write(next.slice(0, 100));
+// Notifikasi untuk semua Admin ("admin"): store terpisah supaya query-nya sesuai aturan Firestore.
+const adminBox = makeDataStore<Notif>({
+  local: { key: "kn-notif-admin-v1", seed: EMPTY },
+  cloud: { collection: "notifications", idField: "id", scope: (s) => (s?.role === "admin" ? [["to", "==", "admin"]] : null) },
+});
+// notifikasi lama dipangkas supaya penyimpanan tidak tumbuh tanpa batas
+const save = (st: typeof main, next: Notif[]) => st.write(next.slice(0, 100));
+const boxOf = (to: string) => (to === "admin" ? adminBox : main);
 
 export const accountKey = (s: SessionData | null | undefined) =>
   !s ? null : s.uid ?? (s.role === "umkm" ? "umkm-demo" : s.role);
 
 export function notify(to: string, t: string, d: string, href?: string) {
-  save([{ id: `nt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, to, t, d, href, at: new Date().toISOString() }, ...read()]);
+  if (!to) return;
+  const b = boxOf(to);
+  save(b, [{ id: `nt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, to, t, d, href, at: new Date().toISOString() }, ...b.read()]);
 }
 
+/** Tandai semua notifikasi akun sebagai terbaca (juga yang untuk Admin bila akunnya Admin). */
 export function markAllRead(to: string) {
-  if (!read().some((n) => n.to === to && !n.read)) return;
-  save(read().map((n) => (n.to === to ? { ...n, read: true } : n)));
+  for (const [b, key] of [[main, to], [adminBox, "admin"]] as const) {
+    if (!b.read().some((n) => n.to === key && !n.read)) continue;
+    save(b, b.read().map((n) => (n.to === key ? { ...n, read: true } : n)));
+  }
 }
 
-/** Notifikasi untuk akun yang sedang masuk, terbaru dulu. */
+/** Tandai satu notifikasi terbaca (saat dibuka). */
+export function markRead(id: string) {
+  for (const b of [main, adminBox]) {
+    if (b.read().some((n) => n.id === id && !n.read)) save(b, b.read().map((n) => (n.id === id ? { ...n, read: true } : n)));
+  }
+}
+
+/** Notifikasi untuk akun yang sedang masuk, terbaru dulu (ditambah yang untuk Admin bila perannya Admin). */
 export function useMyNotifs(): Notif[] {
-  const key = accountKey(useSession());
-  const all = useSyncExternalStore(subscribe, read, () => EMPTY);
-  return key ? all.filter((n) => n.to === key) : EMPTY;
+  const s = useSession();
+  const key = accountKey(s);
+  const all = useSyncExternalStore(main.subscribe, main.read, () => EMPTY);
+  const adm = useSyncExternalStore(adminBox.subscribe, adminBox.read, () => EMPTY);
+  return useMemo(() => {
+    if (!key) return EMPTY;
+    const mine = all.filter((n) => n.to === key);
+    const forAdmin = s?.role === "admin" ? adm.filter((n) => n.to === "admin") : [];
+    return [...mine, ...forAdmin].sort((a, b) => b.at.localeCompare(a.at));
+  }, [all, adm, key, s?.role]);
 }

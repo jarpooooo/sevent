@@ -7,11 +7,17 @@ import { readSession } from "../auth/session";
 import { notify } from "../notif/store";
 import { currentOwner, DEMO_OWNER, type Result } from "../workshop/store";
 import {
+  isCourier,
+  isExpired,
+  PAY_WINDOW_MS,
   type Product,
   PRODUCT_BLOCK_LABEL,
   productBlock,
   type ProductOrder,
   type ProductOrderStatus,
+  SHIPPING_FEE,
+  SHIPPING_LABEL,
+  type ShippingKind,
   vaNumber,
 } from "../../lib/domain/commerce";
 import { isoDaysAgo, rupiah } from "../../lib/format";
@@ -121,15 +127,26 @@ const poToBatch = (o: ProductOrder) => {
 export const useProducts = () => useSyncExternalStore(pr.subscribe, pr.read, () => (CLOUD ? EMPTY_PR : SEED));
 export const useProductOrders = () => useSyncExternalStore(po.subscribe, po.read, () => (CLOUD ? EMPTY_PO : SEED_ORDERS));
 
-export type ProductInput = Pick<Product, "name" | "description" | "image" | "price" | "stock" | "unit" | "status">;
+export type ProductInput = Pick<Product, "name" | "description" | "image" | "price" | "stock" | "unit" | "status"> & Partial<Pick<Product, "pickup" | "specs">>;
+
+/** Batas spesifikasi buatan penjual: baris kiri (nama) dan kanan (isi). */
+export const SPEC_MAX = 12;
+/** Buang baris spesifikasi yang kosong dan rapikan spasi. */
+export const cleanSpecs = (specs: { k: string; v: string }[] = []) =>
+  specs.map((x) => ({ k: x.k.trim(), v: x.v.trim() })).filter((x) => x.k || x.v);
 
 export function productErrors(p: ProductInput) {
-  const e: Partial<Record<"name" | "description" | "price" | "stock" | "unit", string>> = {};
+  const e: Partial<Record<"name" | "description" | "price" | "stock" | "unit" | "specs" | "pickup", string>> = {};
   if (p.name.trim().length < 3) e.name = "Nama produk minimal 3 huruf.";
   if (p.description.trim().length < 20) e.description = "Deskripsi minimal 20 huruf.";
   if (!Number.isInteger(p.price) || p.price < 1000) e.price = "Harga minimal Rp1.000.";
   if (!Number.isInteger(p.stock) || p.stock < 0) e.stock = "Stok tidak boleh negatif.";
   if (!p.unit.trim()) e.unit = "Isi satuan, mis. pcs.";
+  const sp = cleanSpecs(p.specs);
+  if (sp.length > SPEC_MAX) e.specs = `Spesifikasi paling banyak ${SPEC_MAX} baris.`;
+  else if (sp.some((x) => !x.k || !x.v)) e.specs = "Isi nama dan isi di tiap baris spesifikasi, atau hapus barisnya.";
+  else if (sp.some((x) => x.k.length > 40 || x.v.length > 200)) e.specs = "Nama spesifikasi paling panjang 40 huruf dan isinya 200 huruf.";
+  if ((p.pickup ?? "").length > 200) e.pickup = "Alamat pengambilan paling panjang 200 huruf.";
   return e;
 }
 
@@ -144,11 +161,11 @@ export function saveProduct(input: ProductInput, seller: string, id?: string): R
     if (!old || old.ownerId !== owner) return { ok: false, error: "Produk ini bukan milikmu." };
     const held = po.read().filter((o) => o.productId === id && o.status !== "dibatalkan").reduce((n, o) => n + o.qty, 0);
     if (input.stock < held) return { ok: false, error: `Stok tidak boleh di bawah ${held} yang sudah dipesan.` };
-    const next = { ...old, ...input, seller };
+    const next = { ...old, ...input, specs: cleanSpecs(input.specs), pickup: (input.pickup ?? "").trim(), seller };
     pr.write(list.map((p) => (p.id === id ? next : p)));
     return { ok: true, value: next };
   }
-  const p: Product = { ...input, id: `pr-${Date.now().toString(36)}`, ownerId: owner, seller, createdAt: new Date().toISOString(), ...(CLOUD ? { held: 0 } : {}) };
+  const p: Product = { ...input, specs: cleanSpecs(input.specs), pickup: (input.pickup ?? "").trim(), id: `pr-${Date.now().toString(36)}`, ownerId: owner, seller, createdAt: new Date().toISOString(), ...(CLOUD ? { held: 0 } : {}) };
   pr.write([p, ...list]);
   return { ok: true, value: p };
 }
@@ -189,14 +206,16 @@ const orderId = (taken: Set<string>) => {
 };
 
 /** Buat pesanan produk "menunggu" dengan virtual account. Stok ditahan sampai dibayar atau dibatalkan. */
-export function createOrder(productId: string, qty: number, address: string, note: string): Result<ProductOrder> {
+export function createOrder(productId: string, qty: number, address: string, note: string, shipping: ShippingKind = "jne"): Result<ProductOrder> {
   const s = readSession();
   const p = pr.read().find((x) => x.id === productId);
   if (!p) return { ok: false, error: "Produk tidak ditemukan." };
   const orders = po.read();
   const user = s ? { role: s.role, verified: s.role === "pengguna" && isVerified(s.uid) } : null;
-  const block = productBlock(p, orders, user, qty, address);
+  const block = productBlock(p, orders, user, qty, address, shipping);
   if (block) return { ok: false, error: PRODUCT_BLOCK_LABEL[block] };
+  if (!(shipping in SHIPPING_FEE)) return { ok: false, error: "Pilih cara terima: ambil sendiri, JNE, atau J&T." };
+  const ongkir = SHIPPING_FEE[shipping];
   const o: ProductOrder = {
     id: orderId(new Set(orders.map((x) => x.id))),
     productId,
@@ -209,12 +228,16 @@ export function createOrder(productId: string, qty: number, address: string, not
     unit: p.unit,
     qty,
     price: p.price,
-    amount: qty * p.price,
-    address: address.trim(),
+    amount: qty * p.price + ongkir,
+    address: isCourier(shipping) ? address.trim() : "",
     note: note.trim().slice(0, 300),
     status: "menunggu",
     va: vaNumber(),
     createdAt: new Date().toISOString(),
+    shipping,
+    ongkir,
+    ...(shipping === "ambil" && p.pickup ? { pickup: p.pickup } : {}),
+    expiresMs: Date.now() + PAY_WINDOW_MS,
   };
   if (CLOUD) {
     // pesanan dan penahan stok ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup
@@ -232,6 +255,10 @@ export function payOrder(id: string): Result<ProductOrder> {
   const o = po.read().find((x) => x.id === id);
   if (!o || !s || o.buyerId !== s.uid) return { ok: false, error: "Pesanan tidak ditemukan." };
   if (o.status !== "menunggu") return { ok: false, error: "Pesanan ini tidak menunggu pembayaran." };
+  if (isExpired(o)) {
+    expireOrders();
+    return { ok: false, error: "Waktu pembayaran 15 menit habis, pesanan dibatalkan. Buat pesanan baru." };
+  }
   const next: ProductOrder = { ...o, status: "lunas", paidAt: new Date().toISOString() };
   po.write(po.read().map((x) => (x.id === id ? next : x)));
   notify(o.buyerId, "Pembayaran berhasil", `${rupiah(o.amount)} untuk ${o.title}. Penjual menyiapkan pesananmu.`, dokUrl("nota-produk", o.id));
@@ -252,16 +279,71 @@ export function cancelOrder(id: string): Result<null> {
     pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
     commitBatch([poToBatch(cancelled), prToBatch(np)]);
   } else po.write(po.read().map((x) => (x.id === id ? cancelled : x)));
+  notify(o.sellerId, "Pesanan dibatalkan pembeli", `${o.name} membatalkan pesanan ${o.title}. Stok kembali tersedia.`, "/produk-saya");
   return { ok: true, value: null };
 }
 
-/** Penjual menandai pesanan lunas sudah dikirim. */
-export function shipOrder(id: string): Result<null> {
+const setStatus = (id: string, patch: Partial<ProductOrder>) => po.write(po.read().map((x) => (x.id === id ? { ...x, ...patch } : x)));
+
+/** Penjual mengemas pesanan yang sudah dibayar. */
+export function packOrder(id: string): Result<null> {
   const owner = currentOwner();
   const o = po.read().find((x) => x.id === id);
   if (!owner || !o || o.sellerId !== owner) return { ok: false, error: "Pesanan ini bukan milikmu." };
-  if (o.status !== "lunas") return { ok: false, error: "Hanya pesanan lunas yang bisa dikirim." };
-  po.write(po.read().map((x) => (x.id === id ? { ...x, status: "dikirim" as ProductOrderStatus } : x)));
-  notify(o.buyerId, "Pesanan dikirim", `${o.title} sedang dikirim ke ${o.address}.`, `/pembelian`);
+  if (o.status !== "lunas") return { ok: false, error: "Hanya pesanan yang sudah dibayar yang bisa dikemas." };
+  setStatus(id, { status: "dikemas", packedAt: new Date().toISOString() });
+  notify(o.buyerId, "Pesanan dikemas", `${o.title} sedang dikemas penjual.`, "/pembelian");
   return { ok: true, value: null };
+}
+
+/** Penjual mengirim pesanan (kurir, dengan resi) atau menandainya siap diambil (ambil sendiri). */
+export function shipOrder(id: string, resi = ""): Result<null> {
+  const owner = currentOwner();
+  const o = po.read().find((x) => x.id === id);
+  if (!owner || !o || o.sellerId !== owner) return { ok: false, error: "Pesanan ini bukan milikmu." };
+  if (o.status !== "dikemas") return { ok: false, error: "Kemas pesanan dulu sebelum dikirim." };
+  const kurir = isCourier(o.shipping);
+  const nomor = resi.trim();
+  if (kurir && nomor.length < 6) return { ok: false, error: "Isi nomor resi dari kurir (minimal 6 karakter)." };
+  setStatus(id, { status: "dikirim", shippedAt: new Date().toISOString(), ...(kurir ? { resi: nomor } : {}) });
+  if (kurir) notify(o.buyerId, "Pesanan dikirim", `${o.title} dikirim lewat ${SHIPPING_LABEL[o.shipping!]}, resi ${nomor}.`, "/pembelian");
+  else notify(o.buyerId, "Pesanan siap diambil", `${o.title} siap diambil${o.pickup ? ` di ${o.pickup}` : " di tempat penjual"}.`, "/pembelian");
+  return { ok: true, value: null };
+}
+
+/** Pembeli mengonfirmasi pesanan sudah diterima (atau sudah diambil). */
+export function receiveOrder(id: string): Result<null> {
+  const s = readSession();
+  const o = po.read().find((x) => x.id === id);
+  if (!o || !s || o.buyerId !== s.uid) return { ok: false, error: "Pesanan tidak ditemukan." };
+  if (o.status !== "dikirim") return { ok: false, error: "Pesanan ini belum dikirim atau sudah diterima." };
+  setStatus(id, { status: "diterima", receivedAt: new Date().toISOString() });
+  notify(o.sellerId, "Pesanan diterima pembeli", `${o.name} mengonfirmasi menerima ${o.title}.`, "/produk-saya");
+  return { ok: true, value: null };
+}
+
+/**
+ * Batalkan pesanan yang menunggu bayar dan sudah lewat 15 menit, lalu kembalikan stoknya. Dijalankan oleh pembeli,
+ * atau penjual produknya, saat halaman terbuka (tanpa server, jadi pembatalan terjadi saat ada yang membuka aplikasi).
+ * Aturan Firestore menolak pembatalan sebelum batas waktu. Mengembalikan jumlah yang dibatalkan.
+ */
+export function expireOrders(): number {
+  const s = readSession();
+  if (!s?.uid && CLOUD) return 0;
+  const owner = currentOwner();
+  const mine = po.read().filter((o) => isExpired(o) && (o.buyerId === s?.uid || o.sellerId === owner));
+  for (const o of mine) {
+    const cancelled: ProductOrder = { ...o, status: "dibatalkan" };
+    const p = pr.read().find((x) => x.id === o.productId);
+    // mode Firebase: tunggu daftar produk termuat, karena stok harus kembali dalam satu batch dengan pesanannya
+    if (CLOUD && !p) continue;
+    if (CLOUD && p) {
+      const np = { ...p, held: Math.max(0, (p.held ?? o.qty) - o.qty) };
+      po.local(po.read().map((x) => (x.id === o.id ? cancelled : x)));
+      pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
+      commitBatch([poToBatch(cancelled), prToBatch(np)]);
+    } else po.write(po.read().map((x) => (x.id === o.id ? cancelled : x)));
+    notify(o.buyerId, "Pesanan dibatalkan otomatis", `Pembayaran ${o.title} tidak masuk dalam 15 menit, jadi pesanan dibatalkan.`, "/pembelian");
+  }
+  return mine.length;
 }

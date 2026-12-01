@@ -7,7 +7,7 @@ import { useState } from "react";
 import { CLOUD } from "../../lib/cloud/config";
 import { StatusPill } from "../../components/ui/table";
 import { useLotBySlug } from "../umkm/katalog/lots-cloud";
-import { ORDER_STATUS_LABEL } from "../../lib/domain/commerce";
+import { orderStatusLabel } from "../../lib/domain/commerce";
 import { PENGELUARAN_LABEL } from "../../lib/domain/types";
 import { activeTickets, seatsLeft, TICKET_STATUS_LABEL, type Workshop } from "../../lib/domain/workshop";
 import { umkmCommission } from "../../lib/domain/commerce";
@@ -366,13 +366,13 @@ export function DetailPengguna() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                      {(o.status === "lunas" || o.status === "dikirim") && (
+                      {o.status !== "menunggu" && o.status !== "dibatalkan" && (
                         <Link href={dokUrl("nota-produk", o.id)} className={`${dlink} text-[13px]`} aria-label={`Pratinjau nota ${o.id}`}>
                           Nota
                         </Link>
                       )}
                       <StatusPill tone={o.status === "dibatalkan" ? "idle" : o.status === "menunggu" ? "wait" : "ok"}>
-                        {ORDER_STATUS_LABEL[o.status]}
+                        {orderStatusLabel(o)}
                       </StatusPill>
                       <span className="text-[14px] font-medium tabular-nums">{rupiah(o.amount)}</span>
                     </div>
@@ -383,7 +383,7 @@ export function DetailPengguna() {
           </Card>
 
           <Card title="Laporan belanja" desc="Dibuat otomatis dari tiket workshop dan pesanan produk yang sudah dibayar akun ini. Pembeli tidak dikenai biaya platform.">
-            <LaporanPengguna u={u} />
+            <LaporanPengguna id={u.id} name={u.akun.name} sample={u.sample} tickets={u.tickets} orders={u.orders} />
           </Card>
         </div>
 

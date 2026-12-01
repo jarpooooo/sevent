@@ -12,6 +12,7 @@ import { Field, Grid, Section, Select } from "./FormParts";
 import ProfilHero from "./ProfilHero";
 import SectionNav, { type NavItem } from "./SectionNav";
 import { CLOUD } from "../../lib/cloud/config";
+import { notify } from "../notif/store";
 import {
   emailValid,
   initialProfil,
@@ -68,6 +69,7 @@ function check(f: Profil, verify: boolean, kind: Kind): Errs {
   if ((kind === "pabrik" || kind === "staf") && !(f.jabatan ?? "").trim()) {
     e.jabatan = "Isi jabatan. Dipakai di kolom tanda tangan dokumen.";
   }
+  if ((f.kodePos ?? "").trim() && !/^\d{5}$/.test((f.kodePos ?? "").trim())) e.kodePos = "Kode pos terdiri dari 5 angka.";
   if (!simple(kind)) {
     if (!f.address.trim()) e.address = "Isi alamat lengkap.";
     if (!(f.provinsi ?? "").trim()) e.provinsi = "Pilih provinsi.";
@@ -228,6 +230,10 @@ export default function ProfilForm({
     }
     saveProfil(role, next);
     setF(next);
+    if (!simple(kind) && (verify || changed.length)) {
+      const siapa = f.business.trim() || f.person.trim() || "Akun";
+      notify("admin", verify ? "Verifikasi menunggu" : "Data verifikasi diubah", verify ? `${siapa} (${kind === "pabrik" ? "pabrik" : "UMKM"}) mengirim data untuk diperiksa.` : `${siapa} mengubah ${changed.join(", ")}. Periksa ulang datanya.`, `/admin/${kind === "pabrik" ? "pabrik" : "umkm"}`);
+    }
     setNote(
       verify
         ? "Data terkirim. Admin Kainara memeriksa data dan bukti usahamu."
@@ -263,7 +269,7 @@ export default function ProfilForm({
   const cDiri = count([okv(f.person), simple(kind) || okv(f.business), phoneValid(f.phone), emailValid(f.email ?? ""), ...(kind === "umkm" || kind === "pengguna" ? [] : [okv(f.jabatan)])]);
   const cUsaha = count([okv(f.usaha?.jenis), okv(f.usaha?.produk), okv(f.usaha?.lamaTahun), okv(f.usaha?.pekerja), okv(f.usaha?.akun)]);
   const cPabrik = count([!!f.pabrik?.sektor, okv(f.pabrik?.jenisSisa), okv(f.pabrik?.picNama), okv(f.pabrik?.picTelepon), okv(f.pabrik?.jamAmbil), okv(f.pabrik?.eximNama), okv(f.pabrik?.eximJabatan)]);
-  const cAlamat = count([okv(f.address), okv(f.kota), okv(f.provinsi), ...(kind === "umkm" ? [sameAddr || okv(f.alamatKirim)] : [])]);
+  const cAlamat = count([okv(f.address), okv(f.kota), okv(f.provinsi), ...(kind === "pengguna" ? [/^\d{5}$/.test((f.kodePos ?? "").trim())] : []), ...(kind === "umkm" ? [sameAddr || okv(f.alamatKirim)] : [])]);
   const cPajak = count(
     isPabrik
       ? kb
@@ -277,6 +283,7 @@ export default function ProfilForm({
     { id: "diri", label: "Data diri", ...cDiri, seed: 3, icon: UserRound },
     ...(kind === "umkm" ? [{ id: "usaha", label: "Tentang usahamu", ...cUsaha, seed: 7, icon: Store }] : []),
     ...(isPabrik ? [{ id: "pabrik", label: "Tentang pabrikmu", ...cPabrik, seed: 11, icon: Building2 }] : []),
+    ...(kind === "pengguna" ? [{ id: "alamat", label: "Alamat pengiriman", ...cAlamat, seed: 5, icon: MapPin }] : []),
     ...(!simple(kind) ? [{ id: "alamat", label: "Alamat", ...cAlamat, seed: 5, icon: MapPin }, { id: "pajak", label: isPabrik ? "Pajak dan izin" : "Identitas pajak", ...cPajak, seed: 9, icon: ReceiptText }] : []),
     ...(isPabrik ? [{ id: "rekening", label: "Rekening", ...cRek, seed: 13, icon: Landmark }] : []),
     ...(!simple(kind) ? [{ id: "verifikasi", label: "Verifikasi", ...cVerif, seed: 17, icon: ShieldCheck }] : []),
@@ -423,12 +430,12 @@ export default function ProfilForm({
       )}
 
       {/* ---------- Alamat ---------- */}
-      {!simple(kind) && (
-        <Section id="alamat" icon={MapPin} done={cAlamat.done} total={cAlamat.total} seed={5} title={isPabrik ? "Alamat pabrik" : "Alamat usaha dan kirim"}>
+      {(!simple(kind) || kind === "pengguna") && (
+        <Section id="alamat" icon={MapPin} done={cAlamat.done} total={cAlamat.total} seed={5} title={isPabrik ? "Alamat pabrik" : kind === "pengguna" ? "Alamat pengiriman" : "Alamat usaha dan kirim"} {...(kind === "pengguna" ? { desc: "Jadi isian awal alamat tujuan saat kamu membeli produk. Tetap bisa diubah per pesanan." } : {})}>
           <Field
             label="Alamat lengkap"
             error={errs.address}
-            hint={isPabrik ? "Jalan, kelurahan, kecamatan. Dipakai pembeli yang ambil sendiri dan di dokumen." : "Jalan, kelurahan, kecamatan. Tercetak sebagai alamat usaha di invoice."}
+            hint={isPabrik ? "Jalan, kelurahan, kecamatan. Dipakai pembeli yang ambil sendiri dan di dokumen." : kind === "pengguna" ? "Jalan, nomor rumah, RT dan RW, kelurahan, kecamatan." : "Jalan, kelurahan, kecamatan. Tercetak sebagai alamat usaha di invoice."}
             htmlFor={fid("address")}
           >
             <textarea id={fid("address")} rows={3} className={`${inputBox} h-auto resize-y py-3 leading-5`} value={f.address} onChange={(e) => set("address", e.target.value)} aria-invalid={!!errs.address} />
@@ -440,6 +447,11 @@ export default function ProfilForm({
             <Field label="Provinsi" error={errs.provinsi} htmlFor={fid("provinsi")}>
               <Select id={fid("provinsi")} value={f.provinsi ?? ""} onChange={(v) => set("provinsi", v)} options={PROV_OPTS} placeholder="Pilih provinsi" invalid={!!errs.provinsi} />
             </Field>
+            {kind === "pengguna" && (
+              <Field label="Kode pos" error={errs.kodePos} htmlFor={fid("kodePos")}>
+                <input id={fid("kodePos")} className={`${inputBox} tabular-nums sm:max-w-[180px]`} inputMode="numeric" autoComplete="postal-code" maxLength={5} placeholder="55711" value={f.kodePos ?? ""} onChange={(e) => set("kodePos", e.target.value.replace(/\D/g, ""))} aria-invalid={!!errs.kodePos} />
+              </Field>
+            )}
           </Grid>
           {kind === "umkm" && (
             <div className="flex flex-col gap-3">
@@ -460,11 +472,13 @@ export default function ProfilForm({
               )}
             </div>
           )}
+          {kind !== "pengguna" && (
           <p className="max-w-[520px] text-[12px] leading-[18px] text-text-muted">
             {isPabrik
               ? "Provinsi dan kota menentukan UMKM mana yang melihat lotmu di Katalog regional."
               : "Provinsi dan kota menentukan lot yang tampil di Katalog regional."}
           </p>
+          )}
         </Section>
       )}
 

@@ -413,11 +413,35 @@ export function tiketContext(i: PembelianInput) {
   };
 }
 
-export type PembelianKind = "nota-produk" | "nota-workshop" | "tiket-workshop";
-export const isPembelianKind = (k: string | null): k is PembelianKind => k === "nota-produk" || k === "nota-workshop" || k === "tiket-workshop";
+export type PembelianKind = "nota-produk" | "nota-workshop" | "tiket-workshop" | "invoice-pembelian-produk" | "invoice-pembelian-workshop";
+export const isPembelianKind = (k: string | null): k is PembelianKind =>
+  k === "nota-produk" || k === "nota-workshop" || k === "tiket-workshop" || k === "invoice-pembelian-produk" || k === "invoice-pembelian-workshop";
+
+/**
+ * Invoice untuk pembeli (template invoice penjualan yang sama dengan UMKM): pembeli tidak dikenai biaya platform,
+ * jadi komisi 0 dan jumlah dibayar sama dengan total belanja.
+ */
+export function invoicePembelianContext(i: PembelianInput) {
+  const base = i.sale === "produk" ? notaProdukContext(i) : notaWorkshopContext(i);
+  return {
+    ...base,
+    nomor_invoice: i.nomor,
+    tanggal_invoice: base.tanggal_nota,
+    persen_komisi: "0%",
+    total_omzet: num(i.total),
+    total_komisi: "0",
+    total_bersih: num(i.total),
+  };
+}
 
 export function buildPembelianContext(kind: PembelianKind, i: PembelianInput): Record<string, unknown> {
-  return kind === "nota-produk" ? notaProdukContext(i) : kind === "nota-workshop" ? notaWorkshopContext(i) : tiketContext(i);
+  return kind === "nota-produk"
+    ? notaProdukContext(i)
+    : kind === "nota-workshop"
+      ? notaWorkshopContext(i)
+      : kind === "tiket-workshop"
+        ? tiketContext(i)
+        : invoicePembelianContext(i);
 }
 
 /* ------------------------------------------------------------------ */

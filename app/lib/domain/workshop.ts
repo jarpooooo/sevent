@@ -53,6 +53,8 @@ export type WorkshopTicket = {
   /** virtual account PJP (simulasi) untuk tiket berbayar */
   va?: string;
   paidAt?: string;
+  /** batas bayar (ms sejak epoch) untuk tiket berbayar yang menunggu; lewat batas, tiket dibatalkan */
+  expiresMs?: number;
 };
 
 export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {

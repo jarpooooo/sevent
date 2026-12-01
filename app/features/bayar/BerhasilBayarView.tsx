@@ -4,14 +4,15 @@ import { BellRing } from "lucide-react";
 import { AnimatePresence, m as motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { panel } from "../../components/ui/styles";
+import { DOC_SPECS } from "../../lib/documents/specs";
 import { rupiah } from "../../lib/format";
+import { type DokJenis, dokUrl } from "../dokumen/links";
 import { useSession } from "../auth/session";
 import { useHydrated } from "../workshop/store";
 import { EASE, Missing } from "../workshop/ui";
-import InvoiceSheet from "./InvoiceSheet";
 import { kindParam, payParam, usePayable } from "./payable";
-import { PrintActions } from "./print";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 
 /** Pembayaran berhasil: notifikasi singkat, nota pembayaran (cetak/PDF), dan tiket bila workshop. */
@@ -21,7 +22,6 @@ export default function BerhasilBayarView() {
   const session = useSession();
   const hydrated = useHydrated();
   const p = usePayable(kind, q.get("id"));
-  const sheet = useRef<HTMLDivElement>(null);
   const [toast, setToast] = useState(true);
   useEffect(() => {
     const t = setTimeout(() => setToast(false), 6000);
@@ -32,12 +32,16 @@ export default function BerhasilBayarView() {
   if (!p || !kind || p.buyerId !== session?.uid) {
     return <Missing title="Nota tidak ditemukan" text="Nota hanya bisa dibuka pembelinya, di browser tempat pesanan dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
   }
+  const docs: { jenis: DokJenis }[] =
+    kind === "workshop"
+      ? [{ jenis: "tiket-workshop" }, ...(p.total > 0 ? ([{ jenis: "nota-workshop" }, { jenis: "invoice-pembelian-workshop" }] as const) : [])]
+      : [{ jenis: "nota-produk" }, { jenis: "invoice-pembelian-produk" }];
   if (!p.paid) {
     return <Missing title="Belum dibayar" text="Nota terbit setelah pembayaran ke virtual account diterima." href={`/pembayaran?jenis=${payParam(kind)}&id=${p.id}`} cta="Selesaikan pembayaran" />;
   }
 
   return (
-    <section aria-label="Pembayaran berhasil" className="pt-[72px] print:pt-0">
+    <section aria-label="Pembayaran berhasil" className="pt-[72px]">
       {/* Notifikasi singkat; salinannya tersimpan di daftar notifikasi akun */}
       <AnimatePresence>
         {toast && (
@@ -63,8 +67,8 @@ export default function BerhasilBayarView() {
         )}
       </AnimatePresence>
 
-      <div className="mx-auto grid grid-cols-[minmax(0,1fr)] max-w-[1440px] items-start gap-10 px-5 pb-16 pt-9 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,720px)] lg:gap-16 lg:px-16 print:block print:p-0">
-        <div className="flex min-w-0 flex-col gap-6 print:hidden lg:sticky lg:top-28">
+      <div className="mx-auto grid grid-cols-[minmax(0,1fr)] max-w-[1440px] items-start gap-10 px-5 pb-16 pt-9 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,720px)] lg:gap-16 lg:px-16">
+        <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-28">
           <motion.span
             aria-hidden="true"
             className="grid size-14 place-items-center rounded-[2px] bg-brand text-[26px] text-surface"
@@ -94,11 +98,40 @@ export default function BerhasilBayarView() {
               Pembelian saya
             </Link>
           </div>
-          <PrintActions sheet={sheet} fileName={`nota-${p.id}.pdf`} align="start" />
         </div>
 
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE, delay: 0.1 }}>
-          <InvoiceSheet ref={sheet} p={p} />
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE, delay: 0.1 }} className={`${panel} flex flex-col gap-5 p-6 sm:p-7`}>
+          <div>
+            <h2 className="text-[20px] font-medium">Dokumen pembelianmu</h2>
+            <p className="mt-1 text-[14px] leading-6 text-text-muted">Dibuat dari template dokumen Kainara. Buka untuk melihat, mencetak, atau mengunduh sebagai DOCX dan PDF.</p>
+          </div>
+          <ul className="flex flex-col divide-y divide-line border-y border-line">
+            {docs.map((d) => (
+              <li key={d.jenis} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div className="min-w-0">
+                  <p className="text-[15px] font-medium">{DOC_SPECS[d.jenis].title}</p>
+                  <p className="text-[13px] leading-5 text-text-muted">{DOC_SPECS[d.jenis].desc}</p>
+                </div>
+                <Link href={dokUrl(d.jenis, p.id)} className="rounded-[2px] bg-brand px-5 py-2.5 text-[13px] font-medium text-on-dark transition-colors hover:bg-brand-hover">
+                  Buka dokumen
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <dl className="flex flex-col gap-2 text-[14px]">
+            <div className="flex justify-between gap-4">
+              <dt className="text-text-muted">Nomor</dt>
+              <dd className="font-medium tabular-nums">{p.nomor}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-text-muted">Penjual</dt>
+              <dd className="font-medium">{p.seller}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-text-muted">Total dibayar</dt>
+              <dd className="font-display text-[24px] tabular-nums tracking-[-0.02em] text-brand">{rupiah(p.total)}</dd>
+            </div>
+          </dl>
         </motion.div>
       </div>
     </section>

@@ -26,16 +26,53 @@ export type Product = {
   unit: string;
   status: ProductStatus;
   createdAt: string;
+  /** tempat pengambilan untuk pembeli yang memilih ambil sendiri */
+  pickup?: string;
+  /** spesifikasi buatan penjual: baris kiri (nama) dan kanan (isi) */
+  specs?: { k: string; v: string }[];
 };
 
-export type ProductOrderStatus = "menunggu" | "lunas" | "dikirim" | "dibatalkan";
+/**
+ * Tahap pesanan produk: menunggu bayar, Dibayar (lunas), Dikemas, Dikirim (kurir JNE atau J&T) atau Siap diambil
+ * (ambil sendiri), lalu Diterima (dikonfirmasi pembeli). "dibatalkan" bila dibatalkan pembeli atau habis waktu bayar.
+ */
+export type ProductOrderStatus = "menunggu" | "lunas" | "dikemas" | "dikirim" | "diterima" | "dibatalkan";
 
 export const ORDER_STATUS_LABEL: Record<ProductOrderStatus, string> = {
   menunggu: "Menunggu pembayaran",
-  lunas: "Lunas, disiapkan penjual",
+  lunas: "Dibayar",
+  dikemas: "Dikemas",
   dikirim: "Dikirim",
+  diterima: "Diterima",
   dibatalkan: "Dibatalkan",
 };
+
+/** Cara terima: ambil sendiri di tempat penjual, atau dikirim lewat JNE atau J&T. */
+export type ShippingKind = "ambil" | "jne" | "jnt";
+export const SHIPPING_LABEL: Record<ShippingKind, string> = { ambil: "Ambil sendiri", jne: "JNE", jnt: "J&T" };
+/**
+ * Ongkir tetap per cara terima (rupiah). Sementara Rp0 untuk semua; ubah di sini bila tarif contoh atau tarif asli dipakai.
+ * Aturan Firestore menerima ongkir 0 sampai 100.000 dan memeriksa total = harga x jumlah + ongkir.
+ */
+export const SHIPPING_FEE: Record<ShippingKind, number> = { ambil: 0, jne: 0, jnt: 0 };
+export const isCourier = (s: ShippingKind | undefined) => s === "jne" || s === "jnt";
+
+/** Batas waktu bayar: pesanan atau tiket yang belum dibayar dibatalkan otomatis setelah 15 menit. */
+export const PAY_WINDOW_MS = 15 * 60 * 1000;
+
+/** Nama tahap sesuai cara terima: "Dikirim" untuk kurir, "Siap diambil" untuk ambil sendiri. */
+export const orderStatusLabel = (o: Pick<ProductOrder, "status" | "shipping">) =>
+  o.status === "dikirim" && o.shipping === "ambil" ? "Siap diambil" : ORDER_STATUS_LABEL[o.status];
+
+/** Urutan tahap untuk garis pelacakan, sesuai cara terima. */
+export const ORDER_TRACK = (shipping: ShippingKind | undefined) => [
+  { s: "lunas" as const, t: "Dibayar", d: "Pembayaran diterima, penjual menyiapkan pesananmu." },
+  { s: "dikemas" as const, t: "Dikemas", d: "Penjual mengemas pesananmu." },
+  shipping === "ambil"
+    ? { s: "dikirim" as const, t: "Siap diambil", d: "Ambil pesananmu di tempat penjual." }
+    : { s: "dikirim" as const, t: "Dikirim", d: "Pesanan dalam perjalanan lewat kurir." },
+  { s: "diterima" as const, t: "Diterima", d: "Kamu sudah menerima pesanan." },
+];
 
 export type ProductOrder = {
   id: string;
@@ -57,7 +94,22 @@ export type ProductOrder = {
   va: string;
   createdAt: string;
   paidAt?: string;
+  /** cara terima dan biaya kirim (rupiah). Pesanan lama tanpa kolom ini dianggap dikirim penjual, ongkir 0. */
+  shipping?: ShippingKind;
+  ongkir?: number;
+  /** nomor resi kurir, diisi penjual saat dikirim */
+  resi?: string;
+  /** tempat pengambilan (ambil sendiri), salinan dari produk saat dipesan */
+  pickup?: string;
+  /** batas bayar (ms sejak epoch). Lewat batas dan masih menunggu, pesanan dibatalkan */
+  expiresMs?: number;
+  packedAt?: string;
+  shippedAt?: string;
+  receivedAt?: string;
 };
+
+/** Pesanan yang menunggu pembayaran dan sudah lewat batas waktunya. */
+export const isExpired = (o: { status: string; expiresMs?: number }, now = Date.now()) => o.status === "menunggu" && !!o.expiresMs && now >= o.expiresMs;
 
 /** Stok tersedia: stok dikurangi pesanan yang belum dibatalkan (pesanan menunggu bayar ikut menahan stok). */
 export const stockLeft = (p: Product, orders: ProductOrder[]) =>
@@ -82,6 +134,7 @@ export function productBlock(
   user: { role: string; verified: boolean } | null,
   qty: number,
   address: string,
+  shipping: ShippingKind = "jne",
 ): ProductBlock | null {
   if (!user) return "masuk";
   if (user.role !== "pengguna") return "peran";
@@ -90,7 +143,8 @@ export function productBlock(
   const left = stockLeft(p, orders);
   if (left <= 0) return "habis";
   if (!Number.isInteger(qty) || qty < 1 || qty > left) return "jumlah";
-  if (address.trim().length < 10) return "alamat";
+  // alamat hanya wajib bila dikirim kurir; ambil sendiri memakai tempat pengambilan penjual
+  if (isCourier(shipping) && address.trim().length < 10) return "alamat";
   return null;
 }
 
@@ -116,7 +170,7 @@ export type Sale = {
 };
 
 const PAID_TICKET = new Set(["lunas", "dikonfirmasi"]);
-const PAID_ORDER = new Set(["lunas", "dikirim"]);
+const PAID_ORDER = new Set(["lunas", "dikemas", "dikirim", "diterima"]);
 
 /** Transaksi berhasil milik `ownerId`, terbaru dulu. Tiket gratis bukan transaksi pembayaran, jadi tidak ikut. */
 export function salesOf(

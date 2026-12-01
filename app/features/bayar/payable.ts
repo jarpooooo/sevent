@@ -1,6 +1,6 @@
 "use client";
 
-import { ORDER_STATUS_LABEL, type SaleKind } from "../../lib/domain/commerce";
+import { isCourier, orderStatusLabel, SHIPPING_LABEL, type SaleKind } from "../../lib/domain/commerce";
 import { TICKET_STATUS_LABEL } from "../../lib/domain/workshop";
 import { useProductOrders, useProducts } from "../produk/store";
 import { useTickets, useWorkshops } from "../workshop/store";
@@ -31,6 +31,8 @@ export type Payable = {
   statusLabel: string;
   createdAt: string;
   paidAt?: string;
+  /** batas bayar (ms) untuk tagihan yang menunggu */
+  expiresMs?: number;
   note?: string;
   /** baris tambahan (jadwal workshop, alamat kirim) */
   extra: [string, string][];
@@ -71,6 +73,7 @@ export function usePayable(kind: SaleKind | null, id: string | null): Payable | 
       statusLabel: TICKET_STATUS_LABEL[t.status],
       createdAt: t.createdAt,
       paidAt: t.paidAt,
+      expiresMs: t.expiresMs,
       note: t.note,
       extra: w ? [["Jadwal", `${fmtDate(w.date)}, ${fmtTime(w)}`], ["Lokasi", `${w.venue}, ${w.address}`], ["Kode tiket", t.code]] : [["Kode tiket", t.code]],
       ticketHref: dokUrl("tiket-workshop", t.code),
@@ -87,17 +90,26 @@ export function usePayable(kind: SaleKind | null, id: string | null): Payable | 
     seller: o.seller,
     sellerId: o.sellerId,
     buyerId: o.buyerId,
-    buyer: { name: o.name, email: o.email, address: o.address },
-    items: [{ uraian: o.title, qty: o.qty, satuan: o.unit, harga: o.price, nilai: o.amount }],
+    buyer: { name: o.name, email: o.email, address: isCourier(o.shipping) || !o.shipping ? o.address : `Ambil sendiri${o.pickup ? `, ${o.pickup}` : ", di tempat penjual"}` },
+    items: [
+      { uraian: o.title, qty: o.qty, satuan: o.unit, harga: o.price, nilai: o.qty * o.price },
+      ...(isCourier(o.shipping) ? [{ uraian: `Ongkir ${SHIPPING_LABEL[o.shipping!]}`, qty: 1, satuan: "paket", harga: o.ongkir ?? 0, nilai: o.ongkir ?? 0 }] : []),
+    ],
     total: o.amount,
     va: o.va,
     waiting: o.status === "menunggu",
-    paid: o.status === "lunas" || o.status === "dikirim",
+    paid: o.status !== "menunggu" && o.status !== "dibatalkan",
     cancelled: o.status === "dibatalkan",
-    statusLabel: ORDER_STATUS_LABEL[o.status],
+    statusLabel: orderStatusLabel(o),
+    expiresMs: o.expiresMs,
     createdAt: o.createdAt,
     paidAt: o.paidAt,
     note: o.note,
-    extra: [["Alamat kirim", o.address], ["Nomor pesanan", o.id]],
+    extra: [
+      ["Cara terima", o.shipping ? SHIPPING_LABEL[o.shipping] : "Dikirim penjual"],
+      isCourier(o.shipping) || !o.shipping ? ["Alamat kirim", o.address] : ["Tempat pengambilan", o.pickup || "Diinformasikan penjual"],
+      ...(o.resi ? ([["Nomor resi", o.resi]] as [string, string][]) : []),
+      ["Nomor pesanan", o.id],
+    ],
   };
 }

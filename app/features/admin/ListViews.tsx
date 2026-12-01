@@ -148,7 +148,7 @@ type BarisPesanan = {
   pesanan?: Pesanan;
 };
 
-const PRODUK_TAHAP = ["menunggu", "lunas", "dikirim", "dibatalkan"] as const;
+const PRODUK_TAHAP = ["menunggu", "lunas", "dikemas", "dikirim", "diterima", "dibatalkan"] as const;
 const TAB_PESANAN = [
   { v: "semua", t: "Semua" },
   { v: "lot", t: "Pabrik ke UMKM" },
@@ -209,11 +209,11 @@ export function ListPesanan() {
     });
     const b: BarisPesanan[] = produk.map((o) => {
       const batal = o.status === "dibatalkan";
-      const dibayar = o.status === "lunas" || o.status === "dikirim";
+      const dibayar = !batal && o.status !== "menunggu";
       return {
         key: `produk-${o.id}`, jenis: "produk", id: o.id, judul: o.title, sub: `${num(o.qty)} ${o.unit}`,
         pembeli: o.name, penjual: o.seller, total: o.amount, dihitung: !batal, dibayar, menunggu: o.status === "menunggu", komisi: dibayar ? umkmCommission(o.amount) : 0,
-        tahap: ORDER_STATUS_LABEL[o.status], grup: batal ? "batal" : o.status === "menunggu" ? "menunggu" : o.status === "dikirim" ? "selesai" : "berjalan",
+        tahap: ORDER_STATUS_LABEL[o.status], grup: batal ? "batal" : o.status === "menunggu" ? "menunggu" : o.status === "diterima" ? "selesai" : "berjalan",
         tanggal: o.createdAt, href: `/admin/pengguna/detail?id=${o.buyerId}`,
       };
     });

@@ -15,8 +15,11 @@ Semua modul sudah punya cabang Firestore (aturan sudah di-deploy ke `kainara-id`
 | Workshop dan tiket | `workshops` (penghitung `sold`), `workshop_tickets` |
 | Produk dan pesanan produk | `products` (penghitung `held`), `product_orders` |
 | Lot pabrik, data kepabeanan, pesanan lot | `lots` (penghitung `held`), `lot_docs`, `orders` |
+| Ulasan produk dan balasan | `product_reviews` (id = id pesanan), `review_replies` |
 | Notifikasi, pesan Kontak, permintaan Perca gratis | `notifications`, `messages`, `connect_requests` |
 | Panel admin | membaca `users`, `profiles`, `orders`, dll lewat peran admin; tanpa baris contoh |
+
+Pesanan produk dan tiket berbayar membawa batas bayar 15 menit (`expiresMs`). Tanpa server, pembatalan otomatis dijalankan klien pembeli dan penjual saat aplikasi terbuka (`AutoExpire` di navbar), dan aturan Firestore memeriksa bahwa batas bayar sekitar 15 menit dari waktu server serta menolak pembayaran setelah batas.
 
 Mode Firebase tidak memuat data contoh sama sekali. Detail lot memakai halaman `/katalog/lihat?s=slug` karena lot baru tidak ada saat build.
 

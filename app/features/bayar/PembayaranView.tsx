@@ -12,6 +12,7 @@ import { useSession } from "../auth/session";
 import { cancelOrder, payOrder } from "../produk/store";
 import { cancelTicket, payTicket, useHydrated } from "../workshop/store";
 import { Missing } from "../workshop/ui";
+import PayCountdown, { useNow } from "./PayCountdown";
 import { kindParam, payParam, usePayable } from "./payable";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 
@@ -34,12 +35,14 @@ export default function PembayaranView() {
   const p = usePayable(kind, id);
   const [copied, setCopied] = useState(false);
   const [err, setErr] = useState("");
+  const nowMs = useNow();
 
   if (!hydrated || session === undefined) return <PageSkeleton />;
   if (!p || !kind || p.buyerId !== session?.uid) {
     return <Missing title="Tagihan tidak ditemukan" text="Tagihan hanya bisa dibuka pembelinya, di browser tempat pesanan dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
   }
   const done = `/pembayaran/berhasil?jenis=${payParam(kind)}&id=${p.id}`;
+  const habis = !p.paid && !p.cancelled && !!p.expiresMs && nowMs >= p.expiresMs;
 
   const copy = async (t: string) => {
     try {
@@ -77,6 +80,14 @@ export default function PembayaranView() {
 
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_444px]">
           <div className="flex min-w-0 flex-col gap-5">
+            {!p.paid && !p.cancelled && p.expiresMs && (
+              <section aria-label="Batas waktu bayar" className={`${panel} flex flex-col gap-3 p-[25px]`}>
+                <PayCountdown expiresMs={p.expiresMs} />
+                <p className="text-[13px] leading-5 text-text-muted">
+                  {habis ? "Batas bayar 15 menit sudah lewat. Pesanan dibatalkan dan stok atau kursi dikembalikan." : "Bayar sebelum waktu habis. Lewat 15 menit, pesanan dibatalkan otomatis."}
+                </p>
+              </section>
+            )}
             <section className={`${panel} flex flex-col gap-5 p-[25px]`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
@@ -117,7 +128,12 @@ export default function PembayaranView() {
                   </Link>
                 </p>
               ) : p.cancelled ? (
-                <p className="text-[14px] leading-[20px] text-text-muted">Pesanan ini sudah dibatalkan.</p>
+                <p className="text-[14px] leading-[20px] text-text-muted">
+                  Pesanan ini sudah dibatalkan{p.expiresMs && nowMs >= p.expiresMs ? ", batas bayar 15 menit sudah lewat" : ""}.{" "}
+                  <Link href={kind === "workshop" ? "/workshop" : "/produk"} className="font-medium text-brand underline underline-offset-4">
+                    Pesan lagi
+                  </Link>
+                </p>
               ) : (
                 <>
                   <p className="text-[14px] leading-[20px] text-text-muted">
@@ -127,8 +143,9 @@ export default function PembayaranView() {
                     <motion.button
                       type="button"
                       onClick={simulate}
-                      whileTap={{ scale: 0.98 }}
-                      className="h-12 rounded-[2px] bg-brand px-7 text-[15px] font-medium text-surface transition-colors hover:bg-brand-hover"
+                      disabled={habis}
+                      whileTap={habis ? undefined : { scale: 0.98 }}
+                      className="h-12 rounded-[2px] bg-brand px-7 text-[15px] font-medium text-surface transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-thumb-empty disabled:text-text-soft"
                     >
                       Simulasikan notifikasi PJP, pembayaran diterima
                     </motion.button>

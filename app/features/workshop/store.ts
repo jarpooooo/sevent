@@ -8,6 +8,7 @@ import { notify } from "../notif/store";
 import { vaNumber } from "../../lib/domain/commerce";
 import { CLOUD } from "../../lib/cloud/config";
 import { commitBatch, makeDataStore } from "../../lib/cloud/store";
+import { isExpired, PAY_WINDOW_MS } from "../../lib/domain/commerce";
 import { isoDaysAgo, rupiah } from "../../lib/format";
 import { media } from "../../lib/media";
 import {
@@ -278,7 +279,7 @@ export function bookTicket(workshopId: string, note: string): Result<WorkshopTic
     note: note.trim().slice(0, 300),
     status: free ? "terdaftar" : "menunggu",
     createdAt: now.toISOString(),
-    ...(free ? { paidAt: now.toISOString() } : { va: vaNumber() }),
+    ...(free ? { paidAt: now.toISOString() } : { va: vaNumber(), expiresMs: now.getTime() + PAY_WINDOW_MS }),
   };
   if (CLOUD) {
     // tiket dan penghitung kursi ditulis dalam satu batch: aturan Firestore menolak bila kursi tidak bertambah satu
@@ -303,6 +304,10 @@ export function payTicket(code: string): Result<WorkshopTicket> {
   const t = tk.read().find((x) => x.code === code);
   if (!t || !s || t.userId !== s.uid) return { ok: false, error: "Tiket tidak ditemukan." };
   if (t.status !== "menunggu") return { ok: false, error: "Tiket ini tidak menunggu pembayaran." };
+  if (isExpired(t)) {
+    expireTickets();
+    return { ok: false, error: "Waktu pembayaran 15 menit habis, tiket dibatalkan. Beli tiket lagi." };
+  }
   const w = ws.read().find((x) => x.id === t.workshopId);
   const next: WorkshopTicket = { ...t, status: "lunas", paidAt: new Date().toISOString() };
   tk.write(tk.read().map((x) => (x.code === code ? next : x)));
@@ -326,7 +331,33 @@ export function cancelTicket(code: string): Result<null> {
     ws.local(ws.read().map((x) => (x.id === w.id ? nw : x)));
     commitBatch([tkToBatch(cancelled), wsToBatch(nw)]);
   } else tk.write(tk.read().map((x) => (x.code === code ? cancelled : x)));
+  if (w) notify(w.ownerId, "Tiket dibatalkan", `${t.name} membatalkan tiket ${w.title}. Kursi kembali tersedia.`, `/kelola-workshop/peserta?id=${w.id}`);
   return { ok: true, value: null };
+}
+
+/**
+ * Batalkan tiket berbayar yang menunggu bayar dan sudah lewat 15 menit, lalu kembalikan kursinya. Dijalankan oleh pembeli,
+ * atau UMKM penyelenggara, saat halaman terbuka (tanpa server). Aturan Firestore menolak pembatalan sebelum batas waktu.
+ */
+export function expireTickets(): number {
+  const s = readSession();
+  if (!s?.uid && CLOUD) return 0;
+  const owner = currentOwner();
+  const stale = tk.read().filter((t) => isExpired(t) && (t.userId === s?.uid || (!!owner && ws.read().some((w) => w.id === t.workshopId && w.ownerId === owner))));
+  for (const t of stale) {
+    const cancelled: WorkshopTicket = { ...t, status: "dibatalkan" };
+    const w = ws.read().find((x) => x.id === t.workshopId);
+    // mode Firebase: tunggu daftar workshop termuat, karena kursi harus kembali dalam satu batch dengan tiketnya
+    if (CLOUD && !w) continue;
+    if (CLOUD && w) {
+      const nw = { ...w, sold: Math.max(0, (w.sold ?? 1) - 1) };
+      tk.local(tk.read().map((x) => (x.code === t.code ? cancelled : x)));
+      ws.local(ws.read().map((x) => (x.id === w.id ? nw : x)));
+      commitBatch([tkToBatch(cancelled), wsToBatch(nw)]);
+    } else tk.write(tk.read().map((x) => (x.code === t.code ? cancelled : x)));
+    notify(t.userId, "Tiket dibatalkan otomatis", `Pembayaran tiket ${t.code} tidak masuk dalam 15 menit, jadi tiket dibatalkan.`, "/pembelian");
+  }
+  return stale.length;
 }
 
 /** UMKM pemilik mengonfirmasi kehadiran peserta di lokasi lewat kode receipt. */

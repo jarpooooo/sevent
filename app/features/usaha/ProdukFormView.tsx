@@ -8,7 +8,8 @@ import ImagePicker, { PRODUCT_PRESETS } from "../../components/ui/ImagePicker";
 import { inputBox } from "../../components/ui/styles";
 import { Field, Grid, Section } from "../akun/FormParts";
 import PabrikPage from "../pabrik/PabrikPage";
-import { productErrors, type ProductInput, saveProduct, useProducts } from "../produk/store";
+import { productErrors, type ProductInput, saveProduct, SPEC_MAX, useProducts } from "../produk/store";
+import { useProfil } from "../akun/profil";
 import { useHydrated } from "../workshop/store";
 import { Missing } from "../workshop/ui";
 import { useOwnerId, useUmkmName } from "./useUsaha";
@@ -35,6 +36,12 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
   const fid = (k: string) => `${id}-${k}`;
   const router = useRouter();
   const seller = useUmkmName();
+  const profil = useProfil("umkm");
+  // alamat pengambilan awal dari alamat usaha di profil UMKM (bila produk baru)
+  const alamatUsaha = profil ? [profil.address, profil.kota].map((x) => (x ?? "").trim()).filter(Boolean).join(", ") : "";
+  const [specRows, setSpecRows] = useState<{ id: number; k: string; v: string }[]>(() => (initial.specs ?? []).map((x, i) => ({ id: i, k: x.k, v: x.v })));
+  const [nextId, setNextId] = useState(() => (initial.specs ?? []).length);
+  const [pickupEdit, setPickupEdit] = useState<string | null>(null);
   const [f, setF] = useState<ProductInput>(() => ({
     name: initial.name,
     description: initial.description,
@@ -44,20 +51,28 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
     unit: initial.unit,
     status: initial.status,
   }));
+  const pickup = pickupEdit ?? initial.pickup ?? alamatUsaha;
+  const addRow = (k = "") => {
+    if (specRows.length >= SPEC_MAX) return;
+    setSpecRows((r) => [...r, { id: nextId, k, v: "" }]);
+    setNextId((n) => n + 1);
+  };
+  const QUICK = ["Bahan", "Ukuran", "Berat", "Warna", "Perawatan"];
   const [tried, setTried] = useState(false);
   const [note, setNote] = useState("");
   const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((p) => ({ ...p, [k]: v }));
-  const errs = tried ? productErrors(f) : {};
+  const full: ProductInput = { ...f, pickup, specs: specRows.map(({ k, v }) => ({ k, v })) };
+  const errs = tried ? productErrors(full) : {};
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);
-    const bad = Object.keys(productErrors(f))[0];
+    const bad = Object.keys(productErrors(full))[0];
     if (bad) {
       document.getElementById(fid(bad))?.focus();
       return;
     }
-    const r = saveProduct(f, seller, editId ?? undefined);
+    const r = saveProduct(full, seller, editId ?? undefined);
     if (!r.ok) return setNote(r.error);
     router.push("/produk-saya");
   };
@@ -84,6 +99,39 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
             <textarea id={fid("description")} rows={4} className={`${inputBox} h-auto resize-y py-3 leading-6`} value={f.description} onChange={(e) => set("description", e.target.value)} aria-invalid={!!errs.description} />
           </Field>
           <ImagePicker label="Foto produk" value={f.image} onChange={(src) => set("image", src)} onError={setNote} folder="products" presets={PRODUCT_PRESETS} />
+        </Section>
+
+        <Section title="Spesifikasi" desc="Tambahkan rincian produk dengan nama di kiri dan isinya di kanan, mis. Bahan: denim daur ulang. Tampil sebagai tabel di halaman produk.">
+          {specRows.length > 0 && (
+            <ul className="flex flex-col gap-2.5" aria-label="Baris spesifikasi">
+              {specRows.map((r, i) => (
+                <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2.5 sm:grid-cols-[200px_minmax(0,1fr)_auto]">
+                  <input aria-label={`Nama spesifikasi ${i + 1}`} className={`${inputBox} col-span-2 sm:col-span-1`} placeholder="Nama, mis. Ukuran" maxLength={40} value={r.k} onChange={(e) => setSpecRows((l) => l.map((x) => (x.id === r.id ? { ...x, k: e.target.value } : x)))} />
+                  <input aria-label={`Isi spesifikasi ${i + 1}`} className={inputBox} placeholder="Isi, mis. 38 x 40 cm" maxLength={200} value={r.v} onChange={(e) => setSpecRows((l) => l.map((x) => (x.id === r.id ? { ...x, v: e.target.value } : x)))} />
+                  <button type="button" onClick={() => setSpecRows((l) => l.filter((x) => x.id !== r.id))} aria-label={`Hapus baris ${i + 1}`} className="h-12 rounded-[2px] px-3 text-[13px] font-medium text-text-muted transition-colors hover:bg-brand-soft hover:text-text">
+                    Hapus
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => addRow()} disabled={specRows.length >= SPEC_MAX} className="h-10 rounded-[2px] border border-border-strong px-4 text-[13px] font-medium transition-colors hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50">
+              Tambah baris
+            </button>
+            <span className="text-[13px] text-text-muted">atau isi cepat:</span>
+            {QUICK.filter((q) => !specRows.some((r) => r.k.toLowerCase() === q.toLowerCase())).map((q) => (
+              <button key={q} type="button" onClick={() => addRow(q)} disabled={specRows.length >= SPEC_MAX} className="h-9 rounded-full bg-brand-soft px-3.5 text-[13px] font-medium text-brand transition-colors hover:bg-brand-soft/70 disabled:cursor-not-allowed disabled:opacity-50">
+                {q}
+              </button>
+            ))}
+            <span className="ml-auto text-[12px] tabular-nums text-text-muted">{specRows.length} dari {SPEC_MAX}</span>
+          </div>
+          {errs.specs && (
+            <p id={fid("specs")} role="alert" tabIndex={-1} className="text-[13px] font-medium text-text">
+              {errs.specs}
+            </p>
+          )}
         </Section>
 
         <Section title="Harga dan stok" desc="Stok berkurang saat pesanan dibuat dan kembali bila pesanan dibatalkan.">
@@ -120,6 +168,12 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
               </button>
             ))}
           </div>
+        </Section>
+
+        <Section title="Pengambilan" desc="Dipakai pembeli yang memilih ambil sendiri. Terisi dari alamat usaha di profilmu dan bisa diubah.">
+          <Field label="Alamat pengambilan" error={errs.pickup} hint="Kosongkan bila pembeli diberi tahu alamatnya setelah membayar." htmlFor={fid("pickup")}>
+            <input id={fid("pickup")} className={inputBox} value={pickup} maxLength={200} onChange={(e) => setPickupEdit(e.target.value)} placeholder="Jalan, nomor, kota" />
+          </Field>
         </Section>
 
         <div className="flex flex-wrap items-center gap-4">

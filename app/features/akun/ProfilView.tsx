@@ -2,55 +2,27 @@
 
 import { Bell } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { panel } from "../../components/ui/styles";
 import Link from "next/link";
-import { logout, type Role, ROLE_LABEL, useAccount, useRole, useSession } from "../auth/session";
+import { logout, ROLE_LABEL, useAccount, useRole, useSession } from "../auth/session";
 import { accountKey, markAllRead, useMyNotifs } from "../notif/store";
 import ProfilForm from "./ProfilForm";
 import { useProfil } from "./profil";
 import { CLOUD } from "../../lib/cloud/config";
-
-/** Isi contoh demo, mengikuti desain Figma "Profil UMKM"; versi pabrik menyesuaikan teksnya. */
-const NOTIFS: Record<Role, { t: string; d: string; when: string; unread: boolean }[]> = {
-  umkm: [
-    { t: "Paket #KN-0192 dikirim", d: "Estimasi tiba 29 Nov.", when: "Baru", unread: true },
-    { t: "Pembayaran #KN-0192 berhasil", d: "Pabrik menyiapkan lotmu.", when: "Kemarin", unread: true },
-    { t: "Lot perca katun polos tersedia", d: "Stok 300 kg siap dipesan di katalog regional.", when: "2 hari lalu", unread: false },
-  ],
-  admin: [
-    { t: "Verifikasi menunggu", d: "Ada akun yang menunggu pemeriksaan di Panel admin.", when: "Baru", unread: true },
-    { t: "Konfirmasi penerimaan menunggu", d: "Pesanan yang diantar pabrik perlu kamu konfirmasi setelah tiba.", when: "Kemarin", unread: false },
-  ],
-  pengguna: [
-    { t: "Workshop baru dibuka", d: "Lihat jadwal workshop offline dari UMKM di menu Workshop.", when: "Baru", unread: true },
-  ],
-  pabrik: [
-    { t: "Pesanan #KN-0192 masuk", d: "Siapkan lot Offcut denim polos.", when: "Baru", unread: true },
-    { t: "Lot Offcut denim polos tayang", d: "Terlihat oleh UMKM di provinsimu.", when: "Kemarin", unread: true },
-    { t: "Pesanan menunggu pemeriksaan EXIM", d: "Buka menu Pemeriksaan EXIM untuk melanjutkan.", when: "Baru", unread: true },
-    { t: "Pembayaran #KN-0187 masuk", d: "PJP mengabari, siapkan barang.", when: "2 hari lalu", unread: false },
-  ],
-};
 
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   return m < 1 ? "Baru" : m < 60 ? `${m} menit lalu` : m < 1440 ? `${Math.round(m / 60)} jam lalu` : `${Math.round(m / 1440)} hari lalu`;
 };
 
-/** Notifikasi transaksi tersimpan (pembayaran berhasil, pesanan masuk) di atas, lalu contoh demo per peran. */
-function Notifikasi({ role }: { role: Role }) {
+/** Daftar notifikasi akun: pembayaran, pesanan, status pesanan, ulasan, dan verifikasi. */
+function Notifikasi() {
   const mine = useMyNotifs();
   const session = useSession();
-  const [demo, setDemo] = useState(NOTIFS[role]);
-  const items = [
-    ...mine.map((n) => ({ key: n.id, t: n.t, d: n.d, when: ago(n.at), unread: !n.read, href: n.href })),
-    ...demo.map((n) => ({ key: n.t, ...n, href: undefined as string | undefined })),
-  ];
+  const items = mine.map((n) => ({ key: n.id, t: n.t, d: n.d, when: ago(n.at), unread: !n.read, href: n.href }));
   const readAll = () => {
     const k = accountKey(session);
     if (k) markAllRead(k);
-    setDemo((l) => l.map((n) => ({ ...n, unread: false })));
   };
   return (
     <section id="notifikasi" aria-label="Notifikasi" className={`${panel} scroll-mt-28 overflow-hidden`}>
@@ -68,6 +40,7 @@ function Notifikasi({ role }: { role: Role }) {
         </button>
       </div>
       <ul role="region" aria-label="Daftar notifikasi" tabIndex={0} className="max-h-[320px] overflow-y-auto overscroll-contain">
+        {items.length === 0 && <li className="border-t border-border px-6 py-6 text-[14px] text-text-muted">Belum ada notifikasi. Kabar pembayaran, pesanan, dan verifikasi muncul di sini.</li>}
         {items.map((n) => (
           <li key={n.key} className="flex items-start gap-3 border-t border-border px-6 py-4">
             <span
@@ -116,7 +89,7 @@ export default function ProfilView() {
   return (
     <section aria-label="Profil" className="pt-[72px]">
       <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
-        <ProfilForm key={role} role={role} a={a} saved={saved} notif={<Notifikasi key={role} role={role} />} onLogout={onLogout} />
+        <ProfilForm key={role} role={role} a={a} saved={saved} notif={<Notifikasi key={role} />} onLogout={onLogout} />
         <p className="pt-10 text-[12px] text-text-muted">
           {CLOUD ? `Data profil tersimpan di akunmu (${ROLE_LABEL[role]}).` : `Data profil tersimpan di browser ini saja (${ROLE_LABEL[role]}). Notifikasi adalah contoh demo untuk mock up.`}
         </p>

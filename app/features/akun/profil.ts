@@ -45,6 +45,8 @@ export type Profil = {
   npwp?: string;
   kota?: string;
   provinsi?: string;
+  /** kode pos alamat (5 angka); untuk Pengguna dipakai pada alamat pengiriman */
+  kodePos?: string;
   /** alamat kirim bila beda dari alamat usaha (UMKM) */
   alamatKirim?: string;
 

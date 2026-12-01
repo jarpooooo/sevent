@@ -238,7 +238,7 @@ const pgMetode = (a: PenggunaAkun): AdminPengguna["metode"] =>
   a.provider === "google" ? "Google" : a.email === DEMO_PENGGUNA.email ? "Demo" : "Email";
 
 const PAID_TICKET = new Set(["lunas", "dikonfirmasi", "terdaftar"]);
-const PAID_ORDER = new Set(["lunas", "dikirim", "selesai"]);
+const PAID_ORDER = new Set(["lunas", "dikemas", "dikirim", "diterima", "selesai"]);
 
 /** Ubah status akun Pengguna secara manual. Akun nyata lewat store akunnya (dengan notifikasi); baris contoh dicatat sebagai override. */
 export function setPenggunaStatus(u: AdminPengguna, s: PenggunaStatus, reason?: string) {

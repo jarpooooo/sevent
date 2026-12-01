@@ -11,6 +11,8 @@ import { type Product, type ProductOrder, stockLeft } from "../../lib/domain/com
 import { num, rupiah } from "../../lib/format";
 import { usePengguna } from "../auth/pengguna";
 import { EASE, VerifyBanner } from "../workshop/ui";
+import { Star } from "lucide-react";
+import { useRatingOf } from "./reviews";
 import { useProductOrders, useProducts } from "./store";
 
 /** Bar stok produk, sama seperti bar stok lot dan kursi workshop. */
@@ -29,6 +31,7 @@ export function ProductStock({ p, orders, className = "" }: { p: Product; orders
 
 /** Kartu produk, sepola dengan kartu lot dan workshop. */
 export function ProductCard({ p, orders, index = 0, aboveFold = false }: { p: Product; orders: ProductOrder[]; index?: number; aboveFold?: boolean }) {
+  const rating = useRatingOf(p.id);
   return (
     <Link href={`/produk/detail?id=${p.id}`} className="group relative flex h-full flex-col overflow-hidden rounded-[2px] border border-border bg-panel">
       <span
@@ -61,7 +64,16 @@ export function ProductCard({ p, orders, index = 0, aboveFold = false }: { p: Pr
           <span className="text-[12px] text-text-muted">/ {p.unit}</span>
         </p>
         <h3 className="text-[15px] font-semibold leading-snug">{p.name}</h3>
-        <p className="text-[12px] text-text-muted">Oleh {p.seller}</p>
+        <p className="flex items-center gap-2 text-[12px] text-text-muted">
+          <span>Oleh {p.seller}</span>
+          {rating.total > 0 && (
+            <span className="flex items-center gap-1 font-medium text-text">
+              <Star aria-hidden="true" width={12} height={12} strokeWidth={1.6} className="fill-current text-brand" />
+              {rating.average.toFixed(1).replace(".", ",")}
+              <span className="font-normal text-text-muted">({rating.total})</span>
+            </span>
+          )}
+        </p>
         <ProductStock p={p} orders={orders} className="mt-auto pt-1" />
       </div>
     </Link>

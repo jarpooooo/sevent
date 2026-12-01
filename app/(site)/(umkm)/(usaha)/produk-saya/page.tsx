@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import ProdukSayaView from "../../../../features/usaha/ProdukSayaView";
 
 export const metadata: Metadata = {
@@ -9,7 +10,9 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main>
-      <ProdukSayaView />
+      <Suspense>
+        <ProdukSayaView />
+      </Suspense>
     </main>
   );
 }
