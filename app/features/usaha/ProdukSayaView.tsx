@@ -174,6 +174,7 @@ export default function ProdukSayaView() {
                       <span className="flex flex-col items-start gap-1.5">
                         <StatusPill tone={o.status === "menunggu" ? "wait" : "ok"}>{orderStatusLabel(o)}</StatusPill>
                         {o.status === "menunggu" && o.expiresMs && <PayCountdown expiresMs={o.expiresMs} kecil />}
+                        {o.paidAt && o.status !== "menunggu" && o.status !== "dibatalkan" && <span className="text-[12px] text-text-muted">Dibayar {fmtStamp(o.paidAt)}</span>}
                       </span>
                     </span>
                     <span className="flex flex-wrap justify-end gap-1.5">

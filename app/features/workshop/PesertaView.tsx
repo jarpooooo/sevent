@@ -153,7 +153,10 @@ export default function PesertaView() {
               <span className="truncate">{t.email}</span>
               <span className="text-[13px] text-text-muted">{fmtStamp(t.createdAt)}</span>
               <span>
-                <StatusPill tone={t.status === "dibatalkan" ? "idle" : t.status === "dikonfirmasi" ? "ok" : "wait"}>{TICKET_STATUS_LABEL[t.status]}</StatusPill>
+                <span className="flex flex-col items-start gap-1">
+                  <StatusPill tone={t.status === "dibatalkan" ? "idle" : t.status === "dikonfirmasi" ? "ok" : "wait"}>{TICKET_STATUS_LABEL[t.status]}</StatusPill>
+                  {t.amount > 0 && t.paidAt && t.status !== "dibatalkan" && <span className="text-[12px] text-text-muted">Dibayar {fmtStamp(t.paidAt)}</span>}
+                </span>
               </span>
               <span className="flex justify-end gap-1.5">
                 {(t.status === "terdaftar" || t.status === "lunas" || t.status === "dikonfirmasi") && (
