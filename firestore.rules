@@ -69,11 +69,12 @@ service cloud.firestore {
       allow update: if signedIn() && (
         (request.auth.uid == uid
           && roleOf(uid) in ['umkm', 'pabrik', 'pengguna']
-          && request.resource.data.get('approvedAt', null) == resource.data.get('approvedAt', null)
+          // pemilik boleh menurunkan status (menghapus approvedAt saat data verifikasi diubah), tidak boleh menaikkannya
+          && (request.resource.data.get('approvedAt', null) == resource.data.get('approvedAt', null) || request.resource.data.get('approvedAt', null) == null)
           && request.resource.data.get('revisionNote', null) == resource.data.get('revisionNote', null)
           && request.resource.data.keys().size() <= 40)
         || (isAdmin()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvedAt', 'revisionNote', 'submittedAt']))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvedAt', 'revisionNote', 'submittedAt', 'perubahan']))
       );
       allow delete: if false;
     }

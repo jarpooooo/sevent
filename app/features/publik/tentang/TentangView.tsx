@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { media } from "../../../lib/media";
 import Link from "next/link";
+import MosaicCover from "../../../components/mosaic/MosaicCover";
+import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 
 const PERAN = [
   {
@@ -55,6 +57,8 @@ export default function TentangView() {
                 sizes="(min-width: 1024px) 58vw, 100vw"
                 className="object-cover"
               />
+              <MosaicCover cols={8} rows={6} hidden seed={31} trigger="mount" startDelay={0.25} origin={{ x: 0.3, y: 0.7 }} className="absolute inset-0" />
+              <MosaicLoop cols={6} rows={4} seed={32} line={1} slow={2.4} className="absolute inset-0" />
             </div>
             <figcaption className="mt-3 text-[13px] leading-5 text-text-muted">
               Percakapan bersama Ibu Yenny Christin (pendiri Rumah Tukik) di Yogyakarta, November 2026.
@@ -103,6 +107,7 @@ export default function TentangView() {
                 sizes="(min-width: 1024px) 38vw, 100vw"
                 className="object-cover"
               />
+              <MosaicCover cols={6} rows={5} hidden seed={33} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
             </div>
             <figcaption className="mt-3 text-[13px] leading-5 text-text-muted">
               Ibu Yenny meninjau langsung alur aplikasi Kainara di laptop untuk menyesuaikan kebutuhan UMKM.
@@ -134,6 +139,7 @@ export default function TentangView() {
                   sizes="(min-width: 1024px) 58vw, 100vw"
                   className="object-cover"
                 />
+                <MosaicCover cols={8} rows={6} hidden seed={35} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
               </div>
               <figcaption className="mt-3 text-[13px] leading-5 text-text-muted">
                 Keset tenun, cermin bingkai bola perca, bantal, dan kap lampu dari sisa kain di studio Tukik.
@@ -219,6 +225,7 @@ export default function TentangView() {
                 sizes="(min-width: 1024px) 36vw, 100vw"
                 className="object-cover"
               />
+              <MosaicCover cols={6} rows={5} hidden seed={37} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
             </div>
             <figcaption className="mt-3 text-[12px] leading-5 text-text-muted">
               Tim Kainara bersama Ibu Yenny Christin di depan Rumah Tukik, Yogyakarta. Seluruh foto ditampilkan atas

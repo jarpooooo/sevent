@@ -27,6 +27,21 @@ import {
 } from "./profil";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
+/** Bagian profil yang diperiksa Admin. Mengubahnya setelah pengajuan dicatat, dan setelah terverifikasi memicu cek ulang. */
+const verifData = (p: Profil): Record<string, string> => ({
+  "Nama usaha": p.business.trim(),
+  NIB: (p.nib ?? "").replace(/\D/g, ""),
+  NPWP: (p.npwp ?? "").replace(/\D/g, ""),
+  "Izin Kawasan Berikat": `${isKawasanBerikat(p.pabrik) ? "ya" : "tidak"}|${p.pabrik?.nomorIzinKB?.trim() ?? ""}`,
+  "Kantor pabean": p.pabrik?.kantorPabean?.trim() ?? "",
+  "Berkas bukti": [...p.docs].sort().join("|"),
+});
+const changedVerifData = (a: Profil, b: Profil) => {
+  const x = verifData(a);
+  const y = verifData(b);
+  return Object.keys(x).filter((k) => x[k] !== y[k]);
+};
+
 const ghost =
   "rounded-[2px] border border-border-strong px-[22px] py-3.5 text-[14px] font-medium transition-colors hover:bg-brand-soft";
 
@@ -133,6 +148,7 @@ export default function ProfilForm({
   const [f, setF] = useState<Profil>(() => initialProfil(a, saved));
   const [errs, setErrs] = useState<Errs>({});
   const [note, setNote] = useState("");
+  const [confirmKey, setConfirmKey] = useState("");
 
   const clear = (...ks: string[]) => setErrs((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !ks.includes(k))));
   const set = <K extends keyof Profil>(k: K, v: Profil[K], ...also: string[]) => {
@@ -166,7 +182,6 @@ export default function ProfilForm({
 
   const submitted = !!f.submittedAt && !!saved?.submittedAt;
   const approved = submitted && !!f.approvedAt;
-  const lock = submitted && !simple(kind);
   const base = check(f, false, kind);
   const idOk = !base.person && !base.business && !base.phone && !base.address && !base.email;
   const proofOk = isPabrik ? nibValid(f.nib) : nibValid(f.nib) || f.docs.length > 0;
@@ -196,18 +211,34 @@ export default function ProfilForm({
       el?.focus({ preventScroll: true });
       return;
     }
-    const next: Profil = verify ? { ...f, submittedAt: new Date().toISOString() } : f;
+    const now = new Date().toISOString();
+    // Data yang diperiksa Admin boleh diubah kapan saja. Bila profil sudah diajukan, perubahannya dicatat untuk Admin;
+    // bila sudah terverifikasi, mengubahnya mengembalikan status ke "menunggu cek" (perlu persetujuan ulang).
+    const changed = !verify && saved?.submittedAt ? changedVerifData(saved, f) : [];
+    if (changed.length && saved?.approvedAt && confirmKey !== changed.join()) {
+      setConfirmKey(changed.join());
+      setNote(`Mengubah ${changed.join(", ")} membuat akunmu diperiksa ulang oleh Admin. Klik Simpan profil sekali lagi untuk melanjutkan.`);
+      return;
+    }
+    setConfirmKey("");
+    let next: Profil = verify ? { ...f, submittedAt: now } : f;
+    if (changed.length) {
+      const fields = Array.from(new Set([...(saved?.perubahan?.fields ?? []), ...changed]));
+      next = { ...next, perubahan: { at: now, fields }, ...(saved?.approvedAt ? { approvedAt: undefined, submittedAt: now } : {}) };
+    }
     saveProfil(role, next);
     setF(next);
-    setNote(verify ? "Data terkirim. Admin Kainara memeriksa data dan bukti usahamu." : (CLOUD ? "Profil tersimpan di akunmu." : "Profil tersimpan di browser ini."));
-  };
-
-  // Selama menunggu cek Admin, isian terkunci. Pemilik boleh menarik pengajuan untuk mengubah data, lalu mengirim ulang.
-  const unlock = () => {
-    const next: Profil = { ...f, submittedAt: undefined };
-    saveProfil(role, next);
-    setF(next);
-    setNote("Pengajuan ditarik. Ubah datamu, lalu kirim untuk verifikasi lagi.");
+    setNote(
+      verify
+        ? "Data terkirim. Admin Kainara memeriksa data dan bukti usahamu."
+        : changed.length
+          ? saved?.approvedAt
+            ? "Tersimpan. Karena data verifikasi berubah, akunmu diperiksa ulang oleh Admin."
+            : "Tersimpan. Admin akan memeriksa data terbaru."
+          : CLOUD
+            ? "Profil tersimpan di akunmu."
+            : "Profil tersimpan di browser ini.",
+    );
   };
 
   const addDocs = (list: FileList | null) => {
@@ -306,7 +337,7 @@ export default function ProfilForm({
       >
         <Grid>
           <Field label="Nama lengkap" error={errs.person} htmlFor={fid("person")}>
-            <input id={fid("person")} className={inputBox} autoComplete="name" value={f.person} disabled={lock} onChange={(e) => set("person", e.target.value)} aria-invalid={!!errs.person} />
+            <input id={fid("person")} className={inputBox} autoComplete="name" value={f.person} onChange={(e) => set("person", e.target.value)} aria-invalid={!!errs.person} />
           </Field>
           <Field
             label={kind === "umkm" || kind === "pengguna" ? "Jabatan, opsional" : "Jabatan"}
@@ -314,7 +345,7 @@ export default function ProfilForm({
             hint={kind === "umkm" ? "Contoh: pemilik." : kind === "pengguna" ? "Contoh: mahasiswa, penjahit lepas." : "Contoh: manajer produksi."}
             htmlFor={fid("jabatan")}
           >
-            <input id={fid("jabatan")} className={inputBox} autoComplete="organization-title" value={f.jabatan ?? ""} disabled={lock} onChange={(e) => set("jabatan", e.target.value)} aria-invalid={!!errs.jabatan} />
+            <input id={fid("jabatan")} className={inputBox} autoComplete="organization-title" value={f.jabatan ?? ""} onChange={(e) => set("jabatan", e.target.value)} aria-invalid={!!errs.jabatan} />
           </Field>
           {!simple(kind) && (
             <Field label={isPabrik ? "Nama pabrik" : "Nama usaha"} error={errs.business} htmlFor={fid("business")}>
@@ -324,17 +355,17 @@ export default function ProfilForm({
                 autoComplete="organization"
                 placeholder={isPabrik ? "Contoh: CV Tekstil Maju" : "Contoh: Sari Jahit Rumahan"}
                 value={f.business}
-                disabled={lock}
+               
                 onChange={(e) => set("business", e.target.value)}
                 aria-invalid={!!errs.business}
               />
             </Field>
           )}
           <Field label="Nomor telepon" error={errs.phone} hint="Nomor aktif untuk dihubungi pabrik atau admin." htmlFor={fid("phone")}>
-            <input id={fid("phone")} className={inputBox} type="tel" inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" value={f.phone} disabled={lock} onChange={(e) => set("phone", e.target.value)} aria-invalid={!!errs.phone} />
+            <input id={fid("phone")} className={inputBox} type="tel" inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" value={f.phone} onChange={(e) => set("phone", e.target.value)} aria-invalid={!!errs.phone} />
           </Field>
           <Field label="Email" error={errs.email} hint="Tampil di invoice sebagai kontak. Bawaannya email akun masuk." htmlFor={fid("email")}>
-            <input id={fid("email")} className={inputBox} type="email" autoComplete="email" value={f.email ?? ""} disabled={lock} onChange={(e) => set("email", e.target.value)} aria-invalid={!!errs.email} />
+            <input id={fid("email")} className={inputBox} type="email" autoComplete="email" value={f.email ?? ""} onChange={(e) => set("email", e.target.value)} aria-invalid={!!errs.email} />
           </Field>
         </Grid>
       </Section>
@@ -344,19 +375,19 @@ export default function ProfilForm({
         <Section id="usaha" icon={Store} done={cUsaha.done} total={cUsaha.total} seed={7} title="Tentang usahamu" desc="Membantu pabrik memahami kebutuhanmu. Semua boleh dikosongkan.">
           <Grid>
             <Field label="Jenis usaha" htmlFor={fid("ujenis")}>
-              <input id={fid("ujenis")} className={inputBox} placeholder="Contoh: konveksi, penjahit rumahan" value={f.usaha?.jenis ?? ""} disabled={lock} onChange={(e) => setUsaha("jenis", e.target.value)} />
+              <input id={fid("ujenis")} className={inputBox} placeholder="Contoh: konveksi, penjahit rumahan" value={f.usaha?.jenis ?? ""} onChange={(e) => setUsaha("jenis", e.target.value)} />
             </Field>
             <Field label="Produk utama" htmlFor={fid("uproduk")}>
-              <input id={fid("uproduk")} className={inputBox} placeholder="Contoh: tas, seragam, aksesori" value={f.usaha?.produk ?? ""} disabled={lock} onChange={(e) => setUsaha("produk", e.target.value)} />
+              <input id={fid("uproduk")} className={inputBox} placeholder="Contoh: tas, seragam, aksesori" value={f.usaha?.produk ?? ""} onChange={(e) => setUsaha("produk", e.target.value)} />
             </Field>
             <Field label="Lama usaha (tahun)" htmlFor={fid("ulama")}>
-              <input id={fid("ulama")} className={`${inputBox} tabular-nums`} inputMode="numeric" value={f.usaha?.lamaTahun ?? ""} disabled={lock} onChange={(e) => setUsaha("lamaTahun", e.target.value.replace(/\D/g, ""))} />
+              <input id={fid("ulama")} className={`${inputBox} tabular-nums`} inputMode="numeric" value={f.usaha?.lamaTahun ?? ""} onChange={(e) => setUsaha("lamaTahun", e.target.value.replace(/\D/g, ""))} />
             </Field>
             <Field label="Jumlah pekerja" htmlFor={fid("upekerja")}>
-              <input id={fid("upekerja")} className={`${inputBox} tabular-nums`} inputMode="numeric" value={f.usaha?.pekerja ?? ""} disabled={lock} onChange={(e) => setUsaha("pekerja", e.target.value.replace(/\D/g, ""))} />
+              <input id={fid("upekerja")} className={`${inputBox} tabular-nums`} inputMode="numeric" value={f.usaha?.pekerja ?? ""} onChange={(e) => setUsaha("pekerja", e.target.value.replace(/\D/g, ""))} />
             </Field>
             <Field label="Akun usaha" hint="Instagram, marketplace, atau situs." htmlFor={fid("uakun")} className="sm:col-span-2">
-              <input id={fid("uakun")} className={inputBox} placeholder="Contoh: @sarijahit" value={f.usaha?.akun ?? ""} disabled={lock} onChange={(e) => setUsaha("akun", e.target.value)} />
+              <input id={fid("uakun")} className={inputBox} placeholder="Contoh: @sarijahit" value={f.usaha?.akun ?? ""} onChange={(e) => setUsaha("akun", e.target.value)} />
             </Field>
           </Grid>
         </Section>
@@ -367,25 +398,25 @@ export default function ProfilForm({
         <Section id="pabrik" icon={Building2} done={cPabrik.done} total={cPabrik.total} seed={11} title="Tentang pabrikmu" desc="Menentukan jenis lot yang kamu jual dan siapa yang menyerahkan barang.">
           <Grid>
             <Field label="Kegiatan usaha" error={errs.sektor} htmlFor={fid("sektor")}>
-              <Select id={fid("sektor")} value={f.pabrik?.sektor ?? ""} onChange={(v) => setPabrik("sektor", v, "sektor")} options={SEKTOR_OPTS} placeholder="Pilih kegiatan usaha" disabled={lock} invalid={!!errs.sektor} />
+              <Select id={fid("sektor")} value={f.pabrik?.sektor ?? ""} onChange={(v) => setPabrik("sektor", v, "sektor")} options={SEKTOR_OPTS} placeholder="Pilih kegiatan usaha" invalid={!!errs.sektor} />
             </Field>
             <Field label="Jenis sisa produksi utama" htmlFor={fid("jenisSisa")}>
-              <input id={fid("jenisSisa")} className={inputBox} placeholder="Contoh: perca cutting denim" value={f.pabrik?.jenisSisa ?? ""} disabled={lock} onChange={(e) => setPabrik("jenisSisa", e.target.value)} />
+              <input id={fid("jenisSisa")} className={inputBox} placeholder="Contoh: perca cutting denim" value={f.pabrik?.jenisSisa ?? ""} onChange={(e) => setPabrik("jenisSisa", e.target.value)} />
             </Field>
             <Field label="Petugas lapangan" hint="Yang menyerahkan atau mengantar barang ke pembeli." htmlFor={fid("picNama")}>
-              <input id={fid("picNama")} className={inputBox} value={f.pabrik?.picNama ?? ""} disabled={lock} onChange={(e) => setPabrik("picNama", e.target.value)} />
+              <input id={fid("picNama")} className={inputBox} value={f.pabrik?.picNama ?? ""} onChange={(e) => setPabrik("picNama", e.target.value)} />
             </Field>
             <Field label="Telepon petugas lapangan" error={errs.picTelepon} htmlFor={fid("picTelepon")}>
-              <input id={fid("picTelepon")} className={inputBox} type="tel" inputMode="tel" value={f.pabrik?.picTelepon ?? ""} disabled={lock} onChange={(e) => setPabrik("picTelepon", e.target.value, "picTelepon")} aria-invalid={!!errs.picTelepon} />
+              <input id={fid("picTelepon")} className={inputBox} type="tel" inputMode="tel" value={f.pabrik?.picTelepon ?? ""} onChange={(e) => setPabrik("picTelepon", e.target.value, "picTelepon")} aria-invalid={!!errs.picTelepon} />
             </Field>
             <Field label="Jam serah terima barang" hint="Contoh: Senin sampai Jumat, 08.00 sampai 15.00." htmlFor={fid("jamAmbil")} className="sm:col-span-2">
-              <input id={fid("jamAmbil")} className={inputBox} value={f.pabrik?.jamAmbil ?? ""} disabled={lock} onChange={(e) => setPabrik("jamAmbil", e.target.value)} />
+              <input id={fid("jamAmbil")} className={inputBox} value={f.pabrik?.jamAmbil ?? ""} onChange={(e) => setPabrik("jamAmbil", e.target.value)} />
             </Field>
             <Field label="Petugas EXIM" hint="Memeriksa pengeluaran barang. Tercetak sebagai pemeriksa di dokumen." htmlFor={fid("eximNama")}>
-              <input id={fid("eximNama")} className={inputBox} value={f.pabrik?.eximNama ?? ""} disabled={lock} onChange={(e) => setPabrik("eximNama", e.target.value)} />
+              <input id={fid("eximNama")} className={inputBox} value={f.pabrik?.eximNama ?? ""} onChange={(e) => setPabrik("eximNama", e.target.value)} />
             </Field>
             <Field label="Jabatan petugas EXIM" htmlFor={fid("eximJabatan")}>
-              <input id={fid("eximJabatan")} className={inputBox} placeholder="Contoh: staf EXIM" value={f.pabrik?.eximJabatan ?? ""} disabled={lock} onChange={(e) => setPabrik("eximJabatan", e.target.value)} />
+              <input id={fid("eximJabatan")} className={inputBox} placeholder="Contoh: staf EXIM" value={f.pabrik?.eximJabatan ?? ""} onChange={(e) => setPabrik("eximJabatan", e.target.value)} />
             </Field>
           </Grid>
         </Section>
@@ -400,14 +431,14 @@ export default function ProfilForm({
             hint={isPabrik ? "Jalan, kelurahan, kecamatan. Dipakai pembeli yang ambil sendiri dan di dokumen." : "Jalan, kelurahan, kecamatan. Tercetak sebagai alamat usaha di invoice."}
             htmlFor={fid("address")}
           >
-            <textarea id={fid("address")} rows={3} className={`${inputBox} h-auto resize-y py-3 leading-5`} value={f.address} disabled={lock} onChange={(e) => set("address", e.target.value)} aria-invalid={!!errs.address} />
+            <textarea id={fid("address")} rows={3} className={`${inputBox} h-auto resize-y py-3 leading-5`} value={f.address} onChange={(e) => set("address", e.target.value)} aria-invalid={!!errs.address} />
           </Field>
           <Grid>
             <Field label="Kota atau kabupaten" error={errs.kota} htmlFor={fid("kota")}>
-              <input id={fid("kota")} className={inputBox} autoComplete="address-level2" placeholder="Contoh: Bantul" value={f.kota ?? ""} disabled={lock} onChange={(e) => set("kota", e.target.value)} aria-invalid={!!errs.kota} />
+              <input id={fid("kota")} className={inputBox} autoComplete="address-level2" placeholder="Contoh: Bantul" value={f.kota ?? ""} onChange={(e) => set("kota", e.target.value)} aria-invalid={!!errs.kota} />
             </Field>
             <Field label="Provinsi" error={errs.provinsi} htmlFor={fid("provinsi")}>
-              <Select id={fid("provinsi")} value={f.provinsi ?? ""} onChange={(v) => set("provinsi", v)} options={PROV_OPTS} placeholder="Pilih provinsi" disabled={lock} invalid={!!errs.provinsi} />
+              <Select id={fid("provinsi")} value={f.provinsi ?? ""} onChange={(v) => set("provinsi", v)} options={PROV_OPTS} placeholder="Pilih provinsi" invalid={!!errs.provinsi} />
             </Field>
           </Grid>
           {kind === "umkm" && (
@@ -416,7 +447,7 @@ export default function ProfilForm({
                 <input
                   type="checkbox"
                   checked={sameAddr}
-                  disabled={lock}
+                 
                   onChange={(e) => set("alamatKirim", e.target.checked ? undefined : "")}
                   className="size-4 accent-[var(--color-brand)]"
                 />
@@ -424,7 +455,7 @@ export default function ProfilForm({
               </label>
               {f.alamatKirim !== undefined && (
                 <Field label="Alamat kirim" htmlFor={fid("alamatKirim")} hint="Dipakai sebagai tujuan di checkout dan dokumen pengiriman.">
-                  <textarea id={fid("alamatKirim")} rows={2} className={`${inputBox} h-auto resize-y py-3 leading-5`} value={f.alamatKirim} disabled={lock} onChange={(e) => set("alamatKirim", e.target.value)} />
+                  <textarea id={fid("alamatKirim")} rows={2} className={`${inputBox} h-auto resize-y py-3 leading-5`} value={f.alamatKirim} onChange={(e) => set("alamatKirim", e.target.value)} />
                 </Field>
               )}
             </div>
@@ -475,7 +506,7 @@ export default function ProfilForm({
                     type="button"
                     role="radio"
                     aria-checked={kb === opt.v}
-                    disabled={lock}
+                   
                     onClick={() => setKawasanBerikat(opt.v)}
                     className={`flex flex-col items-start gap-0.5 rounded-[2px] px-3.5 py-3 text-left transition-colors disabled:opacity-60 ${
                       kb === opt.v
@@ -492,7 +523,7 @@ export default function ProfilForm({
           )}
           <Grid>
             <Field label={isPabrik ? "NPWP" : "NPWP, opsional"} error={errs.npwp} hint="15 atau 16 angka. Titik dan strip boleh." htmlFor={fid("npwp")}>
-              <input id={fid("npwp")} className={`${inputBox} tabular-nums`} inputMode="numeric" value={f.npwp ?? ""} disabled={lock} onChange={(e) => set("npwp", e.target.value)} aria-invalid={!!errs.npwp} />
+              <input id={fid("npwp")} className={`${inputBox} tabular-nums`} inputMode="numeric" value={f.npwp ?? ""} onChange={(e) => set("npwp", e.target.value)} aria-invalid={!!errs.npwp} />
             </Field>
             {isPabrik && (
               <Field
@@ -501,7 +532,7 @@ export default function ProfilForm({
                 hint={kb ? "Wajib untuk pabrik Kawasan Berikat." : "Opsional untuk pabrik di luar Kawasan Berikat. Boleh dikosongkan."}
                 htmlFor={fid("izin")}
               >
-                <input id={fid("izin")} className={inputBox} value={f.pabrik?.nomorIzinKB ?? ""} disabled={lock} onChange={(e) => setPabrik("nomorIzinKB", e.target.value, "izin")} aria-invalid={!!errs.izin} />
+                <input id={fid("izin")} className={inputBox} value={f.pabrik?.nomorIzinKB ?? ""} onChange={(e) => setPabrik("nomorIzinKB", e.target.value, "izin")} aria-invalid={!!errs.izin} />
               </Field>
             )}
             {isPabrik && (
@@ -512,7 +543,7 @@ export default function ProfilForm({
                 htmlFor={fid("kantor")}
                 className="sm:col-span-2"
               >
-                <input id={fid("kantor")} className={inputBox} value={f.pabrik?.kantorPabean ?? ""} disabled={lock} onChange={(e) => setPabrik("kantorPabean", e.target.value, "kantor")} aria-invalid={!!errs.kantor} />
+                <input id={fid("kantor")} className={inputBox} value={f.pabrik?.kantorPabean ?? ""} onChange={(e) => setPabrik("kantorPabean", e.target.value, "kantor")} aria-invalid={!!errs.kantor} />
               </Field>
             )}
           </Grid>
@@ -524,13 +555,13 @@ export default function ProfilForm({
         <Section id="rekening" icon={Landmark} done={cRek.done} total={cRek.total} seed={13} title="Rekening pencairan dana" desc="Setelah barang diterima, PJP meneruskan dana ke rekening ini. Di demo tidak ada uang yang bergerak.">
           <Grid>
             <Field label="Bank" error={errs.bank} htmlFor={fid("bank")}>
-              <input id={fid("bank")} className={inputBox} placeholder="Contoh: Bank Mandiri" value={f.rekening?.bank ?? ""} disabled={lock} onChange={(e) => setRek("bank", e.target.value, "bank")} aria-invalid={!!errs.bank} />
+              <input id={fid("bank")} className={inputBox} placeholder="Contoh: Bank Mandiri" value={f.rekening?.bank ?? ""} onChange={(e) => setRek("bank", e.target.value, "bank")} aria-invalid={!!errs.bank} />
             </Field>
             <Field label="Nomor rekening" error={errs.rekNo} htmlFor={fid("rekNo")}>
-              <input id={fid("rekNo")} className={`${inputBox} tabular-nums`} inputMode="numeric" value={f.rekening?.nomor ?? ""} disabled={lock} onChange={(e) => setRek("nomor", e.target.value, "rekNo")} aria-invalid={!!errs.rekNo} />
+              <input id={fid("rekNo")} className={`${inputBox} tabular-nums`} inputMode="numeric" value={f.rekening?.nomor ?? ""} onChange={(e) => setRek("nomor", e.target.value, "rekNo")} aria-invalid={!!errs.rekNo} />
             </Field>
             <Field label="Atas nama" error={errs.rekNama} htmlFor={fid("rekNama")} className="sm:col-span-2">
-              <input id={fid("rekNama")} className={inputBox} value={f.rekening?.atasNama ?? ""} disabled={lock} onChange={(e) => setRek("atasNama", e.target.value, "rekNama")} aria-invalid={!!errs.rekNama} />
+              <input id={fid("rekNama")} className={inputBox} value={f.rekening?.atasNama ?? ""} onChange={(e) => setRek("atasNama", e.target.value, "rekNama")} aria-invalid={!!errs.rekNama} />
             </Field>
           </Grid>
         </Section>
@@ -585,16 +616,16 @@ export default function ProfilForm({
               )}
               <Grid>
                 <Field label="Jenis kain yang dicari" error={errs.fabric} htmlFor={fid("fabric")}>
-                  <input id={fid("fabric")} className={inputBox} placeholder="Contoh: denim, katun polos" value={f.needs?.fabric ?? ""} disabled={lock} onChange={(e) => setNeed("fabric", e.target.value)} aria-invalid={!!errs.fabric} />
+                  <input id={fid("fabric")} className={inputBox} placeholder="Contoh: denim, katun polos" value={f.needs?.fabric ?? ""} onChange={(e) => setNeed("fabric", e.target.value)} aria-invalid={!!errs.fabric} />
                 </Field>
                 <Field label="Ukuran minimum potongan" hint="Boleh kosong." htmlFor={fid("minsize")}>
-                  <input id={fid("minsize")} className={inputBox} placeholder="Contoh: 20 cm" value={f.needs?.minSize ?? ""} disabled={lock} onChange={(e) => setNeed("minSize", e.target.value)} />
+                  <input id={fid("minsize")} className={inputBox} placeholder="Contoh: 20 cm" value={f.needs?.minSize ?? ""} onChange={(e) => setNeed("minSize", e.target.value)} />
                 </Field>
                 <Field label="Kapasitas beli per bulan (kg)" error={errs.monthlyKg} htmlFor={fid("monthlyKg")}>
-                  <input id={fid("monthlyKg")} className={`${inputBox} tabular-nums`} inputMode="numeric" placeholder="Contoh: 40" value={f.needs?.monthlyKg ?? ""} disabled={lock} onChange={(e) => setNeed("monthlyKg", e.target.value)} aria-invalid={!!errs.monthlyKg} />
+                  <input id={fid("monthlyKg")} className={`${inputBox} tabular-nums`} inputMode="numeric" placeholder="Contoh: 40" value={f.needs?.monthlyKg ?? ""} onChange={(e) => setNeed("monthlyKg", e.target.value)} aria-invalid={!!errs.monthlyKg} />
                 </Field>
                 <Field label="Anggaran per bulan (Rp)" hint="Boleh kosong." htmlFor={fid("budget")}>
-                  <input id={fid("budget")} className={`${inputBox} tabular-nums`} inputMode="numeric" placeholder="Contoh: 500000" value={f.needs?.budget ?? ""} disabled={lock} onChange={(e) => setNeed("budget", e.target.value)} />
+                  <input id={fid("budget")} className={`${inputBox} tabular-nums`} inputMode="numeric" placeholder="Contoh: 500000" value={f.needs?.budget ?? ""} onChange={(e) => setNeed("budget", e.target.value)} />
                 </Field>
               </Grid>
             </div>
@@ -616,7 +647,7 @@ export default function ProfilForm({
             }
             htmlFor={fid("nib")}
           >
-            <input id={fid("nib")} className={`${inputBox} tabular-nums sm:max-w-[320px]`} inputMode="numeric" autoComplete="off" placeholder="1234567890123" value={f.nib} onChange={(e) => set("nib", e.target.value)} aria-invalid={!!errs.nib} disabled={lock} />
+            <input id={fid("nib")} className={`${inputBox} tabular-nums sm:max-w-[320px]`} inputMode="numeric" autoComplete="off" placeholder="1234567890123" value={f.nib} onChange={(e) => set("nib", e.target.value)} aria-invalid={!!errs.nib} />
           </Field>
 
           <div className="flex flex-col gap-2">
@@ -627,7 +658,7 @@ export default function ProfilForm({
               {f.docs.map((d) => (
                 <li key={d} className="flex items-center justify-between gap-3 rounded-[2px] border border-line bg-card px-4 py-2.5 text-[14px]">
                   <span className="min-w-0 truncate">{d}</span>
-                  {!lock && (
+                  {(
                     <button type="button" onClick={() => {
                       removeBukti(kind, d);
                       set("docs", f.docs.filter((x) => x !== d));
@@ -638,7 +669,7 @@ export default function ProfilForm({
                 </li>
               ))}
             </ul>
-            {!lock && (
+            {(
               <label
                 htmlFor={fid("docs")}
                 className={`flex cursor-pointer flex-col items-center gap-1 rounded-[2px] border border-dashed px-4 py-6 text-center transition-colors hover:bg-brand-soft/50 ${errs.docs ? "border-text" : "border-brand"}`}
@@ -729,11 +760,6 @@ export default function ProfilForm({
             )}
           </AnimatePresence>
         </div>
-        {submitted && !approved && !simple(kind) && (
-          <button type="button" onClick={unlock} className={`${ghost} flex h-11 items-center gap-2 py-0`}>
-            Tarik pengajuan dan ubah data
-          </button>
-        )}
         {!submitted && !simple(kind) && (
           <button type="button" onClick={() => save(true)} className={`${ghost} flex h-11 items-center gap-2 py-0`}>
             <Send aria-hidden="true" className="size-4" strokeWidth={1.9} />

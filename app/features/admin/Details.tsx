@@ -64,6 +64,11 @@ export function DetailAkun({ kind }: { kind: Kind }) {
         desc={`${p.person}${p.jabatan ? `, ${p.jabatan}` : ""}. ${kotaOf(p)}, ${p.provinsi ?? ""}.`}
         action={<StatusPill tone={V_TONE[v]}>{V_LABEL[v]}</StatusPill>}
       />
+      {p.perubahan && v === "menunggu" && (
+        <p role="status" className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">
+          Pemilik mengubah data verifikasi pada {tgl(p.perubahan.at)}: {p.perubahan.fields.join(", ")}. Periksa data terbaru sebelum menyetujui lagi.
+        </p>
+      )}
       {a.sample && <p className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">Baris contoh demo: data rekaan. Status verifikasinya tetap bisa diubah dan tersimpan di browser ini.</p>}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">

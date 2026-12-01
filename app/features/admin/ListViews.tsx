@@ -8,11 +8,15 @@ import { num, rupiah } from "../../lib/format";
 import { adminSetWorkshopStatus, useToday, useTickets, useWorkshops } from "../workshop/store";
 import { fmtDate, fmtTime } from "../workshop/ui";
 import { ORDER_STEPS } from "../umkm/pesanan/orders";
+import { ORDER_STATUS_LABEL, umkmCommission } from "../../lib/domain/commerce";
+import { marketplaceCut } from "../../lib/domain/pricing";
+import { useProductOrders } from "../produk/store";
 import type { Order } from "../../lib/domain/types";
 import {
-  type Akun, type AdminPengguna, PG_LABEL, PG_TONE, type PenggunaStatus, setAkunStatus, setPenggunaStatus, setPesananStatus,
+  type Akun, type AdminPengguna, type Pesanan, PG_LABEL, PG_TONE, type PenggunaStatus, setAkunStatus, setPenggunaStatus, setPesananStatus,
   V_LABEL, V_OPTIONS, V_TONE, PG_OPTIONS, WS_OPTIONS, WS_TAHAP, workshopTahap, type Kind, kotaOf, tgl, useAkun, usePenggunaAdmin, usePesanan, vstatus, type VStatus,
 } from "./data";
+import { StatusPill } from "../../components/ui/table";
 import { filterRows, LinkTable, PageHead, StatusSelect, Toolbar } from "./ui";
 
 const Tag = ({ sample }: { sample: boolean }) => (
@@ -51,6 +55,7 @@ export function ListAkun({ kind }: { kind: Kind }) {
           <Tag sample={a.sample} />
         </span>
         <span className="text-[12px] text-text-muted">{a.p.person}</span>
+        {a.p.perubahan && vstatus(a.p) === "menunggu" && <span className="text-[12px] font-medium text-text">Data diubah: {a.p.perubahan.fields.join(", ")}</span>}
       </span>
     );
     return umkm
@@ -119,29 +124,150 @@ export function ListAkun({ kind }: { kind: Kind }) {
 /** Enam tahap pesanan, sama dengan batang di Ringkasan: klik batang membuka daftar ini dengan filter tahap itu. */
 const TAHAP = ["Dibuat", "Dibayar", "Disiapkan", "Dikirim", "Diterima", "Selesai"];
 
+type JenisPesanan = "lot" | "produk";
+/** Satu baris pesanan yang sudah diseragamkan: pesanan lot (pabrik ke UMKM) atau pesanan produk (UMKM ke pengguna). */
+type BarisPesanan = {
+  key: string;
+  jenis: JenisPesanan;
+  id: string;
+  judul: string;
+  sub: string;
+  pembeli: string;
+  penjual: string;
+  total: number;
+  /** nilai yang masuk hitungan (pesanan batal tidak dihitung) */
+  dihitung: boolean;
+  dibayar: boolean;
+  menunggu: boolean;
+  komisi: number;
+  tahap: string;
+  /** kelompok status lintas jenis, untuk filter di tab Semua */
+  grup: "menunggu" | "berjalan" | "selesai" | "batal";
+  tanggal: string;
+  href: string;
+  pesanan?: Pesanan;
+};
+
+const PRODUK_TAHAP = ["menunggu", "lunas", "dikirim", "dibatalkan"] as const;
+const TAB_PESANAN = [
+  { v: "semua", t: "Semua" },
+  { v: "lot", t: "Pabrik ke UMKM" },
+  { v: "produk", t: "UMKM ke Pengguna" },
+] as const;
+
+/** Kartu ringkasan keuangan di atas pencarian: dihitung dari pesanan pada tab yang sedang dibuka. */
+function RingkasanKeuangan({ rows, tab }: { rows: BarisPesanan[]; tab: string }) {
+  const hitung = rows.filter((r) => r.dihitung);
+  const nilai = hitung.reduce((n, r) => n + r.total, 0);
+  const dibayar = hitung.filter((r) => r.dibayar).reduce((n, r) => n + r.total, 0);
+  const menunggu = hitung.filter((r) => r.menunggu).reduce((n, r) => n + r.total, 0);
+  const komisi = hitung.reduce((n, r) => n + r.komisi, 0);
+  const gratis = rows.filter((r) => r.dihitung && r.total === 0).length;
+  const komisiHint = tab === "lot" ? "2% dari penjualan pabrik yang sudah dibayar" : tab === "produk" ? "5% dari penjualan UMKM yang sudah dibayar" : "2% penjualan pabrik dan 5% penjualan UMKM, yang sudah dibayar";
+  const kartu = [
+    { k: "Nilai pesanan", v: rupiah(nilai), h: `${num(hitung.length)} pesanan${gratis ? `, ${num(gratis)} gratis (Rp0)` : ""}, tanpa yang batal` },
+    { k: "Sudah dibayar", v: rupiah(dibayar), h: `${num(hitung.filter((r) => r.dibayar).length)} pesanan dibayar` },
+    { k: "Menunggu pembayaran", v: rupiah(menunggu), h: `${num(hitung.filter((r) => r.menunggu).length)} pesanan belum dibayar` },
+    { k: "Pendapatan platform", v: rupiah(komisi), h: komisiHint },
+  ];
+  return (
+    <section aria-label="Ringkasan keuangan" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {kartu.map((c) => (
+        <div key={c.k} className="flex flex-col gap-2 rounded-[2px] border border-line bg-panel p-5">
+          <p className="text-[13px] text-text-muted">{c.k}</p>
+          <p className="font-display text-[28px] leading-none tabular-nums tracking-[-0.02em]">{c.v}</p>
+          <p className="text-[12px] leading-4 text-text-muted">{c.h}</p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function ListPesanan() {
-  const items = usePesanan();
+  const lot = usePesanan();
+  const produk = useProductOrders();
+  const params = useSearchParams();
+  const tabParam = params.get("tab");
+  const tahap = params.get("tahap");
+  const [tab, setTab] = useState<string>(tabParam === "lot" || tabParam === "produk" ? tabParam : tahap && /^[0-5]$/.test(tahap) ? "lot" : "semua");
   const [q, setQ] = useState("");
-  const tahap = useSearchParams().get("tahap");
   const [chip, setChip] = useState(tahap && /^[0-5]$/.test(tahap) ? tahap : "semua");
   const [sort, setSort] = useState("baru");
 
+  const semua = useMemo<BarisPesanan[]>(() => {
+    const a: BarisPesanan[] = lot.map((r) => {
+      const { o } = r;
+      const total = o.qty * o.price;
+      const dibayar = o.status >= 1 && total > 0;
+      return {
+        key: `lot-${o.id}`, jenis: "lot", id: o.id, judul: o.title, sub: `${num(o.qty)} ${o.unit}${r.sample ? ", contoh demo" : ""}`,
+        pembeli: o.buyer ? o.buyer.business || o.buyer.person : "Sari Jahit Rumahan", penjual: "Pabrik",
+        total, dihitung: true, dibayar, menunggu: o.status === 0 && total > 0, komisi: dibayar ? marketplaceCut(total) : 0,
+        tahap: TAHAP[o.status] ?? "", grup: o.status === 0 ? "menunggu" : o.status === 5 ? "selesai" : "berjalan",
+        tanggal: o.createdAt, href: `/admin/pesanan/detail?id=${o.id}`, pesanan: r,
+      };
+    });
+    const b: BarisPesanan[] = produk.map((o) => {
+      const batal = o.status === "dibatalkan";
+      const dibayar = o.status === "lunas" || o.status === "dikirim";
+      return {
+        key: `produk-${o.id}`, jenis: "produk", id: o.id, judul: o.title, sub: `${num(o.qty)} ${o.unit}`,
+        pembeli: o.name, penjual: o.seller, total: o.amount, dihitung: !batal, dibayar, menunggu: o.status === "menunggu", komisi: dibayar ? umkmCommission(o.amount) : 0,
+        tahap: ORDER_STATUS_LABEL[o.status], grup: batal ? "batal" : o.status === "menunggu" ? "menunggu" : o.status === "dikirim" ? "selesai" : "berjalan",
+        tanggal: o.createdAt, href: `/admin/pengguna/detail?id=${o.buyerId}`,
+      };
+    });
+    return [...a, ...b];
+  }, [lot, produk]);
+
+  const dalamTab = useMemo(() => (tab === "semua" ? semua : semua.filter((r) => r.jenis === tab)), [semua, tab]);
+
+  const pilihTab = (v: string) => {
+    setTab(v);
+    setChip("semua");
+  };
+
   const rows = useMemo(() => {
     const f = filterRows(
-      items,
+      dalamTab,
       q,
       chip,
-      ({ o }) => `${o.id} ${o.title} ${o.code} ${o.buyer?.business ?? ""} ${o.buyer?.person ?? ""} ${o.pickup}`,
-      ({ o }) => String(o.status),
+      (r) => `${r.id} ${r.judul} ${r.pembeli} ${r.penjual} ${r.tahap}`,
+      (r) => (tab === "lot" ? String(r.pesanan?.o.status) : tab === "produk" ? (PRODUK_TAHAP.find((x) => ORDER_STATUS_LABEL[x] === r.tahap) ?? "") : r.grup),
     );
-    return [...f].sort((a, b) => (sort === "nilai" ? b.o.qty * b.o.price - a.o.qty * a.o.price : b.o.createdAt.localeCompare(a.o.createdAt)));
-  }, [items, q, chip, sort]);
+    return [...f].sort((a, b) => (sort === "nilai" ? b.total - a.total : b.tanggal.localeCompare(a.tanggal)));
+  }, [dalamTab, q, chip, sort, tab]);
 
-  const chips = [{ v: "semua", t: "Semua", n: items.length }, ...TAHAP.map((t, i) => ({ v: String(i), t, n: items.filter(({ o }) => o.status === i).length }))];
+  const chips =
+    tab === "lot"
+      ? [{ v: "semua", t: "Semua", n: dalamTab.length }, ...TAHAP.map((t, i) => ({ v: String(i), t, n: dalamTab.filter((r) => r.pesanan?.o.status === i).length }))]
+      : tab === "produk"
+        ? [{ v: "semua", t: "Semua", n: dalamTab.length }, ...PRODUK_TAHAP.map((st) => ({ v: st, t: ORDER_STATUS_LABEL[st], n: dalamTab.filter((r) => r.tahap === ORDER_STATUS_LABEL[st]).length }))]
+        : [
+            { v: "semua", t: "Semua", n: dalamTab.length },
+            ...(["menunggu", "berjalan", "selesai", "batal"] as const).map((g) => ({ v: g, t: { menunggu: "Menunggu bayar", berjalan: "Berjalan", selesai: "Selesai", batal: "Dibatalkan" }[g], n: dalamTab.filter((r) => r.grup === g).length })),
+          ];
+
+  const jumlahTab = (v: string) => (v === "semua" ? semua.length : semua.filter((r) => r.jenis === v).length);
 
   return (
     <div className="flex flex-col gap-7">
-      <PageHead title="Pesanan" desc="Semua pesanan UMKM. Klik baris untuk melihat tahap, Compliance Lock, dan dokumen, atau ubah tahap langsung dari tabel." />
+      <PageHead title="Pesanan" desc="Pesanan pabrik ke UMKM (lot kain) dan UMKM ke pengguna (produk). Ringkasan keuangan mengikuti tab yang dibuka. Klik baris untuk melihat rincian." />
+      <div role="tablist" aria-label="Jenis pesanan" className="flex flex-wrap gap-2">
+        {TAB_PESANAN.map((t) => (
+          <button
+            key={t.v}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.v}
+            onClick={() => pilihTab(t.v)}
+            className={`rounded-[2px] px-4 py-2.5 text-[14px] font-medium transition-colors ${tab === t.v ? "bg-brand text-on-dark" : "border border-border-strong hover:bg-brand-soft"}`}
+          >
+            {t.t} <span className="tabular-nums opacity-70">{jumlahTab(t.v)}</span>
+          </button>
+        ))}
+      </div>
+      <RingkasanKeuangan rows={dalamTab} tab={tab} />
       <Toolbar
         q={q}
         onQ={setQ}
@@ -152,47 +278,47 @@ export function ListPesanan() {
         onSort={setSort}
         sorts={[{ v: "baru", t: "Terbaru" }, { v: "nilai", t: "Nilai terbesar" }]}
         shown={rows.length}
-        total={items.length}
-        label="nomor pesanan, lot, atau pembeli"
+        total={dalamTab.length}
+        label="nomor pesanan, barang, atau pembeli"
       />
       <LinkTable
         label="Tabel pesanan"
-        widths="110px minmax(0,1.4fr) minmax(0,1fr) 150px 120px 110px"
-        head={["Pesanan", "Lot", "Pembeli", "Pengiriman", "Total", "Tanggal"]}
-        rows={rows.map((r) => {
-          const { o, sample } = r;
-          return {
-          id: o.id,
-          href: `/admin/pesanan/detail?id=${o.id}`,
-          actions: (
-            <StatusSelect
-              label={`Ubah tahap pesanan ${o.id}`}
-              value={String(o.status)}
-              tone={o.status === 0 ? "wait" : o.status === 5 ? "idle" : "ok"}
-              options={ORDER_STEPS(o.pickup, o.price === 0).map((st, i) => ({ v: String(i), t: st.t }))}
-              onChange={(v) => setPesananStatus(r, Number(v) as Order["status"])}
-            />
-          ),
+        widths="110px minmax(0,1.3fr) minmax(0,1fr) minmax(0,0.9fr) 130px 110px"
+        head={["Pesanan", tab === "semua" ? "Barang dan jenis" : "Barang", "Pembeli", "Penjual", "Total", "Tanggal"]}
+        rows={rows.map((r) => ({
+          id: r.key,
+          href: r.href,
+          actions:
+            r.pesanan ? (
+              <StatusSelect
+                label={`Ubah tahap pesanan ${r.id}`}
+                value={String(r.pesanan.o.status)}
+                tone={r.pesanan.o.status === 0 ? "wait" : r.pesanan.o.status === 5 ? "idle" : "ok"}
+                options={ORDER_STEPS(r.pesanan.o.pickup, r.pesanan.o.price === 0).map((st, i) => ({ v: String(i), t: st.t }))}
+                onChange={(v) => setPesananStatus(r.pesanan!, Number(v) as Order["status"])}
+              />
+            ) : (
+              <StatusPill tone={r.grup === "menunggu" ? "wait" : r.grup === "batal" ? "idle" : "ok"}>{r.tahap.split(",")[0]}</StatusPill>
+            ),
           cells: [
             <span key="i" className="font-medium">
-              {o.id}
+              {r.id}
             </span>,
             <span key="l" className="flex flex-col">
-              <span>{o.title}</span>
+              <span>{r.judul}</span>
               <span className="text-[12px] text-text-muted">
-                {num(o.qty)} {o.unit}
-                {sample ? ", contoh demo" : ""}
+                {r.sub}
+                {tab === "semua" ? `, ${r.jenis === "lot" ? "pabrik ke UMKM" : "UMKM ke pengguna"}` : ""}
               </span>
             </span>,
-            o.buyer ? o.buyer.business || o.buyer.person : "Sari Jahit Rumahan",
-            o.pickup === "ambil" ? "Ambil sendiri" : "Diantar pabrik",
+            r.pembeli,
+            r.penjual,
             <span key="t" className="tabular-nums">
-              {rupiah(o.qty * o.price)}
+              {r.total === 0 ? "Gratis" : rupiah(r.total)}
             </span>,
-            tgl(o.createdAt),
+            tgl(r.tanggal),
           ],
-        };
-        })}
+        }))}
         empty="Tidak ada pesanan yang cocok. Ubah kata cari atau filter."
       />
     </div>

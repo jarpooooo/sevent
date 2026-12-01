@@ -85,11 +85,12 @@ const SAMPLE_PABRIK: Akun[] = [
 ];
 
 /** Bidang profil yang menentukan status verifikasi, untuk status yang dipilih Admin. */
-function profilPatch(v: VStatus, p: Profil, n: string, note?: string): Pick<Profil, "submittedAt" | "approvedAt" | "revisionNote"> {
-  if (v === "ok") return { submittedAt: p.submittedAt ?? n, approvedAt: n, revisionNote: undefined };
-  if (v === "menunggu") return { submittedAt: n, approvedAt: undefined, revisionNote: undefined };
-  if (v === "revisi") return { submittedAt: undefined, approvedAt: undefined, revisionNote: note?.trim() || "Lengkapi data dan bukti usaha lalu kirim ulang." };
-  return { submittedAt: undefined, approvedAt: undefined, revisionNote: undefined };
+function profilPatch(v: VStatus, p: Profil, n: string, note?: string): Pick<Profil, "submittedAt" | "approvedAt" | "revisionNote" | "perubahan"> {
+  // memutuskan status berarti perubahan data sudah diperiksa: catatan perubahan dihapus
+  if (v === "ok") return { submittedAt: p.submittedAt ?? n, approvedAt: n, revisionNote: undefined, perubahan: undefined };
+  if (v === "menunggu") return { submittedAt: n, approvedAt: undefined, revisionNote: undefined, perubahan: p.perubahan };
+  if (v === "revisi") return { submittedAt: undefined, approvedAt: undefined, revisionNote: note?.trim() || "Lengkapi data dan bukti usaha lalu kirim ulang.", perubahan: undefined };
+  return { submittedAt: undefined, approvedAt: undefined, revisionNote: undefined, perubahan: undefined };
 }
 
 const V_NOTIF: Record<VStatus, [string, string]> = {

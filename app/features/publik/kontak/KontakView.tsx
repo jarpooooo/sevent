@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail, MapPin, MessageCircle } from "lucide-react";
 import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
 import { useId, useState } from "react";
@@ -50,10 +51,21 @@ const PERAN: { v: Peran; t: string; d: string; seed: number; tips: string }[] = 
   },
 ];
 
-const KONTAK = [
-  { k: "Email", v: "halo@kainara.id", copy: true },
-  { k: "WhatsApp", v: "+62 8xx-xxxx-xxxx", copy: false },
-  { k: "Daerah awal", v: "Pilot regional, daerah menyusul", copy: false },
+// Nomor WhatsApp diisi lewat NEXT_PUBLIC_WA_NUMBER (format internasional tanpa plus, mis. 6281234567890).
+// Selama belum diisi, nomornya tampil sebagai contoh dan tidak bisa disalin atau diklik.
+const WA = process.env.NEXT_PUBLIC_WA_NUMBER ?? "";
+const WA_OK = /^62\d{8,13}$/.test(WA);
+const WA_TEKS = WA_OK ? `+${WA.slice(0, 2)} ${WA.slice(2, 5)}-${WA.slice(5, 9)}-${WA.slice(9)}` : "+62 8xx-xxxx-xxxx";
+
+const KONTAK: { k: string; v: string; Icon: typeof Mail; href?: string; salin?: { teks: string; tombol: string } }[] = [
+  { k: "Email", v: "halo@kainara.id", Icon: Mail, href: "mailto:halo@kainara.id", salin: { teks: "halo@kainara.id", tombol: "Salin email" } },
+  {
+    k: "WhatsApp",
+    v: WA_TEKS,
+    Icon: MessageCircle,
+    ...(WA_OK ? { href: `https://wa.me/${WA}?text=${encodeURIComponent("Halo Kainara, saya ingin bertanya.")}`, salin: { teks: `+${WA}`, tombol: "Salin nomor" } } : {}),
+  },
+  { k: "Daerah awal", v: "Pilot regional, daerah menyusul", Icon: MapPin },
 ];
 
 function Tiles({ n, total, label }: { n: number; total: number; label: string }) {
@@ -98,7 +110,7 @@ export default function KontakView() {
   const [pesan, setPesan] = useState("");
   const [tried, setTried] = useState(false);
   const [sent, setSent] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
 
   const kontakOk = emailValid(kontak) || phoneValid(kontak);
   const errs = {
@@ -109,11 +121,11 @@ export default function KontakView() {
   const done = [!errs.nama, !errs.kontak, !errs.pesan].filter(Boolean).length;
   const aktif = PERAN.find((p) => p.v === peran)!;
 
-  const copy = async () => {
+  const copy = async (k: string, teks: string) => {
     try {
-      await navigator.clipboard.writeText(KONTAK[0].v);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      await navigator.clipboard.writeText(teks);
+      setCopied(k);
+      setTimeout(() => setCopied(""), 1800);
     } catch {
       /* klip papan tidak tersedia: abaikan */
     }
@@ -189,17 +201,29 @@ export default function KontakView() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.55, ease: EASE, delay: 0.45 + n * 0.08 }}
                 >
-                  <dt className="text-[13px] font-medium text-text-muted">{i.k}</dt>
-                  <dd className="font-display text-[19px] leading-[1.2] tracking-[-0.02em]">{i.v}</dd>
-                  {i.copy && (
+                  <dt className="flex items-center gap-2 text-[13px] font-medium text-text-muted">
+                    <i.Icon aria-hidden="true" className="size-4 shrink-0 text-brand" strokeWidth={1.8} />
+                    {i.k}
+                  </dt>
+                  <dd className="font-display text-[19px] leading-[1.2] tracking-[-0.02em]">
+                    {i.href ? (
+                      <a href={i.href} {...(i.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="underline-offset-4 hover:underline">
+                        {i.v}
+                      </a>
+                    ) : (
+                      i.v
+                    )}
+                  </dd>
+                  {i.salin && (
                     <button
                       type="button"
-                      onClick={copy}
+                      onClick={() => copy(i.k, i.salin!.teks)}
                       className="mt-1 w-fit text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
                     >
-                      {copied ? "Tersalin" : "Salin email"}
+                      {copied === i.k ? "Tersalin" : i.salin.tombol}
                     </button>
                   )}
+                  {i.k === "WhatsApp" && !WA_OK && <span className="text-[12px] text-text-muted">Nomor segera ditambahkan.</span>}
                 </motion.div>
               ))}
             </dl>

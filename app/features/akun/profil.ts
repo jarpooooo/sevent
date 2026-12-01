@@ -19,6 +19,8 @@ export const SEKTOR_LABEL: Record<Exclude<SektorPabrik, "">, string> = {
  * kantor pabean, atau rekening: kolom itu kosong sampai diisi, dan dokumen menandainya "menunggu".
  */
 export type Profil = {
+  /** data verifikasi yang diubah pemilik setelah pengajuan: kapan dan bagian apa (dihapus Admin saat memeriksa) */
+  perubahan?: { at: string; fields: string[] };
   person: string;
   business: string;
   phone: string;
