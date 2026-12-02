@@ -138,13 +138,32 @@ export function WorkshopCard({
 }
 
 /** Peringatan akun belum terverifikasi, dengan tombol langsung ke halaman verifikasi. */
-export function VerifyBanner({ className = "" }: { className?: string }) {
+/** Pita status akses: email belum terverifikasi, atau profil usaha (UMKM dan Pabrik) belum disetujui admin. */
+export function AksesBanner({ tahan, className = "" }: { tahan: "email" | "admin" | null | undefined; className?: string }) {
+  if (!tahan) return null;
+  if (tahan === "email") return <VerifyBanner untuk="umkm" className={className} />;
   return (
     <div role="status" className={`flex flex-col gap-3 rounded-[2px] bg-warn-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between ${className}`}>
       <p className="flex items-start gap-2.5 text-[14px] leading-5">
         <ShieldAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} />
         <span>
-          <strong className="font-semibold">Akunmu belum terverifikasi.</strong> Verifikasi akun dulu untuk mendaftar workshop atau membeli produk UMKM.
+          <strong className="font-semibold">Menunggu verifikasi admin.</strong> Email sudah terverifikasi. Lengkapi profil usaha dan kirim; fitur transaksi terbuka setelah admin menyetujuinya.
+        </span>
+      </p>
+      <Link href="/profil" className="shrink-0 rounded-[2px] bg-inverse px-4 py-2.5 text-center text-[13px] font-medium text-on-dark transition-colors hover:bg-brand">
+        Buka profil usaha
+      </Link>
+    </div>
+  );
+}
+
+export function VerifyBanner({ className = "", untuk = "pengguna" }: { className?: string; untuk?: "pengguna" | "umkm" }) {
+  return (
+    <div role="status" className={`flex flex-col gap-3 rounded-[2px] bg-warn-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between ${className}`}>
+      <p className="flex items-start gap-2.5 text-[14px] leading-5">
+        <ShieldAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} />
+        <span>
+          <strong className="font-semibold">Akunmu belum terverifikasi.</strong> {untuk === "umkm" ? "Verifikasi email dulu untuk membuat workshop, menjual produk, dan memesan lot dari pabrik." : "Verifikasi akun dulu untuk mendaftar workshop atau membeli produk UMKM."}
         </span>
       </p>
       <Link

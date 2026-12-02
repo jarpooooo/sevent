@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Inter } from "next/font/google";
 import MotionProvider from "./components/motion/MotionProvider";
 import AuthSync from "./features/auth/AuthSync";
+import EmailGate from "./features/auth/EmailGate";
 import "./globals.css";
 import { OG_IMAGE, SITE } from "./lib/seo";
 
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
         <MotionProvider>
           <AuthSync />
+          <EmailGate />
           {children}
         </MotionProvider>
       </body>

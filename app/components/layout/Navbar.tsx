@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { useAkses } from "../../features/auth/akses";
 import { usePengguna } from "../../features/auth/pengguna";
 import { HOME_OF, logout, ROLE_LABEL, useAccount, useRole } from "../../features/auth/session";
 import { KainaraWordmark } from "../brand/KainaraLogo";
@@ -52,6 +53,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 function AccountMenu({ role, onSignOut }: { role: NonNullable<ReturnType<typeof useRole>>; onSignOut: () => void }) {
   const account = useAccount();
   const pengguna = usePengguna();
+  const akses = useAkses();
   // terbuka hanya di halaman tempat ia dibuka, jadi pindah halaman menutupnya tanpa efek tambahan
   const pathname = usePathname();
   const [openAt, setOpenAt] = useState<string | null>(null);
@@ -76,8 +78,8 @@ function AccountMenu({ role, onSignOut }: { role: NonNullable<ReturnType<typeof 
   }, [open]);
 
   if (!account) return null;
-  const unverified = role === "pengguna" && pengguna && !pengguna.verifiedAt;
-  const status = role === "pengguna" ? (pengguna?.verifiedAt ? "Terverifikasi" : "Belum terverifikasi") : ROLE_LABEL[role];
+  const unverified = role === "pengguna" ? !!pengguna && !pengguna.verifiedAt : (role === "umkm" || role === "pabrik") && !!akses.tahan;
+  const status = role === "pengguna" ? (pengguna?.verifiedAt ? "Terverifikasi" : "Email belum terverifikasi") : akses.tahan === "email" ? "Email belum terverifikasi" : akses.tahan === "admin" ? "Menunggu verifikasi admin" : ROLE_LABEL[role];
   const item = "flex w-full items-center gap-2.5 rounded-[2px] px-3 py-2.5 text-left text-[14px] font-medium transition-colors hover:bg-brand-soft";
 
   return (
@@ -130,6 +132,8 @@ export default function Navbar() {
     role === "pabrik" ? PABRIK_LINKS : role === "admin" ? ADMIN_LINKS : role === "pengguna" ? PENGGUNA_LINKS : role === "umkm" ? UMKM_LINKS : GUEST_LINKS;
   const account = useAccount();
   const pengguna = usePengguna();
+  const akses = useAkses();
+  const unverified = role === "pengguna" ? !!pengguna && !pengguna.verifiedAt : (role === "umkm" || role === "pabrik") && !!akses.tahan;
   const router = useRouter();
   const signOut = () => {
     logout();
@@ -242,7 +246,7 @@ export default function Navbar() {
               </ul>
               {account && (
                 <div className="flex flex-wrap gap-2 pt-4">
-                  {role === "pengguna" && pengguna && !pengguna.verifiedAt && (
+                  {unverified && (
                     <Link href="/verifikasi" onClick={() => setOpen(false)} className="rounded-[2px] bg-warn-soft px-4 py-2.5 text-[14px] font-medium">
                       Verifikasi akun
                     </Link>

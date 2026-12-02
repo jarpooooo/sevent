@@ -14,6 +14,8 @@ import { useHydrated } from "../workshop/store";
 import { Missing } from "../workshop/ui";
 import { useOwnerId, useUmkmName } from "./useUsaha";
 import { PageSkeleton } from "../../components/ui/Skeleton";
+import { useAkses } from "../auth/akses";
+import { AksesBanner } from "../workshop/ui";
 
 
 const EMPTY: ProductInput = { name: "", description: "", image: PRODUCT_PRESETS[0]!, price: 0, stock: 10, unit: "pcs", status: "aktif" };
@@ -64,9 +66,12 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
   const full: ProductInput = { ...f, pickup, specs: specRows.map(({ k, v }) => ({ k, v })) };
   const errs = tried ? productErrors(full) : {};
 
+  const akses = useAkses();
+  const belumVerifikasi = akses.ok === false;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);
+    if (belumVerifikasi) return setNote(akses.tahan === "admin" ? "Profil usahamu belum disetujui admin, jadi produk belum bisa disimpan." : "Verifikasi email dulu sebelum menyimpan.");
     const bad = Object.keys(productErrors(full))[0];
     if (bad) {
       document.getElementById(fid(bad))?.focus();
@@ -91,6 +96,7 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
       }
     >
       <form noValidate onSubmit={submit} className="grid max-w-[900px] gap-6">
+        {belumVerifikasi && <AksesBanner tahan={akses.tahan} />}
         <Section title="Informasi produk" desc="Nama, deskripsi, dan foto yang dilihat pembeli.">
           <Field label="Nama produk" error={errs.name} htmlFor={fid("name")}>
             <input id={fid("name")} className={inputBox} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Contoh: Tote bag perca denim" aria-invalid={!!errs.name} />

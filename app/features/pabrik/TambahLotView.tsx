@@ -23,6 +23,8 @@ import { readSession } from "../auth/session";
 import { useProfil } from "../akun/profil";
 import { saveCloudLot } from "../umkm/katalog/lots-cloud";
 import { addLot } from "./lots-store";
+import { useAkses } from "../auth/akses";
+import { AksesBanner } from "../workshop/ui";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -164,7 +166,14 @@ export default function TambahLotView() {
   // Thumbnail: pilihan sendiri, atau foto seluruh lot bila belum memilih, atau placeholder.
   const thumbUrl = thumb ?? fotos[0];
 
+  const akses = useAkses();
+  const [aksesNote, setAksesNote] = useState("");
   const submit = () => {
+    if (akses.ok === false) {
+      setAksesNote(akses.tahan === "admin" ? "Profil pabrikmu belum disetujui admin, jadi lot belum bisa dikirim." : "Verifikasi email dulu sebelum mengirim lot.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     if (!graded) {
       document.getElementById(`${id}-grade`)?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
@@ -241,6 +250,8 @@ export default function TambahLotView() {
   return (
     <section aria-label="Tambah lot" className="pt-[72px] leading-[1.23]">
       <div className="mx-auto max-w-[1440px] px-5 pb-10 pt-9 sm:px-10 lg:px-16">
+        {akses.ok === false && <AksesBanner tahan={akses.tahan} className="mb-6" />}
+        {aksesNote && <p role="alert" className="mb-4 text-[13px] text-text-soft">{aksesNote}</p>}
         <motion.header
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}

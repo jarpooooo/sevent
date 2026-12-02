@@ -12,8 +12,9 @@ import { useSession } from "../auth/session";
 import PabrikPage from "../pabrik/PabrikPage";
 import { useUmkmName } from "../usaha/useUsaha";
 import { DEMO_OWNER, saveWorkshop, todayISO, useHydrated, useWorkshops, type WorkshopInput } from "./store";
-import { Missing } from "./ui";
+import { AksesBanner, Missing } from "./ui";
 import { PageSkeleton } from "../../components/ui/Skeleton";
+import { useAkses } from "../auth/akses";
 
 
 const EMPTY: WorkshopInput = {
@@ -67,9 +68,12 @@ function Form({ editId, initial }: { editId: string | null; initial: WorkshopInp
   const set = <K extends keyof WorkshopInput>(k: K, v: WorkshopInput[K]) => setF((p) => ({ ...p, [k]: v }));
   const errs = tried ? workshopErrors(f) : {};
 
+  const akses = useAkses();
+  const belumVerifikasi = akses.ok === false;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);
+    if (belumVerifikasi) return setNote(akses.tahan === "admin" ? "Profil usahamu belum disetujui admin, jadi workshop belum bisa disimpan." : "Verifikasi email dulu sebelum menyimpan.");
     const bad = Object.keys(workshopErrors(f))[0];
     if (bad) {
       document.getElementById(fid(bad))?.focus();
@@ -94,6 +98,7 @@ function Form({ editId, initial }: { editId: string | null; initial: WorkshopInp
       }
     >
       <form noValidate onSubmit={submit} className="grid max-w-[900px] gap-6">
+        {belumVerifikasi && <AksesBanner tahan={akses.tahan} />}
         <Section title="Informasi workshop" desc="Judul dan deskripsi yang dibaca calon peserta.">
           <Field label="Judul" error={errs.title} htmlFor={fid("title")}>
             <input id={fid("title")} className={inputBox} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Contoh: Menjahit tote bag dari perca denim" aria-invalid={!!errs.title} />

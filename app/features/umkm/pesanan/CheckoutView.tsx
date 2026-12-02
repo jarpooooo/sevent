@@ -17,6 +17,8 @@ import { etaOf } from "./eta";
 import { CLOUD } from "../../../lib/cloud/config";
 import { lotHref, useLotList, useLotsReady } from "../katalog/lots-cloud";
 import { addOrder, type Pickup, useAvailable } from "./orders";
+import { useAkses } from "../../auth/akses";
+import { AksesBanner } from "../../workshop/ui";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const card = `${panel} p-6 sm:p-7`;
@@ -48,8 +50,11 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
   const needPhone = !phoneValid(phone);
   const eta = etaOf(new Date(), pickup);
 
+  const akses = useAkses();
+  const belumVerifikasi = akses.ok === false;
   const pay = (e: React.FormEvent) => {
     e.preventDefault();
+    if (belumVerifikasi) return setBlocked(akses.tahan === "admin" ? "Profil usahamu belum disetujui admin, jadi pesanan lot belum bisa dibuat." : "Verifikasi email dulu sebelum membuat pesanan lot.");
     setTried(true);
     // Isian yang salah: fokus ke yang pertama supaya kelihatan, lalu tampilkan ringkasan di dekat tombol.
     const bad = [
@@ -104,6 +109,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
 
   return (
     <form onSubmit={pay} className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-[60px] gap-y-8 lg:grid-cols-[minmax(0,1fr)_460px]" noValidate>
+      {belumVerifikasi && <AksesBanner tahan={akses.tahan} className="lg:col-span-2" />}
       <div className="flex flex-col gap-6">
         {/* Lot */}
         <section aria-label="Lot yang dibeli" className={card}>

@@ -126,7 +126,8 @@ export default function MasukView() {
         r = await m.cloudLogin(email, pw);
       }
       login(r.role, { uid: r.uid, name: r.name, email: r.email, photoURL: r.photoURL, provider: "firebase" });
-      router.push(r.role === "pengguna" && tab === "daftar" ? "/verifikasi" : HOME_OF[r.role]);
+      // Pengguna, UMKM, dan Pabrik wajib verifikasi email (kode 6 digit); Admin tidak
+      router.push(r.role !== "admin" && !r.verified ? "/verifikasi" : HOME_OF[r.role]);
     } catch (err) {
       const { authErrorMessage } = await import("./google-auth");
       setNote(authErrorMessage(err));
@@ -148,6 +149,8 @@ export default function MasukView() {
         setBusy(false);
         return;
       }
+      // akun demo dikecualikan dari kode email; bila layanan verifikasi belum jalan, tetap boleh masuk dan menjelajah
+      if (!r.verified && r.role !== "admin") await m.demoVerify().catch(() => undefined);
       login(r.role, { uid: r.uid, name: r.name, email: r.email, photoURL: r.photoURL, provider: "firebase" });
       router.push(HOME_OF[r.role]);
     } catch (err) {

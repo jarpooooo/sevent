@@ -11,7 +11,8 @@ import type { Role } from "./session";
  * Akun nyata: Firebase Auth untuk masuk, dokumen `users/{uid}` di Firestore untuk peran dan status.
  *  - Peran (umkm, pabrik, pengguna) dipilih saat daftar dan tidak bisa diubah klien; peran `admin` hanya bisa
  *    ditetapkan pemilik proyek di Firebase Console (lihat firestore.rules dan docs/backend-firebase.md).
- *  - Verifikasi Pengguna: email terverifikasi di Firebase Auth, atau disetujui Admin (`adminVerifiedAt`).
+ *  - Verifikasi email (semua peran selain admin): kode 6 digit (`emailVerifiedAt`, ditulis server) atau akun Google.
+ *  - Persetujuan admin (UMKM dan Pabrik saja): `profiles/{uid}.approvedAt`, lihat akses.ts.
  *  - Penangguhan oleh Admin (`suspendedAt`) menonaktifkan pembelian tiket dan produk.
  */
 export type CloudUserDoc = {
@@ -50,10 +51,23 @@ export function useCloudUser(): CloudUser {
   );
 }
 
-/** Verifikasi akun: email terverifikasi atau disetujui Admin, dan tidak sedang ditangguhkan. */
+/** Status email: terverifikasi lewat kode 6 digit atau Google, dan tidak sedang ditangguhkan. Persetujuan admin untuk UMKM dan Pabrik terpisah (lihat akses.ts). */
 export const verifiedAtOf = (u: CloudUser): string | undefined => {
   if (!u) return undefined;
   if (u.doc?.suspendedAt) return undefined;
-  return u.doc?.emailVerifiedAt ?? u.doc?.adminVerifiedAt ?? (u.emailVerified ? (u.doc?.createdAt ?? new Date(0).toISOString()) : undefined);
+  return u.doc?.emailVerifiedAt ?? (u.emailVerified ? (u.doc?.createdAt ?? new Date(0).toISOString()) : undefined);
 };
 export const cloudVerified = (uid: string | undefined) => !!uid && current?.uid === uid && !!verifiedAtOf(current);
+
+/**
+ * Status verifikasi akun yang sedang masuk, untuk semua peran. undefined = belum diketahui. Mode demo lokal selalu true.
+ * Pengguna dan UMKM wajib terverifikasi (kode email atau persetujuan Admin) sebelum memakai fitur transaksi.
+ */
+export function useAkunTerverifikasi(): boolean | undefined {
+  const u = useCloudUser();
+  if (!CLOUD) return true;
+  if (u === undefined) return undefined;
+  if (u === null) return false;
+  if (!u.doc) return undefined;
+  return !!verifiedAtOf(u);
+}

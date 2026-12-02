@@ -36,3 +36,25 @@ Buat bucket publik (wajib berstatus Public; bila tidak, semua foto konten rusak)
 
 ## Batasan (tanpa Cloud Functions)
 Pembayaran masih simulasi di klien. Stok dan kuota perlu transaksi Firestore. Dokumen resmi tidak dibuat di server.
+
+## Verifikasi email dengan kode 6 digit (Pengguna dan UMKM)
+
+Pengguna dan UMKM wajib verifikasi email sebelum memakai fitur transaksi (Pengguna: beli tiket dan produk; UMKM: buat workshop, jual produk, pesan lot). Pabrik dan Admin tidak. Akun Google langsung terverifikasi (token `email_verified`).
+
+Alur: halaman `/verifikasi` memanggil Edge Function Supabase `verify-email` (`supabase/functions/verify-email/index.ts`) dengan ID token Firebase.
+- `send`: kode 6 digit acak, disimpan sebagai hash di tabel `email_codes` (migrasi `supabase/migrations/20261202000000_email_codes.sql`), berlaku 10 menit, jeda 60 detik, maksimal 5 kirim per jam.
+- `confirm`: maksimal 5 percobaan. Bila cocok, fungsi menulis `users/{uid}.emailVerifiedAt` lewat Firestore REST dengan service account. Klien tidak bisa menulis kolom itu sendiri, dan `verified()` di `firestore.rules` membacanya.
+- `demo`: hanya untuk email demo dan uji (`kainara.(umkm|pabrik|pengguna|admin).(demo|t1)@example.com`), dipanggil otomatis oleh tombol "Masuk sebagai ...".
+
+Pemasangan (sekali):
+1. Jalankan migrasi `email_codes` di Supabase (SQL editor atau `npx supabase db push`).
+2. `npx supabase secrets set FIREBASE_PROJECT_ID=... FIREBASE_SERVICE_ACCOUNT="$(cat kunci.json)" BREVO_API_KEY=... MAIL_FROM_EMAIL=alamat-pengirim-terverifikasi MAIL_FROM_NAME=Kainara`.
+3. `npx supabase functions deploy verify-email --no-verify-jwt` (token yang diperiksa adalah token Firebase).
+4. Deploy `firestore.rules`, lalu build dan deploy hosting. Klien memakai `NEXT_PUBLIC_SUPABASE_URL` yang sudah ada.
+
+Akun UMKM lama yang belum terverifikasi terkunci sampai verifikasi kode (atau disetujui Admin lewat panel).
+
+### Dua status akun (aturan final)
+- **Email** (Pengguna, UMKM, Pabrik; admin tidak): kode 6 digit atau akun Google. Selama belum, seluruh situs tertutup jendela kunci (`EmailGate`, tidak bisa ditutup) dan rules menolak semua penulisan transaksi (`verified()`).
+- **Admin** (UMKM dan Pabrik saja; Pengguna tidak): `profiles/{uid}.approvedAt` diberi admin dari panel. Tanpanya UMKM tidak bisa membuat workshop, produk, pesanan lot, atau permintaan Connect, dan Pabrik tidak bisa menambah lot (`approved()`). Mengubah data verifikasi di profil mencabut persetujuan sampai admin menyetujui lagi.
+- Akun demo dan uji (`kainara.*.(demo|t1)@example.com`) sudah ditandai dua-duanya.
