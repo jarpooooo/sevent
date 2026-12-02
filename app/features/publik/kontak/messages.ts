@@ -21,11 +21,9 @@ export type ContactMessage = {
   createdAt: string;
 };
 
-const KEY = "kn-pesan-v1";
 const EMPTY: ContactMessage[] = [];
 // Mode Firebase: pesan dikirim siapa saja (juga tanpa akun), dibaca pengirim, UMKM penyelenggara, dan Admin.
 const { read, write, subscribe } = makeDataStore<ContactMessage>({
-  local: { key: KEY, seed: EMPTY },
   cloud: {
     collection: "messages",
     idField: "id",

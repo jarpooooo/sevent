@@ -8,10 +8,9 @@ import { useEffect, useState } from "react";
 import { KainaraWordmark } from "../../components/brand/KainaraLogo";
 import MosaicLoop from "../../components/mosaic/MosaicLoop";
 import { Icon } from "../../components/ui/icons";
-import { CLOUD } from "../../lib/cloud/config";
 import { DEMO_AKUN, DEMO_PW } from "./demo-akun";
 import { PENDING_ROLE_KEY } from "./google-auth-keys";
-import { type AuthResult, DEMO_PENGGUNA, ensureGooglePengguna, registerPengguna, signInDemoPengguna, signInPengguna } from "./pengguna";
+import { ensureGooglePengguna } from "./pengguna";
 import { HOME_OF, login, type Role, ROLE_LABEL, useAccount } from "./session";
 
 const EASE = [0.2, 0, 0, 1] as const;
@@ -81,33 +80,6 @@ export default function MasukView() {
     setNote("");
   };
 
-  // Login demo lokal: peran yang dipilih disimpan di browser, lalu ke Beranda dengan navbar sesuai peran.
-  const signInDemo = () => {
-    login(role, { provider: "demo" });
-    router.push(HOME_OF[role]);
-  };
-
-  // Pengguna: setiap kali masuk dan belum terverifikasi, langsung diarahkan ke verifikasi akun.
-  const afterPengguna = (r: AuthResult) => {
-    if (!r.ok) {
-      setNote(r.error);
-      setBusy(false);
-      return;
-    }
-    router.push(r.account.verifiedAt ? HOME_OF.pengguna : "/verifikasi");
-  };
-  const submitPengguna = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setNote("");
-    afterPengguna(tab === "masuk" ? await signInPengguna(email, pw) : await registerPengguna(nama, email, pw));
-  };
-  const demoPengguna = async () => {
-    setBusy(true);
-    setNote("");
-    afterPengguna(await signInDemoPengguna());
-  };
-
   // Mode Firebase: daftar dan masuk dengan email + kata sandi untuk semua peran. Peran dibaca dari users/{uid};
   // peran Admin hanya bisa ditetapkan pemilik proyek di Firebase Console.
   const submitCloud = async (e: React.FormEvent) => {
@@ -173,13 +145,6 @@ export default function MasukView() {
     setBusy(false);
   };
 
-  // Akun admin hanya ada sebagai akun demo (tidak lewat Google): memverifikasi UMKM dan memantau pesanan.
-  const signInAdmin = () => {
-    login("admin", { provider: "demo" });
-    router.push("/admin");
-  };
-
-
   // Login Google sungguhan (Firebase Auth + Firestore users/{uid}).
   const signInGoogle = async () => {
     setBusy(true);
@@ -215,10 +180,8 @@ export default function MasukView() {
     { id: "pengguna", t: "Pengguna", d: "Ikut workshop dan beli produk" },
     { id: "admin", t: "Admin", d: "Verifikasi akun dan pantau pesanan" },
   ];
-  // mode Firebase: Admin tidak dipilih di sini, peran dibaca dari akun
-  const roles = CLOUD ? allRoles.filter((r) => r.id !== "admin") : allRoles;
-  const isPengguna = role === "pengguna";
-  const isAdmin = role === "admin";
+  // Admin tidak dipilih di sini: peran dibaca dari akun dan ditetapkan di Firebase Console
+  const roles = allRoles.filter((r) => r.id !== "admin");
   const field =
     "h-12 w-full rounded-[2px] border border-border bg-card px-3.5 text-[15px] outline-none placeholder:text-text-muted focus:border-brand md:h-[clamp(40px,5.4svh,46px)]";
 
@@ -310,27 +273,21 @@ export default function MasukView() {
               exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }}
             >
               <h1 className="font-display text-[clamp(32px,3vw,40px)] leading-[1.1] tracking-[-0.03em] md:text-[clamp(24px,min(3vw,4.4svh),40px)]">
-                {isAdmin ? "Masuk ke Panel Admin" : tab === "masuk" ? "Masuk ke Kainara" : "Daftar ke Kainara"}
+                {tab === "masuk" ? "Masuk ke Kainara" : "Daftar ke Kainara"}
               </h1>
               <p className="text-[16px] leading-6 text-text-muted md:text-[clamp(14px,2svh,16px)]">
-                {isAdmin
-                  ? "Panel pengatur Kainara untuk memverifikasi akun UMKM dan pabrik serta memantau pesanan, workshop, dan dokumen."
-                  : isPengguna
-                    ? tab === "masuk"
-                      ? "Masuk dengan akun Google atau email untuk mendaftar workshop dan membeli produk UMKM."
-                      : "Daftar sebagai masyarakat umum lewat Google (langsung terverifikasi) atau email dan kata sandi."
-                    : tab === "masuk"
-                      ? "Pilih peran usahamu, lalu masuk dengan akun Google atau coba akun demo."
-                      : "Pilih peran usahamu dulu, lalu lanjutkan pendaftaran dengan Google."}
+                {tab === "masuk"
+                  ? "Masuk dengan akun Google atau email dan kata sandi. Admin masuk dengan email yang sama."
+                  : "Pilih perannya dulu, lalu daftar dengan Google atau email dan kata sandi."}
               </p>
             </motion.div>
           </AnimatePresence>
 
           {/* Empat peran utama tampil setara: UMKM, Pabrik, Pengguna (masyarakat umum), dan Admin */}
-          {(!CLOUD || tab === "daftar") && (
+          {tab === "daftar" && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-[14px] font-medium">
-              {isAdmin ? "Pilih peran" : tab === "masuk" ? "Masuk sebagai" : "Daftar sebagai"}
+              Daftar sebagai
             </legend>
             <div role="radiogroup" aria-label="Pilih peran" className="grid grid-cols-2 gap-2.5">
               {roles.map((r) => (
@@ -342,7 +299,6 @@ export default function MasukView() {
                   disabled={busy}
                   onClick={() => {
                     setRole(r.id);
-                    if (r.id === "admin") setTab("masuk");
                     setNote("");
                   }}
                   className={`flex min-w-0 flex-col items-start gap-0.5 rounded-[2px] px-3.5 py-3 text-left transition-colors md:py-[clamp(8px,1.5svh,12px)] ${
@@ -359,7 +315,6 @@ export default function MasukView() {
           </fieldset>
           )}
 
-          {CLOUD ? (
             <>
               <div className="flex flex-col gap-2">
                 <motion.button type="button" whileTap={busy ? undefined : { scale: 0.96 }} className={googleBtn} disabled={busy} aria-busy={busy} onClick={signInGoogle}>
@@ -422,166 +377,6 @@ export default function MasukView() {
                 </div>
               )}
             </>
-          ) : isAdmin ? (
-            <div className="flex flex-col gap-4 rounded-[2px] border border-border bg-panel p-5">
-              <p className="text-[14px] leading-6 text-text-muted">
-                Akun Administrator hanya memakai akses demo untuk meninjau verifikasi UMKM, pabrik, dan status pengiriman di Panel Admin.
-              </p>
-              <motion.button
-                type="button"
-                disabled={busy}
-                whileTap={busy ? undefined : { scale: 0.96 }}
-                onClick={signInAdmin}
-                className="h-[50px] rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60"
-              >
-                Masuk sebagai Admin (demo)
-              </motion.button>
-            </div>
-          ) : isPengguna ? (
-            <>
-              <div className="flex flex-col gap-2">
-                <motion.button
-                  type="button"
-                  whileTap={busy ? undefined : { scale: 0.96 }}
-                  className={googleBtn}
-                  disabled={busy}
-                  aria-busy={busy}
-                  onClick={signInGoogle}
-                >
-                  <Icon name="google" size={20} />
-                  <span>
-                    {busy
-                      ? "Menghubungkan ke Google..."
-                      : tab === "masuk"
-                        ? "Lanjut dengan Google"
-                        : "Daftar dengan Google"}
-                  </span>
-                </motion.button>
-                <p className="text-[12px] leading-[1.45] text-text-muted">
-                  Akun Google langsung terverifikasi untuk mendaftar workshop dan membeli produk UMKM.
-                </p>
-              </div>
-              <div className="flex items-center gap-3.5 text-[13px] text-text-muted">
-                <span className="h-px flex-1 bg-border-strong" />
-                atau dengan email dan kata sandi
-                <span className="h-px flex-1 bg-border-strong" />
-              </div>
-              <form className="flex flex-col gap-4 md:gap-[clamp(8px,1.7svh,16px)]" onSubmit={submitPengguna}>
-                {tab === "daftar" && (
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="p-nama" className="text-[14px] font-medium">
-                      Nama lengkap
-                    </label>
-                    <input id="p-nama" autoComplete="name" disabled={busy} value={nama} onChange={(e) => setNama(e.target.value)} className={field} />
-                  </div>
-                )}
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="p-email" className="text-[14px] font-medium">
-                    Email
-                  </label>
-                  <input id="p-email" type="email" autoComplete="email" disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" className={field} />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="p-pw" className="text-[14px] font-medium">
-                    Kata sandi
-                  </label>
-                  <input
-                    id="p-pw"
-                    type="password"
-                    autoComplete={tab === "masuk" ? "current-password" : "new-password"}
-                    disabled={busy}
-                    value={pw}
-                    onChange={(e) => setPw(e.target.value)}
-                    placeholder={tab === "daftar" ? "Minimal 8 karakter" : undefined}
-                    className={field}
-                  />
-                </div>
-                <motion.button
-                  type="submit"
-                  disabled={busy}
-                  whileTap={busy ? undefined : { scale: 0.96 }}
-                  className="h-[50px] rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60 md:h-[clamp(42px,5.6svh,50px)]"
-                >
-                  {busy ? "Memproses..." : tab === "masuk" ? "Masuk" : "Daftar sebagai Pengguna"}
-                </motion.button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={demoPengguna}
-                  className="w-fit text-left text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
-                >
-                  Masuk dengan akun demo ({DEMO_PENGGUNA.email}, kata sandi {DEMO_PENGGUNA.password})
-                </button>
-              </form>
-            </>
-          ) : (
-          <>
-          <div className="flex flex-col gap-2">
-            <motion.button
-              type="button"
-              whileTap={busy ? undefined : { scale: 0.96 }}
-              className={googleBtn}
-              disabled={busy}
-              aria-busy={busy}
-              onClick={signInGoogle}
-            >
-              <Icon name="google" size={20} />
-              <span>
-                {busy
-                  ? "Menghubungkan ke Google..."
-                  : tab === "masuk"
-                    ? "Lanjut dengan Google"
-                    : "Daftar dengan Google"}
-              </span>
-            </motion.button>
-            <p className="text-[12px] leading-[1.45] text-text-muted">
-              Akun Google baru otomatis memakai peran terpilih. Akun lama mengikuti peran yang sudah tersimpan.
-            </p>
-          </div>
-
-          {tab === "masuk" ? (
-            <form
-              className="flex flex-col gap-4 md:gap-[clamp(8px,1.7svh,16px)]"
-              onSubmit={(e) => {
-                e.preventDefault();
-                signInDemo();
-              }}
-            >
-              <div className="flex items-center gap-3.5 text-[13px] text-text-muted">
-                <span className="h-px flex-1 bg-border-strong" />
-                atau coba tanpa akun Google
-                <span className="h-px flex-1 bg-border-strong" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="m-email" className="text-[14px] font-medium">
-                  Email usaha (demo)
-                </label>
-                <input
-                  id="m-email"
-                  type="email"
-                  disabled={busy}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nama@usahamu.id"
-                  className="h-12 w-full rounded-[2px] border border-border bg-card px-3.5 text-[15px] outline-none placeholder:text-text-muted focus:border-brand md:h-[clamp(40px,5.4svh,46px)]"
-                />
-              </div>
-              <motion.button
-                type="submit"
-                disabled={busy}
-                whileTap={busy ? undefined : { scale: 0.96 }}
-                className="h-[50px] rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60 md:h-[clamp(42px,5.6svh,50px)]"
-              >
-                Masuk dengan akun demo ({role === "pabrik" ? "Pabrik Contoh" : "Sari Jahit"})
-              </motion.button>
-            </form>
-          ) : (
-            <p className="text-[14px] leading-[22px] text-text-muted">
-              Setelah daftar dengan Google, tim kami memeriksa akunmu sebentar sebelum bisa bertransaksi.
-            </p>
-          )}
-          </>
-          )}
 
           <p role="status" aria-live="polite" className="min-h-5 text-[14px] text-text-soft">
             <AnimatePresence mode="wait" initial={false}>
@@ -600,16 +395,14 @@ export default function MasukView() {
             </AnimatePresence>
           </p>
 
-          {!isAdmin && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => switchTab(tab === "masuk" ? "daftar" : "masuk")}
-              className="w-fit text-[15px] font-medium text-brand hover:underline"
-            >
-              {tab === "masuk" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk"}
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => switchTab(tab === "masuk" ? "daftar" : "masuk")}
+            className="w-fit text-[15px] font-medium text-brand hover:underline"
+          >
+            {tab === "masuk" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk"}
+          </button>
         </div>
       </div>
     </main>

@@ -3,6 +3,7 @@ import { Archivo, Inter } from "next/font/google";
 import MotionProvider from "./components/motion/MotionProvider";
 import AuthSync from "./features/auth/AuthSync";
 import EmailGate from "./features/auth/EmailGate";
+import QuotaNotice from "./components/layout/QuotaNotice";
 import "./globals.css";
 import { OG_IMAGE, SITE } from "./lib/seo";
 
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionProvider>
           <AuthSync />
           <EmailGate />
+          <QuotaNotice />
           {children}
         </MotionProvider>
       </body>

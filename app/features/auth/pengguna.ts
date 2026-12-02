@@ -36,7 +36,6 @@ const { read, write, subscribe } = makeStore<PenggunaAkun>(KEY, EMPTY);
 /* ---- mode Firebase: akun Pengguna ada di koleksi `users` (hanya Admin yang membaca semuanya) ---- */
 type UserRow = CloudUserDoc & { id: string };
 const usersStore = makeDataStore<UserRow>({
-  local: { key: "kn-cloud-users-unused", seed: [] },
   cloud: { collection: "users", idField: "id", scope: (s) => (s?.role === "admin" ? [["role", "==", "pengguna"]] : null) },
 });
 const rowToAkun = (r: UserRow): PenggunaAkun => ({

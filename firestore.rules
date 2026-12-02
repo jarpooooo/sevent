@@ -166,6 +166,8 @@ service cloud.firestore {
           (resource.data.buyerId == request.auth.uid
             && (request.resource.data.status == resource.data.status
               || (resource.data.status == 0 && request.resource.data.status == 1)
+              // shortcut QC: UMKM boleh menyimulasikan tahap pabrik (disiapkan dan dikirim) supaya alur bisa dicoba tanpa akun pabrik
+              || ((resource.data.status == 1 || resource.data.status == 2) && request.resource.data.status == resource.data.status + 1)
               || (resource.data.status == 3 && request.resource.data.status == 4)
               || (resource.data.status == 4 && request.resource.data.status == 5)))
           || (resource.data.sellerId == request.auth.uid

@@ -30,10 +30,8 @@ export type ConnectRequest = {
   factoryId?: string;
 };
 
-const KEY = "kn-connect-req-v1";
 const EMPTY: ConnectRequest[] = [];
 const { read, write, subscribe } = makeDataStore<ConnectRequest>({
-  local: { key: KEY, seed: EMPTY },
   cloud: {
     collection: "connect_requests",
     idField: "id",

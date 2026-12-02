@@ -1,6 +1,6 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { type Auth, getAuth } from "firebase/auth";
-import { type Firestore, getFirestore } from "firebase/firestore";
+import { type Firestore, getFirestore, initializeFirestore, memoryLocalCache, memoryLruGarbageCollector } from "firebase/firestore";
 
 /**
  * Firebase (proyek kainara-id). Dipanggil lewat fungsi supaya inisialisasi malas dan aman dari SSR:
@@ -18,4 +18,18 @@ const config = {
 
 export const firebaseApp = (): FirebaseApp => (getApps().length ? getApp() : initializeApp(config));
 export const firebaseAuth = (): Auth => getAuth(firebaseApp());
-export const firestore = (): Firestore => getFirestore(firebaseApp());
+/**
+ * Firestore dengan cache memori yang bertahan: dokumen yang sudah dibaca tidak dibuang begitu listener putus, jadi memasang
+ * ulang query yang sama (mis. pindah halaman) tidak membaca ulang seluruh hasilnya dari server. Hanya memori, hilang saat tab
+ * ditutup, sehingga tidak ada data akun lain yang tertinggal di peramban.
+ */
+let db: Firestore | undefined;
+export const firestore = (): Firestore => {
+  if (db) return db;
+  try {
+    db = initializeFirestore(firebaseApp(), { localCache: memoryLocalCache({ garbageCollector: memoryLruGarbageCollector() }) });
+  } catch {
+    db = getFirestore(firebaseApp()); // sudah terinisialisasi di tempat lain
+  }
+  return db;
+};

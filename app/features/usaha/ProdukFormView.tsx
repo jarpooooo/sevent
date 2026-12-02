@@ -10,6 +10,7 @@ import VideoField from "../../components/ui/VideoField";
 import { inputBox } from "../../components/ui/styles";
 import { Field, Grid, Section } from "../akun/FormParts";
 import CropCard from "./CropCard";
+import GaleriEditor, { type GaleriRow } from "./GaleriEditor";
 import { CROP_DEFAULT, type ProductCrop } from "../../lib/domain/commerce";
 import PabrikPage from "../pabrik/PabrikPage";
 import { productErrors, type ProductInput, saveProduct, SPEC_MAX, useProducts } from "../produk/store";
@@ -58,6 +59,7 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
     status: initial.status,
   }));
   const [video, setVideo] = useState<string | undefined>(initial.video);
+  const [galeri, setGaleri] = useState<GaleriRow[]>(() => (initial.gallery ?? []).map((g, i) => ({ id: i, label: g.label, src: g.src })));
   const [crop, setCrop] = useState<ProductCrop>(initial.crop ?? CROP_DEFAULT);
   const cropBerubah = crop.zoom !== CROP_DEFAULT.zoom || crop.x !== CROP_DEFAULT.x || crop.y !== CROP_DEFAULT.y || !!initial.crop;
   const pickup = pickupEdit ?? initial.pickup ?? alamatUsaha;
@@ -70,7 +72,7 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
   const [tried, setTried] = useState(false);
   const [note, setNote] = useState("");
   const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((p) => ({ ...p, [k]: v }));
-  const full: ProductInput = { ...f, pickup, specs: specRows.map(({ k, v }) => ({ k, v })), ...(cropBerubah ? { crop } : {}), ...(video ? { video } : {}) };
+  const full: ProductInput = { ...f, pickup, specs: specRows.map(({ k, v }) => ({ k, v })), ...(cropBerubah ? { crop } : {}), ...(video ? { video } : {}), gallery: galeri.map(({ label, src }) => ({ label, src })) };
   const errs = tried ? productErrors(full) : {};
   const kartu = (
     <CropCard image={f.image} crop={crop} onChange={setCrop} name={f.name} price={f.price} unit={f.unit} seller={seller} />
@@ -134,6 +136,10 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
             <p className="mb-3 text-[14px] font-medium">Di daftar produk</p>
             <div className="max-w-[380px]">{kartu}</div>
           </div>
+        </Section>
+
+        <Section title="Galeri foto" desc="Tambahkan foto pendamping dengan namanya, mis. Detail jahitan atau Ukuran. Tampil sebagai deretan foto kecil di bawah foto utama di halaman produk.">
+          <GaleriEditor rows={galeri} onChange={setGaleri} error={errs.gallery} />
         </Section>
 
         <Section title="Spesifikasi" desc="Tambahkan rincian produk dengan nama di kiri dan isinya di kanan, mis. Bahan: denim daur ulang. Tampil sebagai tabel di halaman produk.">

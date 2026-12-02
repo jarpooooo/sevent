@@ -3,7 +3,7 @@
 Aplikasi ini static export (tanpa server), jadi backend = Firebase di sisi klien + aturan keamanan Firestore.
 
 ## Mode
-Firebase adalah mode bawaan: akun asli (Auth) dan data di Firestore. Akun demo juga akun asli di Firebase (`app/features/auth/demo-akun.ts`, tombol di halaman masuk). `NEXT_PUBLIC_BACKEND=demo` hanya untuk uji lokal tanpa Firebase (data di localStorage).
+Firebase adalah mode bawaan: akun asli (Auth) dan data di Firestore. Akun demo juga akun asli di Firebase (`app/features/auth/demo-akun.ts`, tombol di halaman masuk). Mode demo lokal sudah dihapus: aplikasi selalu memakai Firebase.
 
 Pintu data: `app/lib/cloud/store.ts` (`makeDataStore`). Modul yang sudah pindah memakainya; sisanya masih `makeStore` (localStorage).
 
@@ -29,7 +29,7 @@ Alur lot: pabrik menambah lot dan lot langsung "tayang" di katalog, tanpa perset
 1. Authentication > Sign-in method: aktifkan Email/Password dan Google. Tambah domain hosting ke Authorized domains.
 2. Buat akun admin: daftar sebagai peran apa saja, lalu di Firestore ubah `users/{uid}.role` menjadi `admin` (tidak bisa dari klien).
 3. Deploy aturan: `firebase deploy --only firestore:rules`.
-4. Isi `.env.local` dari `.env.example`, set `NEXT_PUBLIC_BACKEND=firebase`, `npm run build`, `firebase deploy --only hosting`.
+4. Isi `.env.local` dari `.env.example`, `npm run build`, `firebase deploy --only hosting`.
 
 ## Foto (Supabase)
 Buat bucket publik (wajib berstatus Public; bila tidak, semua foto konten rusak) (mis. `kainara-assets`), beri policy INSERT untuk `anon` pada `storage.objects` untuk bucket itu, isi tiga variabel `NEXT_PUBLIC_SUPABASE_*` (URL cukup `https://<ref>.supabase.co`). Unggah tidak memakai upsert, jadi policy UPDATE tidak diperlukan. Foto konten bawaan (lot, produk, workshop, lapangan) ada di folder `konten/` bucket yang sama; bila variabel Supabase kosong, kode memakai berkas di `/images`. Bukti usaha (mode Firebase) diunggah ke `bukti/<uid>/<nama-acak>`: bucket publik, tetapi alamatnya acak 128 bit dan hanya tercatat di dokumen Firestore `bukti` (dibaca pemilik dan Admin), dan bucket tidak punya policy SELECT sehingga tidak bisa didaftar. Berkas lama tidak terhapus saat bukti diganti (tidak ada policy DELETE).

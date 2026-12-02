@@ -17,7 +17,6 @@ export type Bukti = { key: string; name: string; type: "image" | "pdf"; data: st
 const EMPTY: Bukti[] = [];
 // Mode Firebase: koleksi `bukti` (dokumen di bawah 1 MB). Hanya pemilik dan Admin yang membaca, jadi berkas legalitas tidak publik.
 const store = makeDataStore<Bukti>({
-  local: { key: "kn-bukti-v1", seed: EMPTY },
   cloud: { collection: "bukti", idField: "key", scope: (s) => (s?.role === "admin" ? [] : s?.uid ? [["ownerId", "==", s.uid]] : null) },
 });
 

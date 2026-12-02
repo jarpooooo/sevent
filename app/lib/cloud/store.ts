@@ -1,7 +1,6 @@
 "use client";
 
 import { readSession, type SessionData, subscribeSession } from "../../features/auth/session";
-import { makeStore } from "../local-store";
 import { CLOUD } from "./config";
 
 /**
@@ -19,12 +18,18 @@ export type Where = [field: string, op: "==" | "in" | "array-contains", value: u
 export type Scope = (s: SessionData | null) => Where[] | null;
 
 type Opts<T> = {
-  local: { key: string; seed: T[]; migrate?: (items: T[]) => T[] };
   cloud: {
     collection: string;
     /** nama bidang yang berisi id dokumen; id tidak ikut disimpan di isi dokumen */
     idField: keyof T & string;
     scope: Scope;
+    /**
+     * Hemat kuota baca dengan paging kursor: halaman pertama (`limit` dokumen, opsional diurutkan) dibaca lewat listener;
+     * `more()` membaca halaman berikutnya sekali saja mulai dari dokumen terakhir (`startAfter`) dan menambahkannya, jadi
+     * tiap halaman hanya dibayar sekali. Bila fungsi mengembalikan null, seluruh hasil dibaca. `hasMore()` benar selama
+     * halaman terakhir terisi penuh.
+     */
+    page?: (s: SessionData | null) => { limit: number; orderBy?: [field: string, dir: "asc" | "desc"] } | null;
   };
 };
 
@@ -51,13 +56,8 @@ const fail = (what: string, e: unknown) => {
 const fb = () => Promise.all([import("firebase/firestore"), import("../firebase")]);
 
 export function makeDataStore<T>(o: Opts<T>) {
-  if (!CLOUD) {
-    const m = makeStore<T>(o.local.key, o.local.seed, o.local.migrate);
-    return { ...m, ready: () => true, local: m.write };
-  }
-
   const EMPTY: T[] = [];
-  const { collection: col, idField, scope } = o.cloud;
+  const { collection: col, idField, scope, page } = o.cloud;
   const idOf = (x: T) => String(x[idField]);
   let list: T[] = EMPTY;
   const subs = new Set<() => void>();
@@ -65,6 +65,13 @@ export function makeDataStore<T>(o: Opts<T>) {
   let stopSession: (() => void) | undefined;
   let sessKey = "";
   let gen = 0; // membatalkan pasang ulang yang tumpang tindih
+  let noOrder = false; // indeks gabungan belum siap: pakai query tanpa urutan (tetap dibatasi)
+  let base: T[] = EMPTY; // halaman pertama dari listener
+  let extra: T[] = []; // halaman berikutnya yang dimuat lewat more()
+  let cursor: unknown; // dokumen terakhir yang sudah dibaca (untuk startAfter)
+  let pageSize = 0; // 0 = tanpa paging
+  let lastFull = false; // halaman terakhir terisi penuh, mungkin masih ada sisa
+  let loadingMore = false;
   let loaded = false; // snapshot pertama sudah tiba (atau memang tidak ada yang perlu dibaca)
   const emit = () => subs.forEach((f) => f());
 
@@ -75,35 +82,118 @@ export function makeDataStore<T>(o: Opts<T>) {
     const s = readSession();
     sessKey = `${s?.uid ?? ""}|${s?.role ?? ""}`;
     const wheres = scope(s);
+    const pg = page?.(s) ?? null;
+    pageSize = pg?.limit ?? 0;
+    base = EMPTY;
+    extra = [];
+    cursor = undefined;
+    lastFull = false;
     loaded = !wheres;
     if (list !== EMPTY) list = EMPTY;
     emit();
     if (!wheres) return;
-    void fb().then(([fs, { firestore }]) => {
+    const listen = () => void fb().then(([fs, { firestore }]) => {
       if (my !== gen) return;
-      const q = fs.query(fs.collection(firestore(), col), ...wheres.map(([f, op, v]) => fs.where(f, op, v)));
+      const q = fs.query(
+        fs.collection(firestore(), col),
+        ...wheres.map(([f, op, v]) => fs.where(f, op, v)),
+        ...(pg?.orderBy && !noOrder ? [fs.orderBy(pg.orderBy[0], pg.orderBy[1])] : []),
+        ...(pg ? [fs.limit(pg.limit)] : []),
+      );
       unsub = fs.onSnapshot(
         q,
         (snap) => {
-          list = snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T);
+          base = snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T);
+          if (!extra.length) {
+            cursor = snap.docs[snap.docs.length - 1];
+            lastFull = !!pageSize && snap.docs.length >= pageSize;
+          }
+          const have = new Set(base.map(idOf));
+          list = extra.length ? [...base, ...extra.filter((x) => !have.has(idOf(x)))] : base;
           loaded = true;
           emit();
         },
         (e) => {
+          if (pg?.orderBy && !noOrder && (e as { code?: string })?.code === "failed-precondition") {
+            noOrder = true; // indeks Firestore belum dibuat: coba lagi tanpa urutan daripada menampilkan daftar kosong
+            attach();
+            return;
+          }
           loaded = true; // gagal baca (mis. ditolak aturan): jangan menggantung sebagai memuat
           emit();
           fail(`membaca ${col}`, e);
         },
       );
     });
+    listen();
   };
 
   const read = () => list;
   const ready = () => loaded;
 
+  /** Muat halaman berikutnya (hanya untuk penyimpanan yang memakai `page`), mulai dari dokumen terakhir yang sudah dibaca. */
+  const more = () => {
+    if (!pageSize || !lastFull || loadingMore || !cursor) return;
+    const s = readSession();
+    const wheres = scope(s);
+    const pg = page?.(s) ?? null;
+    if (!wheres || !pg) return;
+    loadingMore = true;
+    const my = gen;
+    void fb().then(async ([fs, { firestore }]) => {
+      try {
+        const q = fs.query(
+          fs.collection(firestore(), col),
+          ...wheres.map(([f, op, v]) => fs.where(f, op, v)),
+          ...(pg.orderBy && !noOrder ? [fs.orderBy(pg.orderBy[0], pg.orderBy[1])] : []),
+          fs.startAfter(cursor as never),
+          fs.limit(pg.limit),
+        );
+        const snap = await fs.getDocs(q);
+        if (my !== gen) return;
+        const got = snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T);
+        const have = new Set(list.map(idOf));
+        extra = [...extra, ...got.filter((x) => !have.has(idOf(x)))];
+        if (snap.docs.length) cursor = snap.docs[snap.docs.length - 1];
+        lastFull = snap.docs.length >= pg.limit;
+        list = [...base, ...extra];
+        emit();
+      } catch (e) {
+        fail(`membaca ${col}`, e);
+      } finally {
+        loadingMore = false;
+      }
+    });
+  };
+  const hasMore = () => !!pageSize && lastFull;
+
+  // Listener bertahan sebentar setelah pemakai terakhir lepas: pindah halaman tidak membaca ulang koleksi yang sama.
+  const KEEP_MS = 5 * 60 * 1000;
+  let attached = false;
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  const teardown = () => {
+    gen++;
+    unsub?.();
+    unsub = undefined;
+    stopSession?.();
+    stopSession = undefined;
+    list = EMPTY;
+    loaded = false;
+    base = EMPTY;
+    extra = [];
+    cursor = undefined;
+    lastFull = false;
+    attached = false;
+  };
+
   const subscribe = (cb: () => void) => {
     subs.add(cb);
-    if (subs.size === 1) {
+    if (idle) {
+      clearTimeout(idle);
+      idle = undefined;
+    }
+    if (!attached) {
+      attached = true;
       attach();
       stopSession = subscribeSession(() => {
         const s = readSession();
@@ -112,17 +202,13 @@ export function makeDataStore<T>(o: Opts<T>) {
     }
     return () => {
       subs.delete(cb);
-      if (subs.size === 0) {
-        gen++;
-        unsub?.();
-        unsub = undefined;
-        stopSession?.();
-        stopSession = undefined;
-        list = EMPTY;
-        loaded = false;
-      }
+      if (subs.size === 0 && !idle) idle = setTimeout(() => {
+        idle = undefined;
+        if (subs.size === 0) teardown();
+      }, KEEP_MS);
     };
   };
+
 
   const write = (next: T[]) => {
     const prev = new Map(list.map((x) => [idOf(x), x]));
@@ -156,7 +242,7 @@ export function makeDataStore<T>(o: Opts<T>) {
     emit();
   };
 
-  return { read, write, subscribe, ready, local };
+  return { read, write, subscribe, ready, local, more, hasMore };
 }
 
 /**

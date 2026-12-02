@@ -34,7 +34,13 @@ export type Product = {
   crop?: ProductCrop;
   /** video katalog (satu, opsional): alamat berkas di penyimpanan */
   video?: string;
+  /** galeri foto tambahan di detail produk: tiap foto punya nama (mis. Detail jahitan), seperti baris spesifikasi */
+  gallery?: { label: string; src: string }[];
 };
+
+/** Batas galeri foto tambahan per produk dan panjang nama fotonya. */
+export const GALLERY_MAX = 5;
+export const GALLERY_LABEL_MAX = 30;
 
 export type ProductCrop = { zoom: number; x: number; y: number };
 export const CROP_DEFAULT: ProductCrop = { zoom: 1, x: 50, y: 50 };

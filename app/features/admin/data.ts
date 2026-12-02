@@ -47,7 +47,6 @@ const useOverrides = () => useSyncExternalStore(ovStore.subscribe, ovStore.read,
 /** Mode Firebase: daftar akun (dokumen users) yang dibaca Admin, untuk menentukan peran tiap profil. */
 type UserRow = { id: string; role: string; name: string; email: string; createdAt?: string };
 const adminUsers = makeDataStore<UserRow>({
-  local: { key: "kn-admin-users-unused", seed: [] },
   cloud: { collection: "users", idField: "id", scope: (s) => (s?.role === "admin" ? [] : null) },
 });
 const NO_USERS: UserRow[] = [];
