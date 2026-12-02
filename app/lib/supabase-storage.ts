@@ -84,6 +84,31 @@ export async function uploadBuktiFile(file: Blob, ownerId: string, ext: string):
   }
 }
 
+/**
+ * Perkecil foto sebelum diunggah: sisi terpanjang maksimal 1.600 px dan disimpan sebagai WebP. Foto dari ponsel yang
+ * berukuran beberapa MB jadi sekitar 200 sampai 400 KB, sehingga kartu produk dan lot cepat dimuat. GIF tidak disentuh.
+ * Bila peramban tidak bisa memprosesnya, berkas asli dipakai apa adanya.
+ */
+export async function shrinkImage(file: File, maxEdge = 1600, quality = 0.85): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== "function") return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * k));
+    const h = Math.max(1, Math.round(bmp.height * k));
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    c.getContext("2d")?.drawImage(bmp, 0, 0, w, h);
+    bmp.close?.();
+    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/webp", quality));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+  } catch {
+    return file;
+  }
+}
+
 export async function uploadMediaImage(
   file: File,
   folder: MediaFolder,
@@ -97,7 +122,8 @@ export async function uploadMediaImage(
     return { ok: false, error: `Ukuran gambar maksimal ${maxMb} MB.` };
   }
 
-  const remote = await trySupabaseUpload(file, folder);
+  const small = await shrinkImage(file);
+  const remote = await trySupabaseUpload(small, folder);
   if (remote) return { ok: true, url: remote, via: "supabase" };
 
   if (opts.localFallback === "object-url") {

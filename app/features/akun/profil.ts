@@ -91,7 +91,6 @@ export type Profil = {
 /* ---- mode Firebase: satu dokumen profiles/{uid} per akun (pemilik dan Admin yang boleh membaca) ---- */
 type ProfilDoc = Profil & { uid: string };
 const profilStore = makeDataStore<ProfilDoc>({
-  local: { key: "kn-profil-cloud-unused", seed: [] },
   cloud: { collection: "profiles", idField: "uid", scope: (s) => (s?.uid ? [["__name__", "==", s.uid]] : null) },
 });
 
@@ -152,7 +151,6 @@ const noSubscribe = () => () => undefined;
 
 /** Admin (mode Firebase): semua profil usaha, untuk panel verifikasi. */
 const allProfilStore = makeDataStore<ProfilDoc>({
-  local: { key: "kn-profil-cloud-unused2", seed: [] },
   cloud: { collection: "profiles", idField: "uid", scope: (s) => (s?.role === "admin" ? [] : null) },
 });
 const NO_PROFILS: ProfilDoc[] = [];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CLOUD } from "../../../lib/cloud/config";
 import { type BatchOp, makeDataStore } from "../../../lib/cloud/store";
 import { LOTS } from "../../../lib/data/seed/lots";
@@ -14,11 +14,9 @@ import type { Lot } from "../../../lib/domain/types";
  */
 const EMPTY: Lot[] = [];
 const pub = makeDataStore<Lot>({
-  local: { key: "kn-lots-cloud-unused", seed: EMPTY },
   cloud: { collection: "lots", idField: "slug", scope: () => [["status", "==", "tayang"]] },
 });
 const mine = makeDataStore<Lot>({
-  local: { key: "kn-lots-cloud-unused2", seed: EMPTY },
   cloud: { collection: "lots", idField: "slug", scope: (s) => (s?.role === "admin" ? [] : s?.role === "pabrik" && s.uid ? [["ownerId", "==", s.uid]] : null) },
 });
 const noSub = () => () => undefined;
@@ -44,9 +42,36 @@ export function useLotsReady(): boolean {
   );
 }
 
+const liveLots = new Map<string, { held?: number; stock?: number; status?: Lot["status"] } | null>();
+
+/**
+ * Satu lot menurut slug. Katalog publik berasal dari berkas statis (bisa tertinggal), jadi stok dan jumlah yang ditahan
+ * dibaca langsung dari dokumen lot (1 baca per lot per sesi) dan menimpa angka di daftar.
+ */
 export const useLotBySlug = (slug: string | null | undefined) => {
   const lots = useLotList();
-  return useMemo(() => (slug ? lots.find((l) => l.slug === slug) : undefined), [lots, slug]);
+  const hit = useMemo(() => (slug ? lots.find((l) => l.slug === slug) : undefined), [lots, slug]);
+  const [live, setLive] = useState<{ slug: string; v: { held?: number; stock?: number; status?: Lot["status"] } | null } | undefined>(() =>
+    slug && liveLots.has(slug) ? { slug, v: liveLots.get(slug)! } : undefined,
+  );
+  useEffect(() => {
+    if (!CLOUD || !slug || live?.slug === slug) return;
+    let on = true;
+    void Promise.all([import("firebase/firestore"), import("../../../lib/firebase")]).then(async ([fs, { firestore }]) => {
+      const snap = await fs.getDoc(fs.doc(firestore(), "lots", slug)).catch(() => null);
+      const d = snap?.exists() ? (snap.data() as Partial<Lot>) : null;
+      const v = d ? { held: d.held, stock: d.stock, status: d.status } : null;
+      liveLots.set(slug, v);
+      if (on) setLive({ slug, v });
+    });
+    return () => {
+      on = false;
+    };
+  }, [slug, live?.slug]);
+  return useMemo(() => {
+    const v = live?.slug === slug ? live?.v : null;
+    return hit && v ? ({ ...hit, ...(v.held !== undefined ? { held: v.held } : {}), ...(v.stock !== undefined ? { stock: v.stock } : {}) } as Lot) : hit;
+  }, [hit, live, slug]);
 };
 
 /** Lot milik pabrik yang sedang masuk (atau semua lot untuk Admin). Mode demo: kosong. */

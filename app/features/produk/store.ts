@@ -1,12 +1,14 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { dokUrl } from "../dokumen/links";
 import { isVerified } from "../auth/pengguna";
 import { readSession } from "../auth/session";
 import { notify } from "../notif/store";
-import { currentOwner, DEMO_OWNER, type Result } from "../workshop/store";
+import { currentOwner, type Result } from "../workshop/store";
 import {
+  GALLERY_LABEL_MAX,
+  GALLERY_MAX,
   isCourier,
   isExpired,
   PAY_WINDOW_MS,
@@ -20,10 +22,9 @@ import {
   type ShippingKind,
   vaNumber,
 } from "../../lib/domain/commerce";
-import { isoDaysAgo, rupiah } from "../../lib/format";
-import { media } from "../../lib/media";
+import { rupiah } from "../../lib/format";
 import { CLOUD } from "../../lib/cloud/config";
-import { commitBatch, makeDataStore } from "../../lib/cloud/store";
+import { commitBatch, makeDataStore, plain } from "../../lib/cloud/store";
 
 /**
  * Produk UMKM dan pesanannya, disimpan di localStorage (demo, sama seperti workshop dan pesanan lot).
@@ -31,81 +32,17 @@ import { commitBatch, makeDataStore } from "../../lib/cloud/store";
  * hanya Pengguna terverifikasi yang membeli, dan stok dicek lagi sebelum pesanan dibuat.
  */
 
-/** Contoh demo: produk olahan perca dari UMKM. Harga dan stok rekaan. */
-const SEED: Product[] = [
-  {
-    id: "pr-tote-denim",
-    ownerId: DEMO_OWNER,
-    seller: "Sari Jahit Rumahan",
-    name: "Tote bag perca denim",
-    description: "Tote bag dari potongan denim sisa produksi, dijahit tangan ganda. Ukuran 38 x 40 cm, tali 60 cm. Tiap tas punya susunan tambal yang berbeda.",
-    image: media("produk/tote-denim.webp"),
-    price: 85000,
-    stock: 20,
-    unit: "pcs",
-    status: "aktif",
-    createdAt: isoDaysAgo(30),
-  },
-  {
-    id: "pr-pouch-patchwork",
-    ownerId: DEMO_OWNER,
-    seller: "Sari Jahit Rumahan",
-    name: "Pouch patchwork katun",
-    description: "Pouch serbaguna 20 x 14 cm dari perca katun motif, ritsleting logam dan lapisan dalam polos.",
-    image: media("produk/pouch-patchwork.webp"),
-    price: 35000,
-    stock: 40,
-    unit: "pcs",
-    status: "aktif",
-    createdAt: isoDaysAgo(25),
-  },
-  {
-    id: "pr-keset-majun",
-    ownerId: "umkm-lain",
-    seller: "Kriya B",
-    name: "Keset anyam majun",
-    description: "Keset 40 x 60 cm dianyam dari perca majun. Tebal, menyerap air, bisa dicuci mesin.",
-    image: media("produk/keset-majun.webp"),
-    price: 45000,
-    stock: 15,
-    unit: "pcs",
-    status: "aktif",
-    createdAt: isoDaysAgo(20),
-  },
-];
-
-const SEED_ORDERS: ProductOrder[] = [
-  { id: "PR-DEMO01", productId: "pr-tote-denim", sellerId: DEMO_OWNER, buyerId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", title: "Tote bag perca denim", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 2, price: 85000, amount: 170000, address: "Jl. Contoh No. 4, Sleman", note: "", status: "dikirim", va: vaNumber(() => 0.2), createdAt: isoDaysAgo(9), paidAt: isoDaysAgo(9) },
-  { id: "PR-DEMO02", productId: "pr-pouch-patchwork", sellerId: DEMO_OWNER, buyerId: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", title: "Pouch patchwork katun", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 3, price: 35000, amount: 105000, address: "Jl. Contoh No. 9, Kota Yogyakarta", note: "", status: "lunas", va: vaNumber(() => 0.7), createdAt: isoDaysAgo(1, 15), paidAt: isoDaysAgo(1, 15) },
-  { id: "PR-DEMO03", productId: "pr-keset-majun", sellerId: DEMO_OWNER, buyerId: "demo-sinta", name: "Sinta Contoh", email: "sinta@contoh.id", title: "Keset majun rajut", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 4, price: 45000, amount: 180000, address: "Jl. Contoh No. 7, Bantul", note: "", status: "dikirim", va: vaNumber(() => 0.5), createdAt: isoDaysAgo(22, 12), paidAt: isoDaysAgo(22, 12) },
-  { id: "PR-DEMO04", productId: "pr-tote-denim", sellerId: DEMO_OWNER, buyerId: "demo-maya", name: "Maya Contoh", email: "maya@contoh.id", title: "Tote bag perca denim", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 1, price: 85000, amount: 85000, address: "Jl. Contoh No. 2, Sleman", note: "", status: "dikirim", va: vaNumber(() => 0.7), createdAt: isoDaysAgo(33, 10), paidAt: isoDaysAgo(33, 10) },
-  { id: "PR-DEMO05", productId: "pr-pouch-patchwork", sellerId: DEMO_OWNER, buyerId: "demo-bayu", name: "Bayu Contoh", email: "bayu@contoh.id", title: "Pouch patchwork katun", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 6, price: 35000, amount: 210000, address: "Jl. Contoh No. 15, Kota Yogyakarta", note: "", status: "dikirim", va: vaNumber(() => 0.6), createdAt: isoDaysAgo(41, 14), paidAt: isoDaysAgo(41, 14) },
-  { id: "PR-DEMO06", productId: "pr-keset-majun", sellerId: DEMO_OWNER, buyerId: "demo-lia", name: "Lia Contoh", email: "lia@contoh.id", title: "Keset majun rajut", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 2, price: 45000, amount: 90000, address: "Jl. Contoh No. 21, Gunungkidul", note: "", status: "dikirim", va: vaNumber(() => 0.2), createdAt: isoDaysAgo(55, 11), paidAt: isoDaysAgo(55, 11) },
-  { id: "PR-DEMO07", productId: "pr-tote-denim", sellerId: DEMO_OWNER, buyerId: "demo-fajar", name: "Fajar Contoh", email: "fajar@contoh.id", title: "Tote bag perca denim", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 3, price: 85000, amount: 255000, address: "Jl. Contoh No. 30, Kulon Progo", note: "", status: "dikirim", va: vaNumber(() => 0.6), createdAt: isoDaysAgo(68, 9), paidAt: isoDaysAgo(68, 9) },
-  { id: "PR-DEMO08", productId: "pr-pouch-patchwork", sellerId: DEMO_OWNER, buyerId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", title: "Pouch patchwork katun", seller: "Sari Jahit Rumahan", unit: "pcs", qty: 5, price: 35000, amount: 175000, address: "Jl. Contoh No. 4, Sleman", note: "", status: "dikirim", va: vaNumber(() => 0.9), createdAt: isoDaysAgo(80, 13), paidAt: isoDaysAgo(80, 13) },
-];
-
-const LEGACY_PRODUCT_IMAGES: Record<string, [string, string]> = {
-  "pr-tote-denim": ["/images/umkm.webp", media("produk/tote-denim.webp")],
-  "pr-pouch-patchwork": ["/images/stage-1.webp", media("produk/pouch-patchwork.webp")],
-  "pr-keset-majun": ["/images/handoff.webp", media("produk/keset-majun.webp")],
-};
-
 // Mode Firebase: produk dibaca publik; pesanan hanya oleh pembeli, penjual, dan Admin.
 const pr = makeDataStore<Product>({
-  local: {
-    key: "kn-products-v1",
-    seed: SEED,
-    migrate: (items) =>
-      items.map((p) => {
-        const pair = LEGACY_PRODUCT_IMAGES[p.id];
-        return pair && p.image === pair[0] ? { ...p, image: pair[1] } : p;
-      }),
+  cloud: {
+    collection: "products",
+    idField: "id",
+    // Admin membaca semua; UMKM hanya produknya sendiri; Pengguna membaca 24 terbaru lalu "Muat lagi" (hemat kuota baca)
+    scope: (s) => (s?.role === "admin" ? [] : s?.role === "umkm" && s.uid ? [["ownerId", "==", s.uid]] : []),
+    page: (s) => (s?.role === "admin" || s?.role === "umkm" ? null : { limit: 24, orderBy: ["createdAt", "desc"] }),
   },
-  cloud: { collection: "products", idField: "id", scope: () => [] },
 });
 const po = makeDataStore<ProductOrder>({
-  local: { key: "kn-product-orders-v1", seed: SEED_ORDERS },
   cloud: {
     collection: "product_orders",
     idField: "id",
@@ -124,10 +61,42 @@ const poToBatch = (o: ProductOrder) => {
 };
 
 // Snapshot server = data contoh: katalog produk ikut dirender ke HTML statis, lalu diganti data browser setelah hidrasi.
-export const useProducts = () => useSyncExternalStore(pr.subscribe, pr.read, () => (CLOUD ? EMPTY_PR : SEED));
-export const useProductOrders = () => useSyncExternalStore(po.subscribe, po.read, () => (CLOUD ? EMPTY_PO : SEED_ORDERS));
+export const useProducts = () => useSyncExternalStore(pr.subscribe, pr.read, () => EMPTY_PR);
+/** Muat 24 produk berikutnya di daftar publik. `hasMore` benar selama batas terisi penuh. */
+export const useProductsMore = () => ({
+  more: pr.more,
+  hasMore: useSyncExternalStore(pr.subscribe, pr.hasMore, () => false),
+});
 
-export type ProductInput = Pick<Product, "name" | "description" | "image" | "price" | "stock" | "unit" | "status"> & Partial<Pick<Product, "pickup" | "specs" | "crop" | "video">>;
+const liveProducts = new Map<string, Product | null>();
+
+/**
+ * Satu produk menurut id. Daftar publik berasal dari katalog statis (bisa tertinggal), jadi dokumen aslinya dibaca sekali
+ * (1 baca) untuk stok dan harga terbaru; sampai tiba, versi dari daftar dipakai. `pending` benar selama belum ada yang bisa ditampilkan.
+ */
+export function useProductById(id: string | null | undefined): { product: Product | undefined; pending: boolean } {
+  const all = useProducts();
+  const hit = id ? all.find((x) => x.id === id) : undefined;
+  const [live, setLive] = useState<{ id: string; p: Product | null } | undefined>(() => (id && liveProducts.has(id) ? { id, p: liveProducts.get(id)! } : undefined));
+  useEffect(() => {
+    if (!id || live?.id === id) return;
+    let on = true;
+    void Promise.all([import("firebase/firestore"), import("../../lib/firebase")]).then(async ([fs, { firestore }]) => {
+      const snap = await fs.getDoc(fs.doc(firestore(), "products", id)).catch(() => null);
+      const p = snap?.exists() ? ({ ...(plain(snap.data()) as object), id } as Product) : null;
+      liveProducts.set(id, p);
+      if (on) setLive({ id, p });
+    });
+    return () => {
+      on = false;
+    };
+  }, [id, live?.id]);
+  const fresh = live?.id === id ? live?.p : undefined;
+  return { product: fresh ?? hit, pending: !!id && !hit && live?.id !== id };
+}
+export const useProductOrders = () => useSyncExternalStore(po.subscribe, po.read, () => EMPTY_PO);
+
+export type ProductInput = Pick<Product, "name" | "description" | "image" | "price" | "stock" | "unit" | "status"> & Partial<Pick<Product, "pickup" | "specs" | "crop" | "video" | "gallery">>;
 
 /** Batas spesifikasi buatan penjual: baris kiri (nama) dan kanan (isi). */
 export const SPEC_MAX = 12;
@@ -135,8 +104,12 @@ export const SPEC_MAX = 12;
 export const cleanSpecs = (specs: { k: string; v: string }[] = []) =>
   specs.map((x) => ({ k: x.k.trim(), v: x.v.trim() })).filter((x) => x.k || x.v);
 
+/** Buang baris galeri tanpa foto dan rapikan nama. */
+export const cleanGallery = (g: { label: string; src: string }[] = []) =>
+  g.map((x) => ({ label: x.label.trim(), src: x.src })).filter((x) => x.src);
+
 export function productErrors(p: ProductInput) {
-  const e: Partial<Record<"name" | "description" | "price" | "stock" | "unit" | "specs" | "pickup", string>> = {};
+  const e: Partial<Record<"name" | "description" | "price" | "stock" | "unit" | "specs" | "pickup" | "gallery", string>> = {};
   if (p.name.trim().length < 3) e.name = "Nama produk minimal 3 huruf.";
   if (p.description.trim().length < 20) e.description = "Deskripsi minimal 20 huruf.";
   if (!Number.isInteger(p.price) || p.price < 1000) e.price = "Harga minimal Rp1.000.";
@@ -146,6 +119,10 @@ export function productErrors(p: ProductInput) {
   if (sp.length > SPEC_MAX) e.specs = `Spesifikasi paling banyak ${SPEC_MAX} baris.`;
   else if (sp.some((x) => !x.k || !x.v)) e.specs = "Isi nama dan isi di tiap baris spesifikasi, atau hapus barisnya.";
   else if (sp.some((x) => x.k.length > 40 || x.v.length > 200)) e.specs = "Nama spesifikasi paling panjang 40 huruf dan isinya 200 huruf.";
+  const gl = cleanGallery(p.gallery);
+  if (gl.length > GALLERY_MAX) e.gallery = `Galeri paling banyak ${GALLERY_MAX} foto.`;
+  else if (gl.some((x) => !x.label)) e.gallery = "Beri nama tiap foto di galeri, mis. Detail jahitan.";
+  else if (gl.some((x) => x.label.length > GALLERY_LABEL_MAX)) e.gallery = `Nama foto paling panjang ${GALLERY_LABEL_MAX} huruf.`;
   if ((p.pickup ?? "").length > 200) e.pickup = "Alamat pengambilan paling panjang 200 huruf.";
   return e;
 }
@@ -161,11 +138,11 @@ export function saveProduct(input: ProductInput, seller: string, id?: string): R
     if (!old || old.ownerId !== owner) return { ok: false, error: "Produk ini bukan milikmu." };
     const held = po.read().filter((o) => o.productId === id && o.status !== "dibatalkan").reduce((n, o) => n + o.qty, 0);
     if (input.stock < held) return { ok: false, error: `Stok tidak boleh di bawah ${held} yang sudah dipesan.` };
-    const next = { ...old, ...input, specs: cleanSpecs(input.specs), pickup: (input.pickup ?? "").trim(), seller };
+    const next = { ...old, ...input, specs: cleanSpecs(input.specs), gallery: cleanGallery(input.gallery), pickup: (input.pickup ?? "").trim(), seller };
     pr.write(list.map((p) => (p.id === id ? next : p)));
     return { ok: true, value: next };
   }
-  const p: Product = { ...input, specs: cleanSpecs(input.specs), pickup: (input.pickup ?? "").trim(), id: `pr-${Date.now().toString(36)}`, ownerId: owner, seller, createdAt: new Date().toISOString(), ...(CLOUD ? { held: 0 } : {}) };
+  const p: Product = { ...input, specs: cleanSpecs(input.specs), gallery: cleanGallery(input.gallery), pickup: (input.pickup ?? "").trim(), id: `pr-${Date.now().toString(36)}`, ownerId: owner, seller, createdAt: new Date().toISOString(), ...(CLOUD ? { held: 0 } : {}) };
   pr.write([p, ...list]);
   return { ok: true, value: p };
 }

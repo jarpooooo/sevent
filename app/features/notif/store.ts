@@ -11,15 +11,12 @@ import { makeDataStore } from "../../lib/cloud/store";
  */
 export type Notif = { id: string; to: string; t: string; d: string; href?: string; at: string; read?: boolean };
 
-const KEY = "kn-notif-v1";
 const EMPTY: Notif[] = [];
 const main = makeDataStore<Notif>({
-  local: { key: KEY, seed: EMPTY },
   cloud: { collection: "notifications", idField: "id", scope: (s) => (s?.uid ? [["to", "==", s.uid]] : null) },
 });
 // Notifikasi untuk semua Admin ("admin"): store terpisah supaya query-nya sesuai aturan Firestore.
 const adminBox = makeDataStore<Notif>({
-  local: { key: "kn-notif-admin-v1", seed: EMPTY },
   cloud: { collection: "notifications", idField: "id", scope: (s) => (s?.role === "admin" ? [["to", "==", "admin"]] : null) },
 });
 // notifikasi lama dipangkas supaya penyimpanan tidak tumbuh tanpa batas

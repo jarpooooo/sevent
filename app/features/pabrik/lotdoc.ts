@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { CLOUD } from "../../lib/cloud/config";
 import { makeDataStore } from "../../lib/cloud/store";
 import { readSession } from "../auth/session";
@@ -70,9 +70,20 @@ function subscribe(cb: () => void) {
 // (data kepabeanan dipakai dokumen pesanan, tanpa NPWP atau data pribadi).
 type CloudDoc = LotCustoms & { slug: string; ownerId: string };
 const cloudStore = makeDataStore<CloudDoc>({
-  local: { key: "kn-lotdoc-cloud-unused", seed: [] },
-  cloud: { collection: "lot_docs", idField: "slug", scope: (s) => (s?.uid ? [] : null) },
+  // Hemat kuota baca: pabrik membaca dokumen lotnya sendiri, Admin semuanya; peran lain membaca per lot lewat `useLotCustomsStore(slugs)`.
+  cloud: { collection: "lot_docs", idField: "slug", scope: (s) => (s?.role === "admin" ? [] : s?.role === "pabrik" && s.uid ? [["ownerId", "==", s.uid]] : null) },
 });
+const slugStores = new Map<string, ReturnType<typeof makeDataStore<CloudDoc>>>();
+const slugStore = (slug: string) => {
+  let st = slugStores.get(slug);
+  if (!st) {
+    st = makeDataStore<CloudDoc>({
+      cloud: { collection: "lot_docs", idField: "slug", scope: (s) => (s?.uid ? [["__name__", "==", slug]] : null) },
+    });
+    slugStores.set(slug, st);
+  }
+  return st;
+};
 const EMPTY_DOCS: CloudDoc[] = [];
 const noSub = () => () => undefined;
 const toRecord = (docs: CloudDoc[]): Store => Object.fromEntries(docs.map(({ slug, ownerId, ...c }) => (void ownerId, [slug, c as LotCustoms])));
@@ -90,10 +101,26 @@ export function saveLotCustoms(slug: string, c: LotCustoms) {
 }
 
 /** Semua data kepabeanan lot. Pakai `{...EMPTY_CUSTOMS, ...store[slug]}` untuk satu lot. */
-export function useLotCustomsStore(): Store {
+export function useLotCustomsStore(slugs?: string[]): Store {
   const local = useSyncExternalStore(subscribe, read, () => EMPTY_STORE);
   const docs = useSyncExternalStore(CLOUD ? cloudStore.subscribe : noSub, CLOUD ? cloudStore.read : () => EMPTY_DOCS, () => EMPTY_DOCS);
-  const cloud = useMemo(() => toRecord(docs), [docs]);
+  // peran selain pabrik pemilik dan Admin membaca satu dokumen per lot yang dibutuhkan (1 baca), bukan seluruh koleksi
+  const key = (slugs ?? []).join("|");
+  const per = useMemo(() => key.split("|").filter(Boolean).map(slugStore), [key]);
+  const cache = useRef<{ lists: CloudDoc[][]; out: CloudDoc[] }>({ lists: [], out: EMPTY_DOCS });
+  const sub = useCallback((cb: () => void) => {
+    const offs = per.map((st) => st.subscribe(cb));
+    return () => offs.forEach((f) => f());
+  }, [per]);
+  const snap = useCallback(() => {
+    const lists = per.map((st) => st.read());
+    const c = cache.current;
+    if (lists.length === c.lists.length && lists.every((l, i) => l === c.lists[i])) return c.out;
+    cache.current = { lists, out: lists.flat() };
+    return cache.current.out;
+  }, [per]);
+  const extra = useSyncExternalStore(CLOUD ? sub : noSub, CLOUD ? snap : () => EMPTY_DOCS, () => EMPTY_DOCS);
+  const cloud = useMemo(() => toRecord([...docs, ...extra]), [docs, extra]);
   return CLOUD ? cloud : local;
 }
 

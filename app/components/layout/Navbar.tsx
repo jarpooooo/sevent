@@ -8,44 +8,13 @@ import { ChevronDown, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { useAkses } from "../../features/auth/akses";
 import { usePengguna } from "../../features/auth/pengguna";
 import { HOME_OF, logout, ROLE_LABEL, useAccount, useRole } from "../../features/auth/session";
+import { linksFor } from "./nav-links";
 import { KainaraWordmark } from "../brand/KainaraLogo";
 import { AutoExpire } from "../../features/bayar/PayCountdown";
 import NotifMenu from "./NotifMenu";
 import UserAvatar from "../ui/UserAvatar";
 
-// Menu mengikuti peran. Tamu hanya melihat halaman publik; tiap peran hanya melihat ruang kerjanya.
-type NavLink = { href: string; label: string; /** awalan lain yang ikut menandai menu ini aktif */ also?: string[] };
-
-const GUEST_LINKS: NavLink[] = [
-  { href: "/", label: "Beranda" },
-  { href: "/tentang", label: "Tentang" },
-  { href: "/alur-kerja", label: "Alur kerja" },
-  { href: "/kontak", label: "Kontak" },
-];
-const UMKM_LINKS: NavLink[] = [
-  { href: "/katalog", label: "Katalog" },
-  { href: "/pesanan-saya", label: "Pesanan saya" },
-  { href: "/pendapatan", label: "Pendapatan" },
-  { href: "/kelola-workshop", label: "Workshop" },
-  { href: "/produk-saya", label: "Produk" },
-];
-const PENGGUNA_LINKS: NavLink[] = [
-  { href: "/beranda", label: "Beranda" },
-  { href: "/workshop", label: "Workshop" },
-  { href: "/produk", label: "Produk" },
-  { href: "/pembelian", label: "Pembelian saya", also: ["/workshop-saya", "/pembayaran"] },
-];
 const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
-const PABRIK_LINKS: NavLink[] = [
-  { href: "/lot-saya", label: "Lot saya" },
-  { href: "/pesanan-masuk", label: "Pesanan masuk" },
-  { href: "/pemeriksaan-exim", label: "Pemeriksaan EXIM" },
-  { href: "/pendapatan-pabrik", label: "Pendapatan pabrik" },
-];
-
-const ADMIN_LINKS: NavLink[] = [
-  { href: "/admin", label: "Panel admin" },
-];
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -128,8 +97,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const role = useRole();
-  const links =
-    role === "pabrik" ? PABRIK_LINKS : role === "admin" ? ADMIN_LINKS : role === "pengguna" ? PENGGUNA_LINKS : role === "umkm" ? UMKM_LINKS : GUEST_LINKS;
+  const links = linksFor(role);
   const account = useAccount();
   const pengguna = usePengguna();
   const akses = useAkses();

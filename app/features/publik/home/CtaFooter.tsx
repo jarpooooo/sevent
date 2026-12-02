@@ -5,13 +5,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { KainaraWordmark } from "../../../components/brand/KainaraLogo";
+import { linksFor } from "../../../components/layout/nav-links";
 import { Icon } from "../../../components/ui/icons";
+import { useRole } from "../../auth/session";
+import { addMessage } from "../kontak/messages";
 
 const EASE = [0.2, 0, 0, 1] as const;
 
 export default function CtaFooter() {
   const [value, setValue] = useState("");
   const [sent, setSent] = useState(false);
+  const role = useRole();
+  const links = linksFor(role);
 
   return (
     <footer
@@ -51,7 +56,11 @@ export default function CtaFooter() {
             className="mt-7 flex max-w-[460px] gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (value.trim()) setSent(true);
+              const kontak = value.trim();
+              if (kontak.length < 5) return;
+              // tersimpan di koleksi pesan dan tampil di kotak masuk Admin (Admin, Pesan)
+              addMessage({ peran: "kabar", nama: "Pengunjung footer", kontak, topik: "Kabar pembukaan wilayah", pesan: "Minta kabar pembukaan wilayah pilot." });
+              setSent(true);
             }}
           >
             <label htmlFor="kontak-daftar" className="sr-only">
@@ -97,18 +106,16 @@ export default function CtaFooter() {
           <div className="mt-8 flex flex-col justify-between gap-4 border-t border-on-dark/15 pt-5 text-[14px] text-on-dark-soft sm:flex-row sm:items-center md:mt-10">
             <p>© 2026 Kainara</p>
             <nav aria-label="Tautan kaki" className="flex flex-wrap gap-x-6 gap-y-2">
-              <Link href="/tentang" className="transition-opacity hover:opacity-75">
-                Tentang
-              </Link>
-              <Link href="/alur-kerja" className="transition-opacity hover:opacity-75">
-                Alur kerja
-              </Link>
-              <Link href="/kontak" className="transition-opacity hover:opacity-75">
-                Kontak
-              </Link>
-              <Link href="/masuk" className="font-medium text-on-dark underline underline-offset-4 transition-opacity hover:opacity-75">
-                Masuk
-              </Link>
+              {links.map((l) => (
+                <Link key={l.href} href={l.href} className="transition-opacity hover:opacity-75">
+                  {l.label}
+                </Link>
+              ))}
+              {!role && (
+                <Link href="/masuk" className="font-medium text-on-dark underline underline-offset-4 transition-opacity hover:opacity-75">
+                  Masuk
+                </Link>
+              )}
             </nav>
           </div>
         </div>

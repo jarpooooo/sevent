@@ -7,14 +7,14 @@ import { useMemo, useState } from "react";
 import { useDebounced } from "../../lib/useDebounced";
 import MosaicCover from "../../components/mosaic/MosaicCover";
 import { Icon } from "../../components/ui/icons";
-import { Pager, ROWS, useGridColumns, usePaged } from "../../components/ui/paging";
+import { LoadMore, Pager, ROWS, useGridColumns, usePaged } from "../../components/ui/paging";
 import { cropStyle, type Product, type ProductOrder, stockLeft } from "../../lib/domain/commerce";
 import { num, rupiah } from "../../lib/format";
 import { usePengguna } from "../auth/pengguna";
 import { EASE, VerifyBanner } from "../workshop/ui";
 import { Star } from "lucide-react";
 import { useRatingOf } from "./reviews";
-import { useProductOrders, useProducts } from "./store";
+import { useProductOrders, useProducts, useProductsMore } from "./store";
 
 /** Bar stok produk, sama seperti bar stok lot dan kursi workshop. */
 export function ProductStock({ p, orders, className = "" }: { p: Product; orders: ProductOrder[]; className?: string }) {
@@ -95,6 +95,7 @@ const box = "border border-border bg-card/60";
 /** Katalog produk olahan UMKM untuk Pengguna dan tamu. */
 export default function ProdukView() {
   const products = useProducts();
+  const { more, hasMore } = useProductsMore();
   const orders = useProductOrders();
   const me = usePengguna();
   const [q, setQ] = useState("");
@@ -158,8 +159,9 @@ export default function ProdukView() {
             </div>
           )}
           <Pager {...paged} noun="produk" />
+          <LoadMore hasMore={hasMore} onMore={more} noun="produk" />
         </div>
-        <p className="pt-12 text-[12px] text-text-muted">Produk, harga, dan stok di halaman ini adalah contoh demo untuk mock up.</p>
+        <p className="pt-12 text-[12px] text-text-muted">Pembayaran adalah simulasi: tidak ada uang yang bergerak.</p>
       </div>
     </section>
   );

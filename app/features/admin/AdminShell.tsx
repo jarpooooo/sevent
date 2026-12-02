@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Factory, LayoutDashboard, LogOut, PackageCheck, Store, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, Factory, LayoutDashboard, LogOut, Mail, PackageCheck, Store, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { KainaraWordmark } from "../../components/brand/KainaraLogo";
@@ -15,6 +15,7 @@ const NAV: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "/admin/pengguna", label: "Pengguna", Icon: Users },
   { href: "/admin/workshop", label: "Workshop", Icon: CalendarDays },
   { href: "/admin/pesanan", label: "Pesanan", Icon: PackageCheck },
+  { href: "/admin/pesan", label: "Pesan", Icon: Mail },
 ];
 
 /** Kerangka dashboard admin: sidebar kiri (tanpa navbar atas), dan konten di kanan. */

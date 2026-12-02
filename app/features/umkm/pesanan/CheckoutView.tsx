@@ -15,7 +15,7 @@ import { useProfil, phoneValid, type Profil } from "../../akun/profil";
 import { useAccount, useRole } from "../../auth/session";
 import { etaOf } from "./eta";
 import { CLOUD } from "../../../lib/cloud/config";
-import { lotHref, useLotList, useLotsReady } from "../katalog/lots-cloud";
+import { lotHref, useLotBySlug, useLotsReady } from "../katalog/lots-cloud";
 import { addOrder, type Pickup, useAvailable } from "./orders";
 import { useAkses } from "../../auth/akses";
 import { AksesBanner } from "../../workshop/ui";
@@ -318,7 +318,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
             : "Kamu membayar ke virtual account lewat PJP di langkah berikutnya. Dana ditahan sampai barang diterima, lalu diteruskan ke pabrik."}
         </p>
         <p className="mt-3 text-[12px] leading-[1.45] text-text-muted">
-          {gratis ? (CLOUD ? "Tanpa potongan marketplace." : "Tanpa potongan marketplace. Demo: pesanan tersimpan di browser ini.") : "Potongan marketplace 2% diambil dari penjualan pabrik, bukan darimu. Demo: tidak ada uang yang bergerak."}
+          {gratis ? "Tanpa potongan marketplace." : "Potongan marketplace 2% diambil dari penjualan pabrik, bukan darimu. Pembayaran adalah simulasi: tidak ada uang yang bergerak."}
         </p>
       </aside>
     </form>
@@ -332,9 +332,9 @@ export default function CheckoutView({ lots }: { lots: Lot[] }) {
   const saved = useProfil(role ?? "umkm");
   const slug = params.get("lot");
   const qty = Number(params.get("qty")) || 0;
-  const cloudLots = useLotList();
   const ready = useLotsReady();
-  const lot = slug ? (CLOUD ? cloudLots : lots).find((l) => l.slug === slug) : undefined;
+  const lotLive = useLotBySlug(slug);
+  const lot = slug ? (CLOUD ? lotLive : lots.find((l) => l.slug === slug)) : undefined;
   if (CLOUD && slug && !lot && !ready) return <section aria-label="Checkout" className="min-h-svh pt-[72px]" />;
   return (
     <section aria-label="Checkout" className="pt-[72px]">

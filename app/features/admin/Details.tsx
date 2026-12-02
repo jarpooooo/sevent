@@ -4,7 +4,6 @@ import { m as motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { CLOUD } from "../../lib/cloud/config";
 import { StatusPill } from "../../components/ui/table";
 import { useLotBySlug } from "../umkm/katalog/lots-cloud";
 import { orderStatusLabel } from "../../lib/domain/commerce";
@@ -182,7 +181,7 @@ export function DetailAkun({ kind }: { kind: Kind }) {
                 noteHint="Contoh: tambahkan foto tempat produksi."
                 onApply={(nv, note) => setAkunStatus(a, nv as VStatus, note)}
               />
-              {!a.sample && <p className="text-[12px] leading-5 text-text-muted">{CLOUD ? "Pemilik akun menerima notifikasi tiap kali status berubah." : "Akun demo menerima notifikasi tiap kali status berubah."}</p>}
+              {!a.sample && <p className="text-[12px] leading-5 text-text-muted">Pemilik akun menerima notifikasi tiap kali status berubah.</p>}
             </div>
             <p className="text-[12px] text-text-muted">Bergabung {tgl(a.joined)}.</p>
           </Card>

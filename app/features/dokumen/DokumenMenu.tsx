@@ -36,7 +36,7 @@ export function useDocInput(order: Order): DocInput | null {
   const seller = CLOUD ? ((order.sellerProfil as PartyProfile | undefined) ?? null) : ownSeller;
   const buyer = CLOUD ? null : ownBuyer;
   const admin = CLOUD ? null : ownAdmin;
-  const store = useLotCustomsStore();
+  const store = useLotCustomsStore([order.slug]);
   const lots = useLotList();
   return useMemo(() => {
     if (!seller) return null;

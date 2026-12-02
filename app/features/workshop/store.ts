@@ -9,8 +9,7 @@ import { vaNumber } from "../../lib/domain/commerce";
 import { CLOUD } from "../../lib/cloud/config";
 import { commitBatch, makeDataStore } from "../../lib/cloud/store";
 import { isExpired, PAY_WINDOW_MS } from "../../lib/domain/commerce";
-import { isoDaysAgo, rupiah } from "../../lib/format";
-import { media } from "../../lib/media";
+import { rupiah } from "../../lib/format";
 import {
   bookingBlock,
   BLOCK_LABEL,
@@ -20,14 +19,6 @@ import {
   workshopErrors,
   type WorkshopTicket,
 } from "../../lib/domain/workshop";
-
-/**
- * Workshop dan tiket, disimpan di localStorage browser ini (sama seperti pesanan demo).
- * Fungsi tulis di sini adalah gerbang terakhir: peran, kepemilikan, verifikasi, kuota, dan duplikasi
- * dicek ulang dari sesi dan data tersimpan, bukan dari apa yang dikirim UI.
- */
-const WS_KEY = "kn-workshops-v1";
-const TK_KEY = "kn-workshop-tickets-v1";
 
 /** Pemilik workshop untuk akun UMKM demo (tidak punya uid Firebase). */
 export const DEMO_OWNER = "umkm-demo";
@@ -50,104 +41,12 @@ const noSubscribe = () => () => {};
  */
 export const useToday = () => useSyncExternalStore(noSubscribe, todayISO, () => BUILD_TODAY);
 
-/** Contoh demo supaya katalog workshop tidak kosong saat pertama dibuka. Tanggal dihitung dari `base`. */
-const seedWorkshops = (base: number): Workshop[] => {
-  const day = (offset: number) => dayFrom(base, offset);
-  return [
-  {
-    id: "ws-tote-denim",
-    ownerId: DEMO_OWNER,
-    organizer: "Sari Jahit Rumahan",
-    title: "Menjahit tote bag dari perca denim",
-    description:
-      "Dari potongan denim sisa produksi jadi tote bag yang kuat. Kita belajar memilah perca, menyusun pola tambal, dan menjahit dengan mesin rumahan. Bahan dan mesin disediakan; bawa gunting sendiri bila punya.",
-    image: media("workshop/ws-tote-denim.webp"),
-    date: day(9),
-    start: "09:00",
-    end: "13:00",
-    venue: "Studio Sari Jahit",
-    address: "Jl. Contoh No. 12, Bantul, DI Yogyakarta",
-    quota: 12,
-    price: 75000,
-    status: "buka",
-    createdAt: new Date(2026, 10, 20).toISOString(),
-  },
-  {
-    id: "ws-patchwork-dasar",
-    ownerId: DEMO_OWNER,
-    organizer: "Sari Jahit Rumahan",
-    title: "Patchwork dasar untuk pemula",
-    description:
-      "Mengenal teknik patchwork dari perca katun: memotong presisi, menyambung blok, dan menyelesaikan tepi. Cocok untuk yang baru mulai menjahit. Peserta membawa pulang satu taplak kecil.",
-    image: media("workshop/ws-patchwork-dasar.webp"),
-    date: day(16),
-    start: "13:00",
-    end: "16:00",
-    venue: "Balai Warga Contoh",
-    address: "Jl. Contoh Raya No. 5, Sleman, DI Yogyakarta",
-    quota: 2,
-    price: 0,
-    status: "buka",
-    createdAt: new Date(2026, 10, 22).toISOString(),
-  },
-  {
-    id: "ws-majun-kerajinan",
-    ownerId: "umkm-lain",
-    organizer: "Kriya B",
-    title: "Kerajinan dari perca majun",
-    description:
-      "Mengolah perca kecil dan majun jadi keset, isian bantal, dan hiasan dinding. Belajar memilah warna dan teknik anyam sederhana tanpa mesin.",
-    image: media("workshop/ws-majun-kerajinan.webp"),
-    date: day(23),
-    start: "10:00",
-    end: "12:30",
-    venue: "Rumah Kriya B",
-    address: "Jl. Contoh Barat No. 8, Kota Yogyakarta",
-    quota: 15,
-    price: 35000,
-    status: "tutup",
-    createdAt: new Date(2026, 10, 24).toISOString(),
-  },
-];
-};
-// klien: tanggal mengikuti hari ini; HTML statis: tanggal mengikuti hari build
-const SEED = seedWorkshops(Date.now());
-const SEED_SSR = seedWorkshops(BUILD_TIME);
-
-/** Contoh tiket terbayar, supaya Pendapatan UMKM demo tidak kosong. Pembeli rekaan. */
-const SEED_TICKETS: WorkshopTicket[] = [
-  { code: "WS-DEMO-A7K2", workshopId: "ws-tote-denim", userId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(12), paidAt: isoDaysAgo(12), va: vaNumber(() => 0.3) },
-  { code: "WS-DEMO-M3QP", workshopId: "ws-tote-denim", userId: "demo-dimas", name: "Dimas Contoh", email: "dimas@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(5, 14), paidAt: isoDaysAgo(5, 14), va: vaNumber(() => 0.6) },
-  { code: "WS-DEMO-B4RT", workshopId: "ws-tote-denim", userId: "demo-sinta", name: "Sinta Contoh", email: "sinta@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(24, 10), paidAt: isoDaysAgo(24, 10), va: vaNumber(() => 0.7) },
-  { code: "WS-DEMO-C9LW", workshopId: "ws-majun-kerajinan", userId: "demo-bayu", name: "Bayu Contoh", email: "bayu@contoh.id", qty: 1, amount: 35000, note: "", status: "lunas", createdAt: isoDaysAgo(31, 9), paidAt: isoDaysAgo(31, 9), va: vaNumber(() => 0.5) },
-  { code: "WS-DEMO-D2XV", workshopId: "ws-tote-denim", userId: "demo-maya", name: "Maya Contoh", email: "maya@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(38, 15), paidAt: isoDaysAgo(38, 15), va: vaNumber(() => 0.3) },
-  { code: "WS-DEMO-E6NF", workshopId: "ws-majun-kerajinan", userId: "demo-fajar", name: "Fajar Contoh", email: "fajar@contoh.id", qty: 1, amount: 35000, note: "", status: "lunas", createdAt: isoDaysAgo(47, 11), paidAt: isoDaysAgo(47, 11), va: vaNumber(() => 0.3) },
-  { code: "WS-DEMO-F1GZ", workshopId: "ws-tote-denim", userId: "demo-lia", name: "Lia Contoh", email: "lia@contoh.id", qty: 1, amount: 75000, note: "", status: "lunas", createdAt: isoDaysAgo(58, 13), paidAt: isoDaysAgo(58, 13), va: vaNumber(() => 0.5) },
-  { code: "WS-DEMO-G8HK", workshopId: "ws-majun-kerajinan", userId: "demo-rina", name: "Rina Contoh", email: "rina@contoh.id", qty: 1, amount: 35000, note: "", status: "lunas", createdAt: isoDaysAgo(72, 10), paidAt: isoDaysAgo(72, 10), va: vaNumber(() => 0.1) },
-  { code: "WS-DEMO-H8TN", workshopId: "ws-patchwork-dasar", userId: "demo-ayu", name: "Ayu Contoh", email: "ayu@contoh.id", qty: 1, amount: 0, note: "", status: "terdaftar", createdAt: isoDaysAgo(2), paidAt: isoDaysAgo(2) },
-];
-
-const LEGACY_WS_IMAGES: Record<string, [string, string]> = {
-  "ws-tote-denim": ["/images/umkm.webp", media("workshop/ws-tote-denim.webp")],
-  "ws-patchwork-dasar": ["/images/stage-1.webp", media("workshop/ws-patchwork-dasar.webp")],
-  "ws-majun-kerajinan": ["/images/handoff.webp", media("workshop/ws-majun-kerajinan.webp")],
-};
-
 // Mode Firebase: workshop dibaca publik; tiket hanya oleh pembelinya, UMKM penyelenggara, dan Admin.
 const ws = makeDataStore<Workshop>({
-  local: {
-    key: WS_KEY,
-    seed: SEED,
-    migrate: (items) =>
-      items.map((w) => {
-        const pair = LEGACY_WS_IMAGES[w.id];
-        return pair && w.image === pair[0] ? { ...w, image: pair[1] } : w;
-      }),
-  },
-  cloud: { collection: "workshops", idField: "id", scope: () => [] },
+  // Hemat kuota baca: UMKM hanya membaca workshop miliknya; Pengguna, tamu, dan Admin membaca semuanya
+  cloud: { collection: "workshops", idField: "id", scope: (s) => (s?.role === "umkm" && s.uid ? [["ownerId", "==", s.uid]] : []) },
 });
 const tk = makeDataStore<WorkshopTicket>({
-  local: { key: TK_KEY, seed: SEED_TICKETS },
   cloud: {
     collection: "workshop_tickets",
     idField: "code",
@@ -167,8 +66,8 @@ const tkToBatch = (t: WorkshopTicket) => {
 
 // Snapshot server = data contoh bertanggal build: daftar ikut dirender ke HTML statis (LCP tidak menunggu JS),
 // lalu setelah hidrasi diganti data browser (localStorage) atau contoh bertanggal hari ini.
-export const useWorkshops = () => useSyncExternalStore(ws.subscribe, ws.read, () => (CLOUD ? EMPTY_WS : SEED_SSR));
-export const useTickets = () => useSyncExternalStore(tk.subscribe, tk.read, () => (CLOUD ? EMPTY_TK : SEED_TICKETS));
+export const useWorkshops = () => useSyncExternalStore(ws.subscribe, ws.read, () => EMPTY_WS);
+export const useTickets = () => useSyncExternalStore(tk.subscribe, tk.read, () => EMPTY_TK);
 /** false selama render server dan hidrasi: halaman menunggu sebelum menyimpulkan "tidak ditemukan". */
 export const useHydrated = () => useSyncExternalStore(ws.subscribe, () => true, () => false);
 

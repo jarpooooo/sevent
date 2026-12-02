@@ -8,7 +8,6 @@ import { logout, ROLE_LABEL, useAccount, useRole, useSession } from "../auth/ses
 import { accountKey, markAllRead, useMyNotifs } from "../notif/store";
 import ProfilForm from "./ProfilForm";
 import { useProfil } from "./profil";
-import { CLOUD } from "../../lib/cloud/config";
 
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -91,7 +90,7 @@ export default function ProfilView() {
       <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
         <ProfilForm key={role} role={role} a={a} saved={saved} notif={<Notifikasi key={role} />} onLogout={onLogout} />
         <p className="pt-10 text-[12px] text-text-muted">
-          {CLOUD ? `Data profil tersimpan di akunmu (${ROLE_LABEL[role]}).` : `Data profil tersimpan di browser ini saja (${ROLE_LABEL[role]}). Notifikasi adalah contoh demo untuk mock up.`}
+          {`Data profil tersimpan di akunmu (${ROLE_LABEL[role]}).`}
         </p>
       </div>
     </section>

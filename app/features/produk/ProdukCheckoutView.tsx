@@ -15,7 +15,7 @@ import { usePengguna } from "../auth/pengguna";
 import { useSession } from "../auth/session";
 import { useHydrated } from "../workshop/store";
 import { Missing, VerifyBanner } from "../workshop/ui";
-import { createOrder, useProductOrders, useProducts } from "./store";
+import { createOrder, useProductById, useProductOrders } from "./store";
 
 const card = `${panel} p-6 sm:p-7`;
 const h2 = "font-display text-[22px] leading-tight tracking-[-0.02em]";
@@ -31,7 +31,7 @@ export default function ProdukCheckoutView() {
   const me = usePengguna();
   const hydrated = useHydrated();
   const orders = useProductOrders();
-  const p = useProducts().find((x) => x.id === id);
+  const { product: p, pending } = useProductById(id);
   const profil = useProfil("pengguna");
   const [shipping, setShipping] = useState<ShippingKind>("jne");
   const alamatProfil = profil ? [profil.address, profil.kota, profil.provinsi, profil.kodePos].map((x) => (x ?? "").trim()).filter(Boolean).join(", ") : "";
@@ -41,7 +41,7 @@ export default function ProdukCheckoutView() {
   const [tried, setTried] = useState(false);
   const [err, setErr] = useState("");
 
-  if (!hydrated) return <PageSkeleton />;
+  if (!hydrated || pending) return <PageSkeleton />;
   if (!p || p.status !== "aktif") return <Missing title="Produk tidak ditemukan" text="Pilih produk dulu, lalu lanjut ke checkout dari halaman detail." href="/produk" cta="Lihat produk" />;
 
   const user = session ? { role: session.role, verified: !!me?.verifiedAt } : null;

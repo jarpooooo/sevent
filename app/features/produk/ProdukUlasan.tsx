@@ -7,10 +7,11 @@ import { chipClass } from "../../components/ui/tabs";
 import { rule, Stars } from "../umkm/katalog/detail/shared";
 import type { Product } from "../../lib/domain/commerce";
 import { REPLY_MAX, REVIEW_MAX, type ProductReview, ratingSummary, type ReviewReply } from "../../lib/domain/reviews";
+import { LoadMore } from "../../components/ui/paging";
 import { useSession } from "../auth/session";
 import { fmtStamp } from "../workshop/ui";
 import { useProductOrders } from "./store";
-import { addReply, addReview, useProductReviews } from "./reviews";
+import { addReply, addReview, useProductReviews, useRatingOf } from "./reviews";
 
 const PAGE = 5;
 const LABELS = ["Sangat kurang", "Kurang", "Cukup", "Bagus", "Sangat bagus"];
@@ -104,7 +105,8 @@ export function ReviewCard({ r, replies, caption }: { r: ProductReview; replies:
 export default function ProdukUlasan({ p }: { p: Product }) {
   const session = useSession();
   const orders = useProductOrders();
-  const list = useProductReviews(p.id);
+  const { items: list, hasMore, more } = useProductReviews(p.id);
+  const agg = useRatingOf(p.id);
   const [shown, setShown] = useState(PAGE);
   const [filter, setFilter] = useState<number | "semua">("semua");
   const [rating, setRating] = useState(0);
@@ -112,7 +114,9 @@ export default function ProdukUlasan({ p }: { p: Product }) {
   const [err, setErr] = useState("");
   const fid = useId();
 
-  const sum = ratingSummary(list.map((x) => x.review));
+  const loaded = ratingSummary(list.map((x) => x.review));
+  // bila ulasannya lebih banyak daripada yang termuat, jumlah dan rata-rata diambil dari hitungan server
+  const sum = hasMore && agg.total ? { ...loaded, total: agg.total, average: agg.average } : loaded;
   const uid = session?.uid;
   // pesanan milik pembeli untuk produk ini yang sudah dikirim atau diterima dan belum diulas
   const eligible = uid ? orders.find((o) => o.productId === p.id && o.buyerId === uid && (o.status === "dikirim" || o.status === "diterima") && !list.some((x) => x.review.id === o.id)) : undefined;
@@ -148,7 +152,7 @@ export default function ProdukUlasan({ p }: { p: Product }) {
 
         <ul className="flex flex-col gap-3 self-center">
           {[5, 4, 3, 2, 1].map((n) => {
-            const c = sum.counts[n - 1] ?? 0;
+            const c = loaded.counts[n - 1] ?? 0;
             return (
               <li key={n} className="grid grid-cols-[18px_130px_1fr_28px] items-center gap-3 text-[13px]">
                 <span className="font-medium">{n}</span>
@@ -157,7 +161,7 @@ export default function ProdukUlasan({ p }: { p: Product }) {
                   {LABELS[n - 1]}
                 </span>
                 <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-brand-soft">
-                  <span className="block h-full rounded-full bg-brand" style={{ width: `${sum.total ? (c / sum.total) * 100 : 0}%` }} />
+                  <span className="block h-full rounded-full bg-brand" style={{ width: `${loaded.total ? (c / loaded.total) * 100 : 0}%` }} />
                 </span>
                 <span className="text-right font-medium tabular-nums text-text-muted">{c}</span>
               </li>
@@ -251,6 +255,7 @@ export default function ProdukUlasan({ p }: { p: Product }) {
           Tampilkan ulasan lainnya ({filtered.length - shown})
         </button>
       )}
+      {filtered.length <= shown && <LoadMore hasMore={hasMore} onMore={more} noun="ulasan" />}
     </section>
   );
 }

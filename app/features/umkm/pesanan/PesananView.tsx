@@ -319,7 +319,7 @@ export default function PesananView() {
         )}
 
         <p className="mt-10 text-[12px] text-text-muted">
-          {CLOUD ? "Pembayaran adalah simulasi: tidak ada uang yang bergerak." : "Nomor pesanan, harga, dan status adalah contoh demo untuk mock up. Pesananmu hanya tersimpan di browser ini."}
+          Pembayaran adalah simulasi: tidak ada uang yang bergerak.
         </p>
       </div>
     </section>

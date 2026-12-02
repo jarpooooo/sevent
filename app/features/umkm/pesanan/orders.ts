@@ -37,24 +37,10 @@ export const ORDER_STEPS = (pickup: Pickup, gratis = false) => [
   { t: "Transaksi selesai", d: gratis ? "Pesanan selesai, tidak ada potongan marketplace." : "Dana diteruskan ke pabrik, potongan marketplace 2% dicatat." },
 ];
 
-const KEY = "kn-orders-v2";
 const EMPTY: Order[] = [];
-
-/** Pesanan yang tersimpan sebelum kategori diganti ke bahasa Indonesia tetap terbaca. */
-const LEGACY_CATEGORY: Record<string, Order["category"]> = {
-  "Cutting Offcuts": "Sisa potongan",
-  "End-of-roll": "Sisa gulungan",
-  "Defective Fabric": "Kain cacat",
-  "Mixed Textile Scraps": "Perca campuran",
-};
 
 // Mode Firebase: UMKM membaca pesanannya (buyerId), pabrik membaca pesanan lotnya (sellerId), Admin membaca semua.
 const { read, write, subscribe, local } = makeDataStore<Order>({
-  local: {
-    key: KEY,
-    seed: EMPTY,
-    migrate: (items) => items.map((o) => (o.category && LEGACY_CATEGORY[o.category] ? { ...o, category: LEGACY_CATEGORY[o.category] } : o)),
-  },
   cloud: {
     collection: "orders",
     idField: "id",

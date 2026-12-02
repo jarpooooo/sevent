@@ -1,5 +1,5 @@
 /**
- * Mode backend, dipilih saat build. Bawaannya Firebase: akun asli (Auth) dan data di Firestore.
- * `NEXT_PUBLIC_BACKEND=demo` hanya untuk uji lokal tanpa Firebase (data di localStorage).
+ * Backend: selalu Firebase. Akun asli (Auth) dan data di Firestore; tidak ada lagi mode demo lokal.
+ * Konstanta ini dipertahankan agar sisa percabangan lama tetap terbaca selama dibersihkan bertahap.
  */
-export const CLOUD = process.env.NEXT_PUBLIC_BACKEND !== "demo";
+export const CLOUD = true as boolean;

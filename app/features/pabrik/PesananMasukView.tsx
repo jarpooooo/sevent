@@ -12,7 +12,6 @@ import { Row, StatusPill, Table } from "../../components/ui/table";
 import { type Grade, GRADE_HELP, PENGELUARAN_LABEL, type PengeluaranStatus } from "../../lib/domain/types";
 import { num, rupiah } from "../../lib/format";
 import { type Incoming, STATUS_LABEL, useIncoming } from "./incoming";
-import { CLOUD } from "../../lib/cloud/config";
 import { chipClass } from "../../components/ui/tabs";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -225,7 +224,7 @@ export default function PesananMasukView() {
           )}
         </div>
         <p className="pt-8 text-[12px] text-text-muted">
-          {CLOUD ? "Pesanan dari UMKM yang memesan lotmu muncul di sini." : "Lima baris contoh demo: KN-0187, KN-0192, KN-0221, KN-0226, dan KN-0231. Pesanan yang kamu buat lewat Checkout sebagai UMKM di browser ini muncul di paling atas."}
+          Pesanan dari UMKM yang memesan lotmu muncul di sini.
         </p>
       </div>
     </section>

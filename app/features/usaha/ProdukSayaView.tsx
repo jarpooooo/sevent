@@ -11,12 +11,13 @@ import PabrikPage from "../pabrik/PabrikPage";
 import { deleteProduct, packOrder, setProductStatus, shipOrder, useProductOrders, useProducts } from "../produk/store";
 import PayCountdown from "../bayar/PayCountdown";
 import { ReviewCard } from "../produk/ProdukUlasan";
-import { useAllReplies, useAllReviews } from "../produk/reviews";
+import { useSellerReviews } from "../produk/reviews";
 import { useSearchParams } from "next/navigation";
 import { useHydrated } from "../workshop/store";
 import { fmtStamp } from "../workshop/ui";
 import { useOwnerId } from "./useUsaha";
 import { TableSkeleton } from "../../components/ui/Skeleton";
+import { LoadMore } from "../../components/ui/paging";
 import { TabBar } from "../../components/ui/tabs";
 
 const W = "minmax(0,1fr) 120px 170px 100px 100px 240px";
@@ -34,9 +35,6 @@ export default function ProdukSayaView() {
   const incoming = orders.filter((o) => o.sellerId === owner && o.status !== "dibatalkan");
   const tabParam = useSearchParams().get("tab");
   const [tab, setTab] = useState<"produk" | "pesanan" | "ulasan">(tabParam === "ulasan" || tabParam === "pesanan" ? tabParam : "produk");
-  const allReviews = useAllReviews();
-  const allReplies = useAllReplies();
-  const ulasan = allReviews.filter((r) => r.sellerId === owner).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const perluKirim = incoming.filter((o) => o.status === "lunas" || o.status === "dikemas").length;
   const [asking, setAsking] = useState<string | null>(null);
   const [err, setErr] = useState("");
@@ -69,7 +67,7 @@ export default function ProdukSayaView() {
             tabs={[
               { k: "produk", t: "Produk dijual", n: mine.length },
               { k: "pesanan", t: "Pesanan masuk", n: incoming.length, badge: perluKirim > 0 ? <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold tabular-nums text-text">{perluKirim} perlu diproses</span> : undefined },
-              { k: "ulasan", t: "Ulasan", n: ulasan.length },
+              { k: "ulasan", t: "Ulasan" },
             ]}
           />
 
@@ -214,24 +212,31 @@ export default function ProdukSayaView() {
             )}
           </div>
           )}
-          {tab === "ulasan" && (
-            <div className="flex flex-col">
-              {ulasan.length === 0 ? (
-                <p className={`${panel} p-6 text-[15px] text-text-muted`}>Belum ada ulasan. Pembeli bisa menulis ulasan setelah pesanannya dikirim.</p>
-              ) : (
-                <ul className={`${panel} px-6`}>
-                  {ulasan.map((r) => (
-                    <ReviewCard key={r.id} r={r} replies={allReplies.filter((x) => x.reviewId === r.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt))} caption={mine.find((p) => p.id === r.productId)?.name ?? "Produk"} />
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+          {tab === "ulasan" && <UlasanTab mine={mine} />}
           <p role="alert" className="min-h-4 text-[13px] text-text-soft">
             {err}
           </p>
         </>
       )}
     </PabrikPage>
+  );
+}
+
+/** Tab Ulasan: baru membaca ulasan dan balasan produk milik penjual saat tab ini dibuka. */
+function UlasanTab({ mine }: { mine: { id: string; name: string }[] }) {
+  const { reviews: ulasan, replies: allReplies, hasMore, more } = useSellerReviews();
+  return (
+    <div className="flex flex-col">
+      {ulasan.length === 0 ? (
+        <p className={`${panel} p-6 text-[15px] text-text-muted`}>Belum ada ulasan. Pembeli bisa menulis ulasan setelah pesanannya dikirim.</p>
+      ) : (
+        <ul className={`${panel} px-6`}>
+          {ulasan.map((r) => (
+            <ReviewCard key={r.id} r={r} replies={allReplies.filter((x) => x.reviewId === r.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt))} caption={mine.find((p) => p.id === r.productId)?.name ?? "Produk"} />
+          ))}
+        </ul>
+      )}
+      <LoadMore hasMore={hasMore} onMore={more} noun="ulasan" />
+    </div>
   );
 }

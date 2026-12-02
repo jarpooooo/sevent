@@ -109,3 +109,16 @@ export function Pager({ page, pages, from, to, total, go, noun }: { page: number
     </div>
   );
 }
+
+/** Tombol muat tambahan dari server: daftar publik hanya dibaca per 24 dokumen untuk menghemat kuota baca. */
+export function LoadMore({ hasMore, onMore, noun }: { hasMore: boolean; onMore: () => void; noun: string }) {
+  if (!hasMore) return null;
+  return (
+    <div className="mt-6 flex flex-col items-start gap-2">
+      <button type="button" onClick={onMore} className="h-11 rounded-[2px] border border-border-strong px-6 text-[14px] font-medium transition-colors hover:bg-brand-soft">
+        Muat {noun} lainnya
+      </button>
+      <p className="text-[12px] text-text-muted">Yang tampil baru sebagian. Pencarian hanya mencari di antara yang sudah dimuat.</p>
+    </div>
+  );
+}
