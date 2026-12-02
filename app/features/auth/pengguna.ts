@@ -63,8 +63,6 @@ const cloudAdmin = (id: string, status: "aktif" | "belum" | "ditangguhkan", reas
 
 const norm = (email: string) => email.trim().toLowerCase();
 
-export type AuthResult = { ok: true; account: PenggunaAkun } | { ok: false; error: string };
-
 /** Akun Pengguna dari login Google: dokumennya sudah ada di `users/{uid}` (dibuat saat masuk). Email Google sudah terverifikasi penyedia. */
 export function ensureGooglePengguna(p: { uid: string; name: string; email: string }): PenggunaAkun {
   return { id: p.uid, name: p.name, email: norm(p.email), hash: "", createdAt: new Date().toISOString(), provider: "google" };
@@ -76,11 +74,6 @@ export const isVerified = (id: string | undefined) => !!id && cloudVerified(id);
 /** Semua akun Pengguna (dipakai Panel Admin). */
 export const useAllPengguna = () => useSyncExternalStore(cloudAkun.subscribe, cloudAkun.read, () => EMPTY);
 
-/** Tindakan Admin: verifikasi manual akun Pengguna. */
-export function adminVerifyPengguna(id: string) {
-  cloudAdmin(id, "aktif", "");
-}
-
 /** Tindakan Admin: ubah status akun Pengguna secara manual (terverifikasi, belum verifikasi, ditangguhkan). */
 export function adminSetPengguna(id: string, status: "aktif" | "belum" | "ditangguhkan", reason = "") {
   const why = reason.trim() || "Aktivitas akun sedang ditinjau oleh Admin Kainara.";
@@ -88,21 +81,6 @@ export function adminSetPengguna(id: string, status: "aktif" | "belum" | "ditang
   if (status === "aktif") notify(id, "Akun diverifikasi Admin", "Akunmu kini aktif untuk mendaftar workshop dan belanja produk UMKM.", "/workshop");
   else if (status === "belum") notify(id, "Verifikasi akun perlu diperbarui", "Admin meminta verifikasi ulang akunmu sebelum bertransaksi kembali.", "/verifikasi");
   else notify(id, "Akun ditangguhkan sementara", why, "/profil");
-}
-
-/** Tindakan Admin: cabut status verifikasi akun Pengguna agar perlu verifikasi ulang. */
-export function adminRevokePengguna(id: string) {
-  cloudAdmin(id, "belum", "");
-}
-
-/** Tindakan Admin: tangguhkan akun Pengguna sementara. */
-export function adminSuspendPengguna(id: string, reason: string) {
-  cloudAdmin(id, "ditangguhkan", reason.trim() || "Aktivitas akun sedang ditinjau oleh Admin Kainara.");
-}
-
-/** Tindakan Admin: aktifkan kembali akun Pengguna yang ditangguhkan. */
-export function adminUnsuspendPengguna(id: string) {
-  cloudAdmin(id, "aktif", "");
 }
 
 /** Akun Pengguna yang sedang masuk (undefined = belum diketahui, null = bukan Pengguna). */

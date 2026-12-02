@@ -130,7 +130,3 @@ export function advanceOrder(id: string) {
     }),
   );
 }
-
-export function clearOrders() {
-  write([]);
-}

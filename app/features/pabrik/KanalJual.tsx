@@ -23,10 +23,6 @@ export function kanalErrors(k: Kanal, connect = false): Partial<Record<"harga", 
   return e;
 }
 
-/** Teks ringkas untuk daftar lot dan pratinjau. */
-export const kanalLabel = (connect = false) => (connect ? "Perca gratis" : "Bahan pilihan");
-export const kanalHarga = (k: Kanal, connect = false) => (connect ? "Gratis (Rp0)" : `${k.harga} / kg`);
-
 /**
  * Pengaturan harga dan jalur distribusi:
  * - Grade A & B masuk ke Bahan pilihan (berbayar, potongan marketplace 2% dari penjualan pabrik).

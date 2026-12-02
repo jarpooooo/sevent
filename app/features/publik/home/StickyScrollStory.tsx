@@ -9,7 +9,7 @@ import { KainaraHeroWordmark } from "../../../components/brand/KainaraLogo";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 /**
- * StickyScrollStory — adaptasi komponen Framer "Sticky Scroll Story", ditenagai Motion.
+ * StickyScrollStory: adaptasi komponen Framer "Sticky Scroll Story", ditenagai Motion.
  *
  * Wrapper tinggi + panel sticky 100svh. Progres scroll (useScroll) menggerakkan:
  *  1. teks cerita: masuk dan keluar dengan fokus (blur -> tajam) dan geser vertikal,

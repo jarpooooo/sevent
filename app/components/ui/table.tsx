@@ -37,7 +37,6 @@ export const tableMin = (widths: string) => {
  */
 export const withNo = (widths: string) => `44px ${widths}`;
 export const NO_RESET = "[counter-reset:baris]";
-export const NO_HEAD = "before:content-['No'] before:tabular-nums";
 export const NO_ROW = "[counter-increment:baris] before:content-[var(--no,counter(baris))] before:tabular-nums before:text-text-muted";
 
 /* ------------------------------------------------------------------ */
