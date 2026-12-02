@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CLOUD } from "../../../lib/cloud/config";
 import { makeDataStore } from "../../../lib/cloud/store";
 import { readSession } from "../../auth/session";
 
@@ -49,7 +48,7 @@ export function addConnectRequest(
     id: `MC-${Date.now().toString(36).toUpperCase().slice(-6)}`,
     status: "menunggu",
     createdAt: new Date().toISOString(),
-    ...(CLOUD && readSession()?.uid ? { requesterId: readSession()!.uid! } : {}),
+    ...(readSession()?.uid ? { requesterId: readSession()!.uid! } : {}),
   };
   write([item, ...read()]);
   return item;

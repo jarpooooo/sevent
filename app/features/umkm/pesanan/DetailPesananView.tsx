@@ -15,8 +15,7 @@ import { lotHref, useLotBySlug } from "../katalog/lots-cloud";
 import { BUY_MODEL_LABEL } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
 import { advanceOrder, COMPLAINT_HOURS, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
-import { CLOUD } from "../../../lib/cloud/config";
-import { SAMPLES, tone, when } from "./samples";
+import { tone, when } from "./samples";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -52,8 +51,7 @@ export default function DetailPesananView() {
   const reduce = !!useSafeReducedMotion();
 
   const real = orders.find((o) => o.id === id);
-  const sample = !real && !CLOUD ? SAMPLES.find((r) => r.o.id === id) : undefined;
-  const o = real ?? sample?.o;
+  const o = real;
   const lot = useLotBySlug(o?.slug);
 
   if (!o) {
@@ -62,7 +60,7 @@ export default function DetailPesananView() {
         <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
           <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Pesanan tidak ditemukan</h1>
           <p className="max-w-[520px] text-[15px] leading-[22px] text-text-muted">
-            Nomor pesanan ini tidak ada di browser ini. Pesanan demo hanya tersimpan di perangkat tempat kamu membuatnya.
+            Nomor pesanan ini tidak ditemukan di akunmu.
           </p>
           <Link href="/pesanan-saya" className="rounded-[2px] bg-brand px-6 py-3.5 text-[14px] font-medium text-surface hover:bg-brand-hover">
             Kembali ke pesanan saya
@@ -76,7 +74,6 @@ export default function DetailPesananView() {
   const total = o.qty * o.price;
   const place = [o.origin, o.province].filter(Boolean).join(", ");
   const photo = o.photo ?? lot?.photo;
-  const demo = !!sample;
   const kirim = o.pickup === "kirim";
   const eta = etaOf(new Date(o.paidAt ?? o.createdAt), o.pickup);
   // Jendela komplain: 8 ubin x 6 jam. Hanya berjalan setelah barang diterima (status 4).
@@ -137,8 +134,8 @@ export default function DetailPesananView() {
                   <Row k="Tujuan" v={o.address ?? "-"} />
                   {o.buyer && <Row k="Penerima" v={`${o.buyer.person}, ${o.buyer.phone}`} />}
                   <Row k="Konfirmasi diterima" v="Oleh kamu setelah barang tiba" />
-                  {!demo && o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]} />}
-                  {o.status < 4 && <Row k={eta.label} v={`${eta.range} (contoh demo)`} />}
+                  {o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]} />}
+                  {o.status < 4 && <Row k={eta.label} v={eta.range} />}
                 </dl>
               </Card>
             ) : (
@@ -148,8 +145,8 @@ export default function DetailPesananView() {
                   <Row k="Jadwal" v="Disepakati dengan pabrik setelah barang siap" />
                   {o.buyer && <Row k="Penerima" v={`${o.buyer.person}, ${o.buyer.phone}`} />}
                   <Row k="Konfirmasi diterima" v="Oleh kamu, saat barang diambil dan dicek" />
-                  {!demo && o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]} />}
-                  {o.status < 3 && <Row k={eta.label} v={`${eta.range} (contoh demo)`} />}
+                  {o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]} />}
+                  {o.status < 3 && <Row k={eta.label} v={eta.range} />}
                   <Row k="Dokumen" v="Tunjukkan nomor pesanan dan identitas penerima" />
                 </dl>
               </Card>
@@ -172,7 +169,7 @@ export default function DetailPesananView() {
                 {o.status < 4
                   ? "Jendela mulai setelah kamu konfirmasi barang diterima. 1 ubin = 6 jam."
                   : o.status === 4
-                    ? "Sisa 18 jam dari 48 jam, contoh demo. 1 ubin = 6 jam."
+                    ? "Masa komplain 48 jam setelah barang diterima. 1 ubin = 6 jam."
                     : "Jendela komplain sudah ditutup. 1 ubin = 6 jam."}
               </p>
               <ul className="flex flex-col">
@@ -228,14 +225,14 @@ export default function DetailPesananView() {
                 <p className="font-display text-[28px] leading-8 tabular-nums tracking-[-0.02em] text-brand">{rupiah(total)}</p>
               </div>
               <p className="text-[12px] leading-[15px] text-text-muted">
-                Dipesan {when(o.createdAt)}. Dibayar lewat virtual account PJP.{demo && " Contoh demo."}
+                Dipesan {when(o.createdAt)}. Dibayar lewat virtual account PJP.
               </p>
             </section>
 
             <DokumenMenu order={o} role="umkm" />
 
             <div className="flex flex-col gap-2.5">
-              {o.status === 3 && !demo && (
+              {o.status === 3 && (
                 <button
                   type="button"
                   onClick={() => advanceOrder(o.id)}
@@ -244,7 +241,7 @@ export default function DetailPesananView() {
                   Konfirmasi barang diterima
                 </button>
               )}
-              {o.status < 3 && !demo && (
+              {o.status < 3 && (
                 <button
                   type="button"
                   onClick={() => advanceOrder(o.id)}
@@ -253,7 +250,7 @@ export default function DetailPesananView() {
                   Simulasikan tahap berikutnya
                 </button>
               )}
-              {o.status === 4 && !demo && (
+              {o.status === 4 && (
                 <button
                   type="button"
                   onClick={() => advanceOrder(o.id)}
@@ -283,12 +280,11 @@ export default function DetailPesananView() {
               {kirim
                 ? `Konfirmasi setelah pabrik mengantar barang dan kamu cek isinya. Komplain bisa diajukan dalam ${COMPLAINT_HOURS} jam.`
                 : `Konfirmasi hanya setelah barang kamu ambil dan cek isinya. Komplain bisa diajukan dalam ${COMPLAINT_HOURS} jam.`}
-              {demo && " Tombol simulasi hanya muncul di pesanan yang kamu buat sendiri."}
             </p>
           </aside>
         </div>
 
-        <p className="mt-10 text-[12px] text-text-muted">Nomor pesanan, jadwal, dan angka adalah contoh demo untuk mock up.</p>
+        <p className="mt-10 text-[12px] text-text-muted">Pembayaran adalah simulasi: tidak ada uang yang bergerak.</p>
       </div>
     </section>
   );

@@ -262,7 +262,7 @@ export default function UmkmDemo() {
             ? "Grade C sampai E disalurkan gratis lewat jalur perca gratis: material Rp0, diantar pabrik. Bukan penawaran."
             : region
               ? "Angka contoh untuk demo, bukan harga pasar. Biaya = kebutuhan × harga per kg."
-              : "Pilih daerah untuk melihat harga. Angka contoh demo, bukan penawaran."}
+              : "Pilih daerah untuk melihat harga. Angka perkiraan, bukan penawaran."}
         </p>
       </div>
 

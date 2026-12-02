@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CLOUD } from "../../lib/cloud/config";
 import type { Role } from "./session";
 
 /**
@@ -46,7 +45,7 @@ export function useCloudUser(): CloudUser {
       subs.add(cb);
       return () => subs.delete(cb);
     },
-    () => (CLOUD ? current : null),
+    () => current,
     () => undefined,
   );
 }
@@ -65,7 +64,6 @@ export const cloudVerified = (uid: string | undefined) => !!uid && current?.uid 
  */
 export function useAkunTerverifikasi(): boolean | undefined {
   const u = useCloudUser();
-  if (!CLOUD) return true;
   if (u === undefined) return undefined;
   if (u === null) return false;
   if (!u.doc) return undefined;

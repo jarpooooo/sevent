@@ -88,7 +88,7 @@ function Detail({ o }: { o: Order }) {
       label={`Pesanan ${o.id}`}
       title={`Pesanan #${o.id}`}
       desc="Siapkan barang, isi data yang diminta dokumen, lalu tunggu EXIM sebelum barang keluar."
-      note="Nomor, jumlah, dan stok adalah contoh demo. Dokumen adalah rancangan internal dan perlu divalidasi EXIM pabrik."
+      note="Dokumen adalah rancangan internal dan perlu divalidasi EXIM pabrik."
       action={<StatusPill tone={o.status === 0 ? "wait" : o.status === 5 ? "idle" : "ok"}>{STATUS_LABEL(o.status, o.pickup, o.price === 0)}</StatusPill>}
     >
       <Link href="/pesanan-masuk" className="-mt-4 text-[13px] font-medium text-brand underline underline-offset-4">
@@ -124,7 +124,7 @@ function Detail({ o }: { o: Order }) {
               <Field label="Tanggal stock opname" htmlFor={`${id}-tgl`}>
                 <input id={`${id}-tgl`} type="date" className={inputBox} value={tgl} onChange={(e) => setTgl(e.target.value)} disabled={o.status > 1} />
               </Field>
-              <Field label={`Stok fisik (${o.unit})`} hint={lot ? `Catatan sistem: ${num(lot.stock)} ${o.unit}, contoh demo.` : undefined} htmlFor={`${id}-fisik`}>
+              <Field label={`Stok fisik (${o.unit})`} hint={lot ? `Catatan sistem: ${num(lot.stock)} ${o.unit}.` : undefined} htmlFor={`${id}-fisik`}>
                 <input id={`${id}-fisik`} inputMode="decimal" className={`${inputBox} tabular-nums`} value={fisik} onChange={(e) => setFisik(e.target.value)} disabled={o.status > 1} />
               </Field>
               <Field label="Referensi IT Inventory" hint="Boleh kosong." htmlFor={`${id}-inv`}>

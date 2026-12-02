@@ -87,7 +87,7 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
         <span className="block h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
       </span>
       <p className="mt-3 text-[13px] text-text-muted">
-        {connect ? `Min. ambil ${num(lot.moq)} ${lot.unit}, contoh demo` : `Min. ${num(lot.moq)} ${lot.unit}, contoh demo`}
+        {connect ? `Min. ambil ${num(lot.moq)} ${lot.unit}` : `Min. ${num(lot.moq)} ${lot.unit}`}
       </p>
 
       <div className={`${rule} my-5`} />

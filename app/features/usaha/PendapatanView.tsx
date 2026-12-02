@@ -165,7 +165,7 @@ export default function PendapatanView() {
       label="Pendapatan"
       title="Pendapatan"
       desc="Omzet dari workshop dan produk yang kamu jual di Kainara. Komisi platform 5% dipotong dari omzet; pembeli tidak membayar biaya tambahan."
-      note="Transaksi tersimpan di browser ini (demo). Sebagian transaksi adalah contoh demo dengan pembeli rekaan; pembayaran adalah simulasi."
+      note="Transaksi tersimpan di akunmu. Pembayaran adalah simulasi."
       action={
         <Link
           href={`/pendapatan/laporan?sumber=${sumber}`}

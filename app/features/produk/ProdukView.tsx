@@ -14,7 +14,7 @@ import { usePengguna } from "../auth/pengguna";
 import { EASE, VerifyBanner } from "../workshop/ui";
 import { Star } from "lucide-react";
 import { useRatingOf } from "./reviews";
-import { useProductOrders, useProducts, useProductsMore } from "./store";
+import { NO_ORDERS, useProducts, useProductsMore } from "./store";
 
 /** Bar stok produk, sama seperti bar stok lot dan kursi workshop. */
 export function ProductStock({ p, orders, className = "" }: { p: Product; orders: ProductOrder[]; className?: string }) {
@@ -96,7 +96,7 @@ const box = "border border-border bg-card/60";
 export default function ProdukView() {
   const products = useProducts();
   const { more, hasMore } = useProductsMore();
-  const orders = useProductOrders();
+  const orders = NO_ORDERS; // stok sudah ada di produk.held, jadi riwayat pesanan tidak perlu dibaca
   const me = usePengguna();
   const [q, setQ] = useState("");
   const dq = useDebounced(q);

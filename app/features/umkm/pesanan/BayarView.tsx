@@ -78,7 +78,7 @@ export default function BayarView() {
             <section className={`${panel} flex flex-col gap-5 p-[25px]`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
-                  <p className="text-[13px] leading-4 text-text-muted">Nomor virtual account, contoh demo</p>
+                  <p className="text-[13px] leading-4 text-text-muted">Nomor virtual account (simulasi)</p>
                   <p className="font-display text-[clamp(26px,3vw,34px)] leading-[1.1] tabular-nums tracking-[-0.02em] text-brand">{grouped(o.va ?? "")}</p>
                   <p className="text-[13px] leading-4 text-text-muted">Tujuan: pabrik di {o.origin ?? "Yogyakarta"}, lewat PJP</p>
                 </div>
@@ -200,7 +200,7 @@ export default function BayarView() {
           </aside>
         </div>
 
-        <p className="mt-10 text-[12px] text-text-muted">Nomor virtual account dan angka adalah contoh demo untuk mock up. Tidak ada uang yang bergerak.</p>
+        <p className="mt-10 text-[12px] text-text-muted">Nomor virtual account adalah simulasi. Tidak ada uang yang bergerak.</p>
       </div>
     </section>
   );

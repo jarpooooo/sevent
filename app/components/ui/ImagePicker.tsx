@@ -3,7 +3,6 @@
 import { ImagePlus } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
-import { CLOUD } from "../../lib/cloud/config";
 import { media } from "../../lib/media";
 import { type MediaFolder, uploadMediaImage } from "../../lib/supabase-storage";
 
@@ -52,7 +51,7 @@ export default function ImagePicker({
     const res = await uploadMediaImage(file, folder, { maxMb: 5, localFallback: "data-url", maxLocalKb: MAX_KB });
     setUploading(false);
     if (!res.ok) return onError(res.error);
-    if (CLOUD && res.via !== "supabase") return onError("Foto belum bisa tersimpan di penyimpanan online. Periksa koneksi lalu coba lagi.");
+    if (res.via !== "supabase") return onError("Foto belum bisa tersimpan di penyimpanan online. Periksa koneksi lalu coba lagi.");
     onChange(res.url);
     onError(res.via === "supabase" ? "Foto tersimpan di Supabase Storage." : "");
   };

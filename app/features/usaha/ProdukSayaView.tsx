@@ -46,7 +46,7 @@ export default function ProdukSayaView() {
       label="Produk"
       title="Produk"
       desc="Jual produk olahan sisa kain ke Pengguna Kainara. Pembeli membayar ke virtual account; invoice dan pendapatan tercatat otomatis."
-      note="Produk dan pesanan tersimpan di browser ini (demo). Pembayaran adalah simulasi."
+      note="Produk dan pesanan tersimpan di akunmu. Pembayaran adalah simulasi."
       action={
         <Link
           href="/produk-saya/form"

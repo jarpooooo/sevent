@@ -33,7 +33,7 @@ export default function KelolaWorkshopView() {
       label="Workshop"
       title="Workshop"
       desc="Buat workshop offline di tempatmu, atur kuota, dan cocokkan receipt peserta saat hari-H."
-      note="Workshop dan tiket tersimpan di browser ini (demo)."
+      note="Workshop dan tiket tersimpan di akunmu."
       action={
         <Link
           href="/kelola-workshop/form"

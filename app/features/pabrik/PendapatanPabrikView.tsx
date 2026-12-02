@@ -66,7 +66,7 @@ export default function PendapatanPabrikView() {
   ];
 
   const stats: { k: string; v: number; hint: string }[] = [
-    { k: "Penjualan terbayar", v: total, hint: `Dari ${num(rows.length)} pesanan Grade A dan B${realPaidCount ? `, ${realPaidCount} nyata` : ", contoh demo"}` },
+    { k: "Penjualan terbayar", v: total, hint: `Dari ${num(rows.length)} pesanan Grade A dan B${realPaidCount ? `, ${realPaidCount} nyata` : ""}` },
     { k: `Potongan marketplace ${PCT}`, v: cut, hint: "Dipotong dari setiap penjualan" },
     { k: "Diterima pabrik", v: total - cut, hint: "Penjualan dikurangi potongan marketplace" },
     { k: "Menunggu konfirmasi", v: pendingValue, hint: `${num(pending.length)} pesanan belum dikonfirmasi UMKM` },
@@ -78,7 +78,7 @@ export default function PendapatanPabrikView() {
       label="Pendapatan pabrik"
       title="Pendapatan pabrik"
       desc={`Penjualan lot Grade A dan B dari UMKM. Setiap penjualan dipotong ${PCT} untuk marketplace; sisanya diterima pabrik setelah barang diterima. Perca gratis (Grade C, D, dan E) tidak dibayar dan tidak dipotong.`}
-      note="Ringkasan, grafik, dan tabel dihitung dari buku besar penjualan (siap disambungkan ke API atau Firestore). Pesanan nyata yang dibayar otomatis masuk ke sini; sisanya contoh demo."
+      note="Ringkasan, grafik, dan tabel dihitung dari pesanan lot yang dibayar. Pesanan yang dibayar otomatis masuk ke sini."
     >
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (

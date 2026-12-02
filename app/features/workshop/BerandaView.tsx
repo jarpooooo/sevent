@@ -8,8 +8,8 @@ import { useSafeReducedMotion } from "../../components/motion/useSafeReducedMoti
 import { panel } from "../../components/ui/styles";
 import { usePengguna } from "../auth/pengguna";
 import { ProductCard } from "../produk/ProdukView";
-import { useProductOrders, useProducts } from "../produk/store";
-import { useTickets, useToday, useWorkshops } from "./store";
+import { NO_ORDERS, useProducts } from "../produk/store";
+import { NO_TICKETS, useToday, useWorkshops } from "./store";
 import { EASE, VerifyBanner, WorkshopCard } from "./ui";
 
 const STEPS = [
@@ -22,8 +22,8 @@ const STEPS = [
 export default function BerandaView() {
   const reduce = useSafeReducedMotion();
   const me = usePengguna();
-  const tickets = useTickets();
-  const orders = useProductOrders();
+  const tickets = NO_TICKETS; // kursi tersisa sudah ada di workshop.sold
+  const orders = NO_ORDERS; // stok sudah ada di produk.held
   const products = useProducts().filter((p) => p.status === "aktif").slice(0, 4);
   const today = useToday();
   const next = useWorkshops()

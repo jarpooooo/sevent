@@ -6,7 +6,7 @@ import { useDebounced } from "../../lib/useDebounced";
 import { Pager, ROWS, useGridColumns, usePaged } from "../../components/ui/paging";
 import { Icon } from "../../components/ui/icons";
 import { usePengguna } from "../auth/pengguna";
-import { useTickets, useToday, useWorkshops } from "./store";
+import { NO_TICKETS, useToday, useWorkshops } from "./store";
 import { EASE, VerifyBanner, WorkshopCard } from "./ui";
 import { chipClass } from "../../components/ui/tabs";
 
@@ -22,7 +22,7 @@ const box = "border border-border bg-card/60";
 /** Katalog workshop offline dari UMKM (POV Pengguna dan tamu). */
 export default function WorkshopView() {
   const all = useWorkshops();
-  const tickets = useTickets();
+  const tickets = NO_TICKETS; // kursi tersisa sudah ada di workshop.sold, riwayat tiket tidak perlu dibaca
   const me = usePengguna();
   const [filter, setFilter] = useState<Filter>("semua");
   const [q, setQ] = useState("");
@@ -125,7 +125,7 @@ export default function WorkshopView() {
           <Pager {...paged} noun="workshop" />
         </div>
 
-        <p className="pt-12 text-[12px] text-text-muted">Workshop, penyelenggara, dan harga di halaman ini adalah contoh demo untuk mock up.</p>
+        <p className="pt-12 text-[12px] text-text-muted">Pembayaran tiket adalah simulasi: tidak ada uang yang bergerak.</p>
       </div>
     </section>
   );

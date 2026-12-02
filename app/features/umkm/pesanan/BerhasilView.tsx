@@ -83,7 +83,7 @@ export default function BerhasilView() {
               </div>
             ))}
           </dl>
-          <p className="-mt-3 max-w-[560px] text-[12px] leading-[15px] text-text-muted">{eta.note} Angka hari adalah contoh demo.</p>
+          <p className="-mt-3 max-w-[560px] text-[12px] leading-[15px] text-text-muted">{eta.note} Angka hari adalah perkiraan.</p>
 
           <div className="flex flex-col gap-3">
             <h2 className="text-[18px] font-medium leading-[22px]">Selanjutnya</h2>
@@ -127,7 +127,7 @@ export default function BerhasilView() {
               Lanjut belanja
             </Link>
           </div>
-          <p className="text-[12px] leading-[15px] text-text-muted">Waktu, nomor pesanan, dan angka adalah contoh demo untuk mock up.</p>
+          <p className="text-[12px] leading-[15px] text-text-muted">Pembayaran adalah simulasi: tidak ada uang yang bergerak.</p>
         </div>
 
         <div className="relative hidden aspect-[4/5] overflow-hidden rounded-[2px] bg-thumb-empty lg:block">

@@ -33,7 +33,7 @@ function Journey({ lot }: { lot: PabrikLot }) {
     <div className="bg-surface/70 px-6 py-5">
       <div className="flex items-baseline justify-between gap-4">
         <p className="text-[14px] font-medium leading-[17px]">Perjalanan lot, {lot.name}</p>
-        <p className="text-[12px] leading-[15px] text-text-muted">Status contoh demo</p>
+        <p className="text-[12px] leading-[15px] text-text-muted">Status lot</p>
       </div>
       <ol className="mt-4 grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-5">
         {stagesOf(lot).map((s) => (

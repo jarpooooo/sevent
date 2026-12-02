@@ -9,8 +9,7 @@ import { Select } from "../akun/FormParts";
 import DocxPreview from "../dokumen/DocxPreview";
 import { usePabrikAnalytics } from "../pabrik/chart/usePabrikAnalytics";
 import { useProductOrders } from "../produk/store";
-import { DEMO_OWNER, useHydrated, useTickets, useWorkshops } from "../workshop/store";
-import { contohLedger, contohSales } from "./contoh";
+import { useHydrated, useTickets, useWorkshops } from "../workshop/store";
 import { type Akun } from "./data";
 import type { ProductOrder } from "../../lib/domain/commerce";
 import type { WorkshopTicket } from "../../lib/domain/workshop";
@@ -79,7 +78,7 @@ export function LaporanUmkm({ akun }: { akun: Akun }) {
   const [bulan, setBulan] = useState("");
   const [now] = useState(() => new Date());
 
-  const sales: Sale[] = useMemo(() => (akun.sample ? contohSales(akun.id) : salesOf(DEMO_OWNER, workshops, tickets, orders)), [akun.sample, akun.id, workshops, tickets, orders]);
+  const sales: Sale[] = useMemo(() => salesOf(akun.id, workshops, tickets, orders), [akun.id, workshops, tickets, orders]);
   const months = useMemo(() => [...new Set(sales.map((s) => monthOf(s.paidAt)))].sort().reverse(), [sales]);
   const ctx = useMemo(
     () =>
@@ -134,12 +133,11 @@ const KATEGORI = ["Sisa potongan", "Sisa gulungan", "Kain cacat"];
 /** Laporan pendapatan satu pabrik (template laporan-pendapatan-pabrik.docx, potongan marketplace 2%): akun demo dari buku besar penjualan, akun contoh dari data bangkitan. */
 export function LaporanPabrik({ akun }: { akun: Akun }) {
   const fid = useId();
-  const { records: ledger, connectKg, connectCount } = usePabrikAnalytics();
+  const { records, connectKg, connectCount } = usePabrikAnalytics(akun.id);
   const [kategori, setKategori] = useState("");
   const [bulan, setBulan] = useState("");
   const [now] = useState(() => new Date());
 
-  const records = useMemo(() => (akun.sample ? contohLedger(akun.id) : ledger), [akun.sample, akun.id, ledger]);
   const months = useMemo(() => [...new Set(pendapatanRows(records, "", "").map((r) => monthOf(r.paidAt ?? r.createdAt)))].sort().reverse(), [records]);
   const ctx = useMemo(
     () =>
@@ -150,7 +148,7 @@ export function LaporanPabrik({ akun }: { akun: Akun }) {
         ownerId: akun.id,
         pabrik: akun.p.business,
         penyetuju: { nama: akun.p.person, jabatan: akun.p.jabatan || "Penanggung jawab pabrik" },
-        connect: akun.sample ? { count: 0, kg: 0 } : { count: connectCount, kg: connectKg },
+        connect: { count: connectCount, kg: connectKg },
         now,
       }),
     [records, bulan, kategori, akun, connectCount, connectKg, now],

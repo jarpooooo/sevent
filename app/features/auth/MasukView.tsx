@@ -239,7 +239,7 @@ export default function MasukView() {
           <div
             role="tablist"
             aria-label="Masuk atau daftar"
-            className="flex w-fit gap-1 rounded-[2px] bg-brand-soft p-1"
+            className="flex w-fit gap-1 rounded-[2px] bg-brand-soft p-1 max-md:order-[-2]"
           >
             {(["masuk", "daftar"] as Tab[]).map((t) => (
               <button
@@ -267,7 +267,7 @@ export default function MasukView() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={tab}
-              className="flex flex-col gap-2"
+              className="flex flex-col gap-2 max-md:order-[-2]"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE } }}
               exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }}
@@ -359,7 +359,7 @@ export default function MasukView() {
                 )}
               </form>
               {tab === "masuk" && (
-                <div className="flex flex-col gap-3 rounded-[2px] border border-border bg-panel p-4">
+                <div className="flex flex-col gap-3 rounded-[2px] border border-border bg-panel p-4 max-md:order-[-1]">
                   <div>
                     <p className="text-[14px] font-medium">Belum punya akun? Coba akun demo</p>
                     <p className="mt-0.5 text-[12px] leading-[1.45] text-text-muted">Satu klik, langsung masuk dan lihat isi tiap peran.</p>

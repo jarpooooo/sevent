@@ -18,12 +18,10 @@ import { uploadMediaImage } from "../../lib/supabase-storage";
 import { customsComplete, EMPTY_CUSTOMS, saveLotCustoms } from "./lotdoc";
 import FotoSlot from "./FotoSlot";
 import VideoField from "../../components/ui/VideoField";
-import KanalJual, { KANAL_AWAL, type Kanal, kanalErrors, kanalHarga, kanalLabel } from "./KanalJual";
-import { CLOUD } from "../../lib/cloud/config";
+import KanalJual, { KANAL_AWAL, type Kanal, kanalErrors } from "./KanalJual";
 import { readSession } from "../auth/session";
 import { useProfil } from "../akun/profil";
 import { saveCloudLot } from "../umkm/katalog/lots-cloud";
-import { addLot } from "./lots-store";
 import { useAkses } from "../auth/akses";
 import { AksesBanner } from "../workshop/ui";
 
@@ -92,7 +90,7 @@ export default function TambahLotView() {
   const profil = useProfil("pabrik");
   const router = useRouter();
 
-  const [kode, setKode] = useState("KN-BTG-0412 (contoh demo)");
+  const [kode, setKode] = useState("");
   const [bahan, setBahan] = useState("Perca katun polos");
   const [category, setCategory] = useState<Category>("Sisa potongan");
   const [material, setMaterial] = useState<Material>("Katun");
@@ -190,62 +188,50 @@ export default function TambahLotView() {
       document.getElementById(`${id}-bukti`)?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
-    if (CLOUD) {
-      const uid = readSession()?.uid;
-      const photo = thumbUrl ?? fotos[0]!;
-      if (!uid) {
-        setFotoErr("Masuk dulu sebagai pabrik untuk menambah lot.");
-        return;
-      }
-      if ([photo, fotos[1], fotos[2], fotos[3]].some((u) => u && (u.startsWith("blob:") || u.startsWith("data:")))) {
-        setFotoErr("Foto belum tersimpan di penyimpanan online. Periksa koneksi lalu unggah ulang.");
-        return;
-      }
-      const title = bahan.trim() || "Lot baru";
-      const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "lot"}-${Date.now().toString(36)}`;
-      const [kota, ...sisa] = lokasi.split(",").map((x) => x.trim()).filter(Boolean);
-      const belum = "Belum diisi pabrik";
-      saveCloudLot({
-        slug,
-        code: codeShort || slug.toUpperCase().slice(-6),
-        title,
-        category,
-        material,
-        grade,
-        unit: "kg",
-        moq: moqKg,
-        stock: kg,
-        capacity: kg,
-        origin: (kota ?? "").replace(/^(Kab\.|Kabupaten|Kota)\s+/i, ""),
-        province: sisa.join(", "),
-        model: "tetap",
-        ...(connect ? {} : { price: digits(kanal.harga) }),
-        photo,
-        ...(video ? { video } : {}),
-        ...(fotos[1] || fotos[2] || fotos[3]
-          ? { gallery: { ...(fotos[1] ? { tekstur: fotos[1] } : {}), ...(fotos[2] ? { skala: fotos[2] } : {}), ...(fotos[3] ? { kode: fotos[3] } : {}) } }
-          : {}),
-        focus: "50% 50%",
-        alt: `Foto lot ${title}`,
-        spec: { jenis: title, komposisi: belum, ukuran: belum, warna: belum, kondisi: belum, kontaminasi: belum },
-        notes: `Lot ${category.toLowerCase()} ${material.toLowerCase()} grade ${grade} dari pabrik.`,
-        ownerId: uid,
-        ownerName: profil?.business || readSession()?.name || "",
-        status: "tayang",
-        held: 0,
-      });
-      saveLotCustoms(slug, kb);
-    } else {
-      const created = addLot({
-        name: bahan.trim() || "Lot baru",
-        code: codeShort,
-        channel: kanalLabel(connect),
-        price: kanalHarga(kanal, connect),
-        stock: kg,
-        capacity: kg,
-      });
-      saveLotCustoms(created.id, kb);
+    const uid = readSession()?.uid;
+    const photo = thumbUrl ?? fotos[0]!;
+    if (!uid) {
+      setFotoErr("Masuk dulu sebagai pabrik untuk menambah lot.");
+      return;
     }
+    if ([photo, fotos[1], fotos[2], fotos[3]].some((u) => u && (u.startsWith("blob:") || u.startsWith("data:")))) {
+      setFotoErr("Foto belum tersimpan di penyimpanan online. Periksa koneksi lalu unggah ulang.");
+      return;
+    }
+    const title = bahan.trim() || "Lot baru";
+    const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "lot"}-${Date.now().toString(36)}`;
+    const [kota, ...sisa] = lokasi.split(",").map((x) => x.trim()).filter(Boolean);
+    const belum = "Belum diisi pabrik";
+    saveCloudLot({
+      slug,
+      code: codeShort || slug.toUpperCase().slice(-6),
+      title,
+      category,
+      material,
+      grade,
+      unit: "kg",
+      moq: moqKg,
+      stock: kg,
+      capacity: kg,
+      origin: (kota ?? "").replace(/^(Kab\.|Kabupaten|Kota)\s+/i, ""),
+      province: sisa.join(", "),
+      model: "tetap",
+      ...(connect ? {} : { price: digits(kanal.harga) }),
+      photo,
+      ...(video ? { video } : {}),
+      ...(fotos[1] || fotos[2] || fotos[3]
+        ? { gallery: { ...(fotos[1] ? { tekstur: fotos[1] } : {}), ...(fotos[2] ? { skala: fotos[2] } : {}), ...(fotos[3] ? { kode: fotos[3] } : {}) } }
+        : {}),
+      focus: "50% 50%",
+      alt: `Foto lot ${title}`,
+      spec: { jenis: title, komposisi: belum, ukuran: belum, warna: belum, kondisi: belum, kontaminasi: belum },
+      notes: `Lot ${category.toLowerCase()} ${material.toLowerCase()} grade ${grade} dari pabrik.`,
+      ownerId: uid,
+      ownerName: profil?.business || readSession()?.name || "",
+      status: "tayang",
+      held: 0,
+    });
+    saveLotCustoms(slug, kb);
     setSent(true);
     window.setTimeout(() => router.push("/lot-saya"), 1400);
   };
@@ -647,7 +633,7 @@ export default function TambahLotView() {
                 })}
               </ol>
               <p className="mt-4 text-[12px] text-text-muted">
-                Kami memeriksa foto dan data sebelum lot tayang. Pemeriksaan biasanya satu hari kerja, contoh demo.
+                Kami memeriksa foto dan data sebelum lot tayang. Pemeriksaan biasanya satu hari kerja.
               </p>
             </div>
 
@@ -668,7 +654,6 @@ export default function TambahLotView() {
         </motion.div>
 
         <div className="flex items-center justify-between gap-4 pt-10">
-          <p className="text-[12px] text-text-muted">Nama pabrik, lot, harga, dan stok adalah contoh demo untuk mock up.</p>
           <Link href="/lot-saya" className="flex items-center gap-1.5 text-[13px] font-medium text-brand hover:text-brand-hover">
             <Icon name="arrow-left" size={14} />
             Kembali ke Lot saya

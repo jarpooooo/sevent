@@ -306,7 +306,7 @@ export function DetailPengguna() {
             <dl className="flex flex-col gap-3">
               <Kv k="Nama lengkap" v={akun.name} />
               <Kv k="Email" v={akun.email} />
-              <Kv k="Metode masuk" v={metode === "Google" ? "Google OAuth (otomatis terverifikasi)" : metode === "Demo" ? "Akun demo lokal" : "Email dan kata sandi"} />
+              <Kv k="Metode masuk" v={metode === "Google" ? "Google OAuth (otomatis terverifikasi)" : "Email dan kata sandi"} />
               <Kv k="Status akun" v={PG_LABEL[status]} />
               <Kv k="Bergabung" v={tgl(akun.createdAt)} />
               <Kv k="Terverifikasi pada" v={akun.verifiedAt ? tgl(akun.verifiedAt) : "Belum terverifikasi"} />

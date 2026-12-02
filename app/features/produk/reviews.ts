@@ -121,11 +121,13 @@ const ratingCache = new Map<string, Rating & { at: number }>();
 const ratingJobs = new Map<string, Promise<Rating>>();
 const RATING_TTL = 5 * 60 * 1000;
 const NO_RATING: Rating = { total: 0, average: 0 };
+let ratingBlockedUntil = 0; // setelah server menolak (kuota), berhenti mencoba sebentar supaya tidak menembak puluhan permintaan gagal
 
 /** Jumlah dan rata-rata bintang satu produk lewat query agregat di server (murah, tanpa mengunduh ulasan). */
 function fetchRating(productId: string): Promise<Rating> {
   const hit = ratingCache.get(productId);
   if (hit && Date.now() - hit.at < RATING_TTL) return Promise.resolve(hit);
+  if (Date.now() < ratingBlockedUntil) return Promise.resolve(NO_RATING);
   let job = ratingJobs.get(productId);
   if (!job) {
     job = Promise.all([import("firebase/firestore"), import("../../lib/firebase")])
@@ -136,7 +138,10 @@ function fetchRating(productId: string): Promise<Rating> {
         ratingCache.set(productId, { ...r, at: Date.now() });
         return r;
       })
-      .catch(() => NO_RATING)
+      .catch((e) => {
+        if ((e as { code?: string })?.code === "resource-exhausted") ratingBlockedUntil = Date.now() + 5 * 60 * 1000;
+        return NO_RATING;
+      })
       .finally(() => ratingJobs.delete(productId));
     ratingJobs.set(productId, job);
   }

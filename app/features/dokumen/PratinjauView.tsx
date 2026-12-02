@@ -15,7 +15,6 @@ import { DEMO_OWNER, useHydrated, useTickets, useWorkshops } from "../workshop/s
 import { dokUrl } from "./links";
 import { usePembelianDok } from "./pembelian";
 import { useOrder } from "../umkm/pesanan/orders";
-import { SAMPLES } from "../umkm/pesanan/samples";
 import { pendingCount, useDocInput } from "./DokumenMenu";
 import DocxPreview from "./DocxPreview";
 
@@ -223,7 +222,7 @@ function PratinjauPeserta({ id }: { id: string }) {
           )}
         >
           <p className={`${panel} mt-6 px-4 py-3 text-[13px] leading-5`}>
-            Daftar ini memuat peserta yang memakai kuota. Peserta yang membatalkan tidak ikut dicetak. Data tersimpan di browser ini (demo).
+            Daftar ini memuat peserta yang memakai kuota. Peserta yang membatalkan tidak ikut dicetak.
           </p>
         </DocxPreview>
       </div>
@@ -236,8 +235,7 @@ function PratinjauOrder() {
   const id = params.get("id");
   const jenis = params.get("jenis");
   const role = useRole();
-  // pesanan contoh (tampil saat belum ada pesanan) tidak tersimpan; cari juga di sana seperti detail pesanan UMKM
-  const order = useOrder(id) ?? SAMPLES.find((r) => r.o.id === id)?.o;
+  const order = useOrder(id);
 
   if (role === undefined) return null;
   if (!role) return null; // dijaga RoleGuard

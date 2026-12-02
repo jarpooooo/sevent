@@ -409,6 +409,43 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Ulasan lot (UMKM ke pabrik): dibaca siapa saja. Satu ulasan per pesanan lot (id dokumen = id pesanan), hanya dari UMKM
+    // pembeli yang pesanannya sudah diterima (status 4) atau selesai (5). Tidak bisa diubah atau dihapus.
+    match /lot_reviews/{id} {
+      function lord(oid) {
+        return get(/databases/$(database)/documents/orders/$(oid)).data;
+      }
+      allow read: if true;
+      allow create: if signedIn()
+        && roleOf(request.auth.uid) == 'umkm'
+        && request.resource.data.buyerId == request.auth.uid
+        && id == request.resource.data.orderId
+        && lord(request.resource.data.orderId).buyerId == request.auth.uid
+        && lord(request.resource.data.orderId).slug == request.resource.data.lotSlug
+        && lord(request.resource.data.orderId).sellerId == request.resource.data.sellerId
+        && lord(request.resource.data.orderId).status >= 4
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() >= 10 && request.resource.data.text.size() <= 800
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120;
+      allow update, delete: if false;
+    }
+
+    // Balasan ulasan lot: pabrik pemilik lot dan UMKM pemilik ulasan saling menjawab. Dibaca siapa saja, tidak bisa diubah.
+    match /lot_review_replies/{id} {
+      function lrev(rid) {
+        return get(/databases/$(database)/documents/lot_reviews/$(rid)).data;
+      }
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && lrev(request.resource.data.reviewId).lotSlug == request.resource.data.lotSlug
+        && ((request.resource.data.role == 'pabrik' && lrev(request.resource.data.reviewId).sellerId == request.auth.uid)
+          || (request.resource.data.role == 'umkm' && lrev(request.resource.data.reviewId).buyerId == request.auth.uid))
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120;
+      allow update, delete: if false;
+    }
+
     // Pesan Kontak: siapa saja (juga tanpa akun) boleh mengirim. Dibaca pengirimnya (bila masuk), UMKM penyelenggara
     // workshop yang disebut pesan itu, dan Admin.
     match /messages/{messageId} {

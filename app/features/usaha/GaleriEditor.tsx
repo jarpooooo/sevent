@@ -3,7 +3,6 @@
 import { ImagePlus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { type Dispatch, type SetStateAction, useId, useState } from "react";
-import { CLOUD } from "../../lib/cloud/config";
 import { GALLERY_LABEL_MAX, GALLERY_MAX } from "../../lib/domain/commerce";
 import { inputBox } from "../../components/ui/styles";
 import { uploadMediaImage } from "../../lib/supabase-storage";
@@ -44,7 +43,7 @@ export default function GaleriEditor({
     const res = await uploadMediaImage(file, "products", { maxMb: 5, localFallback: "data-url", maxLocalKb: 700 });
     setBusy(null);
     if (!res.ok) return setMsg(res.error);
-    if (CLOUD && res.via !== "supabase") return setMsg("Foto belum bisa tersimpan di penyimpanan online. Periksa koneksi lalu coba lagi.");
+    if (res.via !== "supabase") return setMsg("Foto belum bisa tersimpan di penyimpanan online. Periksa koneksi lalu coba lagi.");
     set(rid, { src: res.url });
   };
 

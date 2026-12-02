@@ -1,6 +1,5 @@
 "use client";
 
-import { CLOUD } from "../../lib/cloud/config";
 import { useProfil } from "../akun/profil";
 import { useAkunTerverifikasi } from "./cloud-state";
 import { useRole } from "./session";
@@ -25,7 +24,6 @@ export function useAkses(): Akses {
   const email = useAkunTerverifikasi();
   const usaha = role === "umkm" || role === "pabrik";
   const profil = useProfil(usaha ? role : "umkm");
-  if (!CLOUD) return { email: true, admin: usaha ? true : null, ok: true, tahan: null };
   const admin: boolean | null | undefined = !usaha ? null : profil === undefined ? undefined : !!profil?.approvedAt;
   if (email === undefined || admin === undefined) return { email, admin, ok: undefined, tahan: null };
   const tahan = !email ? "email" : admin === false ? "admin" : null;

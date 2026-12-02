@@ -11,7 +11,6 @@ import { removeBukti, saveBukti } from "./bukti";
 import { Field, Grid, Section, Select } from "./FormParts";
 import ProfilHero from "./ProfilHero";
 import SectionNav, { type NavItem } from "./SectionNav";
-import { CLOUD } from "../../lib/cloud/config";
 import { notify } from "../notif/store";
 import {
   emailValid,
@@ -241,9 +240,7 @@ export default function ProfilForm({
           ? saved?.approvedAt
             ? "Tersimpan. Karena data verifikasi berubah, akunmu diperiksa ulang oleh Admin."
             : "Tersimpan. Admin akan memeriksa data terbaru."
-          : CLOUD
-            ? "Profil tersimpan di akunmu."
-            : "Profil tersimpan di browser ini.",
+          : "Profil tersimpan di akunmu.",
     );
   };
 

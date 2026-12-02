@@ -5,37 +5,21 @@ import { Download, Eye, FileText } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { panel } from "../../components/ui/styles";
-import { CLOUD } from "../../lib/cloud/config";
 import { buildContext, type DocInput, fileNameOf, type PartyProfile } from "../../lib/documents/context";
 import { renderDocx } from "../../lib/documents/render";
 import { docxToPdf } from "./pdf";
 import { DOC_SPECS, docsFor } from "../../lib/documents/specs";
 import { useLotList } from "../umkm/katalog/lots-cloud";
 import type { Order, Role } from "../../lib/domain/types";
-import { initialProfil, type Profil, useProfil } from "../akun/profil";
-import { ACCOUNTS } from "../auth/session";
 import { customsOf, useLotCustomsStore } from "../pabrik/lotdoc";
 
-/** Profil tersimpan, atau data akun demo bila belum pernah disimpan. */
-function usePartyProfile(role: Role): PartyProfile | null {
-  const saved = useProfil(role);
-  return useMemo(() => {
-    if (saved === undefined) return null;
-    const p: Profil = initialProfil(ACCOUNTS[role], saved);
-    return p;
-  }, [saved, role]);
-}
-
-/** Susun masukan dokumen dari pesanan dan semua data yang tersimpan di browser ini. */
+/** Susun masukan dokumen dari pesanan dan data kepabeanan lot. */
 export function useDocInput(order: Order): DocInput | null {
-  const ownSeller = usePartyProfile("pabrik");
-  const ownBuyer = usePartyProfile("umkm");
-  const ownAdmin = usePartyProfile("admin");
-  // mode Firebase: tiap akun hanya membaca profilnya sendiri, jadi penjual diambil dari salinan di pesanan,
-  // pembeli dari data checkout (order.buyer), dan penanda tangan admin memakai bawaan "Sistem Kainara"
-  const seller = CLOUD ? ((order.sellerProfil as PartyProfile | undefined) ?? null) : ownSeller;
-  const buyer = CLOUD ? null : ownBuyer;
-  const admin = CLOUD ? null : ownAdmin;
+  // tiap akun hanya membaca profilnya sendiri, jadi penjual diambil dari salinan di pesanan, pembeli dari data checkout
+  // (order.buyer), dan penanda tangan admin memakai bawaan "Sistem Kainara"
+  const seller = (order.sellerProfil as PartyProfile | undefined) ?? null;
+  const buyer = null;
+  const admin = null;
   const store = useLotCustomsStore([order.slug]);
   const lots = useLotList();
   return useMemo(() => {

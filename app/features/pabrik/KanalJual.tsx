@@ -51,7 +51,7 @@ export default function KanalJual({
       <div className="flex flex-col gap-1">
         <h2 className="text-[18px] font-medium">Harga dan jalur distribusi</h2>
         <p className="text-[13px] text-text-muted">
-          Jalur distribusi ditentukan otomatis dari kategori dan grade lot. Angka contoh demo.
+          Jalur distribusi ditentukan otomatis dari kategori dan grade lot.
         </p>
       </div>
 

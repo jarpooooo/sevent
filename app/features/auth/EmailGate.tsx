@@ -2,7 +2,6 @@
 
 import { MailCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { CLOUD } from "../../lib/cloud/config";
 import { useCloudUser, verifiedAtOf } from "./cloud-state";
 import KodeEmailForm from "./KodeEmailForm";
 
@@ -13,7 +12,7 @@ import KodeEmailForm from "./KodeEmailForm";
  */
 export default function EmailGate() {
   const user = useCloudUser();
-  const needs = CLOUD && !!user?.doc && user.doc.role !== "admin" && !verifiedAtOf(user);
+  const needs = !!user?.doc && user.doc.role !== "admin" && !verifiedAtOf(user);
   // jeda singkat supaya jendela tidak berkedip tepat setelah masuk, saat status verifikasi akun demo masih ditulis server
   const [waited, setWaited] = useState(false);
   const box = useRef<HTMLDivElement>(null);

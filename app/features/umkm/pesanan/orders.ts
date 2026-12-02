@@ -8,7 +8,6 @@ import { useSyncExternalStore } from "react";
  * simulasi meniru webhook itu. Dana ditahan PJP sampai barang diterima. Potongan marketplace 2% diambil dari penjualan pabrik. Enam status mengikuti keputusan produk.
  */
 import type { Courier, Order, OrderStatus, Pickup } from "../../../lib/domain/types";
-import { CLOUD } from "../../../lib/cloud/config";
 import { commitBatch, makeDataStore } from "../../../lib/cloud/store";
 import { readSession } from "../../auth/session";
 import { holdLot } from "../katalog/lots-cloud";
@@ -63,25 +62,20 @@ export function addOrder(o: Omit<Order, "id" | "status" | "createdAt">): Order {
     statusPengeluaran: "draf",
     createdAt: now,
   };
-  if (CLOUD) {
-    // pesanan dan penahan stok lot ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup
-    const buyerId = readSession()?.uid;
-    const withBuyer: Order = { ...order, ...(buyerId ? { buyerId } : {}) };
-    const hold = holdLot(order.slug, order.qty);
-    local([withBuyer, ...read()]);
-    const { id, ...rest } = withBuyer;
-    commitBatch([{ col: "orders", id, data: rest as Record<string, unknown> }, ...(hold ? [hold] : [])]);
-    kabari(withBuyer);
-    return withBuyer;
-  }
-  write([order, ...read()]);
-  kabari(order);
-  return order;
+  // pesanan dan penahan stok lot ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup
+  const buyerId = readSession()?.uid;
+  const withBuyer: Order = { ...order, ...(buyerId ? { buyerId } : {}) };
+  const hold = holdLot(order.slug, order.qty);
+  local([withBuyer, ...read()]);
+  const { id, ...rest } = withBuyer;
+  commitBatch([{ col: "orders", id, data: rest as Record<string, unknown> }, ...(hold ? [hold] : [])]);
+  kabari(withBuyer);
+  return withBuyer;
 }
 
-/** Kunci akun pabrik dan UMKM pada sebuah pesanan (mode demo memakai kunci peran). */
-const pabrikOf = (o: Order) => o.sellerId || "pabrik";
-const umkmOf = (o: Order) => o.buyerId || "umkm-demo";
+/** Kunci akun pabrik dan UMKM pada sebuah pesanan. */
+const pabrikOf = (o: Order) => o.sellerId ?? "";
+const umkmOf = (o: Order) => o.buyerId ?? "";
 
 /** Pesanan baru: kabari pabrik penjual. Lot gratis langsung dikonfirmasi, lot berbayar menunggu pembayaran. */
 function kabari(o: Order) {
@@ -103,14 +97,9 @@ export function confirmPayment(id: string) {
   }
 }
 
-/** Jumlah yang sudah dipesan (dicadangkan) untuk satu lot, dari semua pesanan di browser ini. */
-export const reservedOf = (orders: Order[], slug: string) =>
-  orders.filter((o) => o.slug === slug).reduce((n, o) => n + o.qty, 0);
-
-/** Stok tersedia = stok lot dikurangi pesanan. Stok fisik di gudang baru berkurang saat barang keluar. */
+/** Stok tersedia = stok lot dikurangi jumlah yang ditahan pesanan aktif (`held`). Tidak membaca daftar pesanan. */
 export function useAvailable(lot: { slug: string; stock: number; held?: number }) {
-  const orders = useOrders();
-  return Math.max(0, lot.stock - (CLOUD ? (lot.held ?? 0) : reservedOf(orders, lot.slug)));
+  return Math.max(0, lot.stock - (lot.held ?? 0));
 }
 
 export const useOrder = (id: string | null) => useOrders().find((o) => o.id === id);

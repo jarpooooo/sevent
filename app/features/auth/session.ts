@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { CLOUD } from "../../lib/cloud/config";
 
 /**
  * Sesi login. Mendukung tiga jalur:
@@ -215,7 +214,7 @@ export function logout() {
   window.localStorage.removeItem(KEY);
   subs.forEach((f) => f());
   // mode Firebase: akhiri juga sesi Firebase Auth (dimuat malas supaya pengunjung biasa tidak menanggung JS Firebase)
-  if (CLOUD) void import("./cloud-auth").then((m) => m.cloudSignOut()).catch(() => undefined);
+  void import("./cloud-auth").then((m) => m.cloudSignOut()).catch(() => undefined);
 }
 
 /** Dibaca sekali oleh RoleGuard: setelah keluar, halaman akun mengarah ke beranda, bukan ke halaman masuk. */

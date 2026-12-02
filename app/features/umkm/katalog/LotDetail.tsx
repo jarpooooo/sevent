@@ -74,8 +74,7 @@ export default function LotDetail({ lot, related }: { lot: Lot; related: Lot[] }
 
         <div className={`${rule} mt-16`} />
         <p className="py-5 text-[12px] text-text-muted">
-          Data, harga, foto, dan ulasan di halaman ini contoh demo, bukan transaksi atau bukti mutu
-          sebenarnya.
+          Foto dan data lot diisi pabrik. Mutu bahan diperiksa saat barang diterima. Pembayaran adalah simulasi.
         </p>
       </div>
     </div>

@@ -96,7 +96,7 @@ export default function EximView() {
       )}
         </div>
         <p className="pt-8 text-[12px] text-text-muted">
-          Demo: data dibaca dari browser ini. Platform membantu administrasi dan tidak menggantikan Bea Cukai. Jenis pemberitahuan pabean, klasifikasi, dan persyaratan ditentukan EXIM sesuai ketentuan yang berlaku. Dokumen di atas bukan Faktur Pajak atau dokumen BC.
+          Platform membantu administrasi dan tidak menggantikan Bea Cukai. Jenis pemberitahuan pabean, klasifikasi, dan persyaratan ditentukan EXIM sesuai ketentuan yang berlaku. Dokumen di atas bukan Faktur Pajak atau dokumen BC.
         </p>
       </div>
     </section>

@@ -11,9 +11,8 @@ import MosaicCover from "../../../components/mosaic/MosaicCover";
 import { lotHref, useLotBySlug } from "../katalog/lots-cloud";
 import { BUY_MODEL_LABEL } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
-import { CLOUD } from "../../../lib/cloud/config";
-import { SAMPLES, tone, when, type Row } from "./samples";
-import { advanceOrder, clearOrders, COMPLAINT_HOURS, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
+import { tone, when, type Row } from "./samples";
+import { advanceOrder, COMPLAINT_HOURS, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
 import { ChipBar, TabBar } from "../../../components/ui/tabs";
 
 function Dl({ title, rows }: { title: string; rows: [string, string][] }) {
@@ -33,7 +32,7 @@ function Dl({ title, rows }: { title: string; rows: [string, string][] }) {
 }
 
 function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () => void }) {
-  const { o, sample } = r;
+  const { o } = r;
   const lot = useLotBySlug(o.slug);
   const steps = ORDER_STEPS(o.pickup, o.price === 0);
   const total = o.qty * o.price;
@@ -89,7 +88,6 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
             <p className="font-display text-[22px] leading-6 tabular-nums tracking-[-0.02em] text-brand">{gratis ? "Gratis" : rupiah(total)}</p>
             <p className="text-[12px] leading-[15px] text-text-muted">
               #{o.id}, {when(o.createdAt)}
-              {sample && ", contoh demo"}
             </p>
           </div>
         </div>
@@ -172,7 +170,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-              {o.status === 3 && !sample && (
+              {o.status === 3 && (
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.98 }}
@@ -182,7 +180,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
                   Konfirmasi barang diterima
                 </motion.button>
               )}
-              {o.status < 3 && !sample && (
+              {o.status < 3 && (
                 <button
                   type="button"
                   onClick={() => advanceOrder(o.id)}
@@ -191,7 +189,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
                   Simulasikan tahap berikutnya
                 </button>
               )}
-              {o.status === 4 && !sample && (
+              {o.status === 4 && (
                 <button
                   type="button"
                   onClick={() => advanceOrder(o.id)}
@@ -221,13 +219,11 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
                 {o.status === 5 ? "Lihat lot dan tulis ulasan" : "Lihat lot"}
               </Link>
               <p className="text-[12px] leading-[15px] text-text-muted">
-                {sample
-                  ? "Contoh agar alur terlihat. Pesanan sungguhanmu muncul di sini setelah checkout."
-                  : next
-                    ? o.status >= 3
-                      ? `Selanjutnya: ${next.t}. Kamu yang mengonfirmasi setelah barang ${o.pickup === "kirim" ? "diantar pabrik" : "kamu ambil"}.`
-                      : `Selanjutnya: ${next.t}. Tombol simulasi mewakili pabrik (demo).`
-                    : "Transaksi selesai. Potongan marketplace 2% dicatat dari penjualan pabrik."}
+                {next
+                  ? o.status >= 3
+                    ? `Selanjutnya: ${next.t}. Kamu yang mengonfirmasi setelah barang ${o.pickup === "kirim" ? "diantar pabrik" : "kamu ambil"}.`
+                    : `Selanjutnya: ${next.t}. Tombol simulasi mewakili pabrik.`
+                  : "Transaksi selesai. Potongan marketplace 2% dicatat dari penjualan pabrik."}
               </p>
             </div>
           </div>
@@ -257,7 +253,7 @@ export default function PesananView() {
   const [filter, setFilter] = useState<Filter>("semua");
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
 
-  const rows: Row[] = orders.length ? orders.map((o) => ({ o, sample: false })) : CLOUD ? [] : SAMPLES;
+  const rows: Row[] = orders.map((o) => ({ o, sample: false }));
   const inJenis = (r: Row, j: Jenis) => (j === "semua" ? true : j === "gratis" ? r.o.price === 0 : r.o.price > 0);
   const dalamJenis = rows.filter((r) => inJenis(r, jenis));
   const count = (f: Filter) => dalamJenis.filter((r) => (f === "semua" ? true : f === "jalan" ? r.o.status < 5 : r.o.status === 5)).length;
@@ -308,15 +304,7 @@ export default function PesananView() {
               Buka katalog
             </Link>
           </div>
-        ) : CLOUD ? null : (
-          <button
-            type="button"
-            onClick={clearOrders}
-            className="mt-6 w-fit text-[13px] text-text-muted underline underline-offset-4 hover:text-text"
-          >
-            Hapus semua pesanan demo
-          </button>
-        )}
+        ) : null}
 
         <p className="mt-10 text-[12px] text-text-muted">
           Pembayaran adalah simulasi: tidak ada uang yang bergerak.
