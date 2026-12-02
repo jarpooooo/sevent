@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 import { Icon } from "../../../components/ui/icons";
+import { useDebounced } from "../../../lib/useDebounced";
 import { GRADE_HELP, GRADES, type Grade } from "../../../lib/domain/types";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -66,15 +67,16 @@ export default function UmkmDemo() {
   const wrapRef = useRef<HTMLDivElement>(null);
   // Bantul = satu-satunya daerah pilot, jadi dipilih dari awal supaya harga langsung terlihat
   const [query, setQuery] = useState(REGIONS[0]!.name);
+  const dq = useDebounced(query);
   const [focused, setFocused] = useState(false);
   const [region, setRegion] = useState<Region | null>(REGIONS[0]!);
   const [kg, setKg] = useState(200);
   const [grade, setGrade] = useState<Grade>("A");
 
   const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = dq.trim().toLowerCase();
     return REGIONS.filter((r) => r.name.toLowerCase().includes(q));
-  }, [query]);
+  }, [dq]);
 
   const showList = focused && !region && matches.length > 0;
   const pct = ((kg - 10) / (500 - 10)) * 100;

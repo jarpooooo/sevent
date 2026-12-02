@@ -2,6 +2,7 @@
 
 import { AnimatePresence, m as motion } from "motion/react";
 import { useMemo, useState } from "react";
+import { useDebounced } from "../../lib/useDebounced";
 import { Pager, ROWS, useGridColumns, usePaged } from "../../components/ui/paging";
 import { Icon } from "../../components/ui/icons";
 import { usePengguna } from "../auth/pengguna";
@@ -25,19 +26,20 @@ export default function WorkshopView() {
   const me = usePengguna();
   const [filter, setFilter] = useState<Filter>("semua");
   const [q, setQ] = useState("");
+  const dq = useDebounced(q);
   const today = useToday();
 
   const list = useMemo(() => {
-    const s = q.trim().toLowerCase();
+    const s = dq.trim().toLowerCase();
     return [...all]
       .filter((w) => (filter === "buka" ? w.status === "buka" && w.date >= today : filter === "gratis" ? w.price === 0 : true))
       .filter((w) => !s || `${w.title} ${w.organizer} ${w.venue} ${w.address}`.toLowerCase().includes(s))
       // yang masih bisa diikuti dulu, lalu tanggal terdekat
       .sort((a, b) => Number(a.status !== "buka" || a.date < today) - Number(b.status !== "buka" || b.date < today) || a.date.localeCompare(b.date));
-  }, [all, filter, q, today]);
+  }, [all, filter, dq, today]);
 
   const cols = useGridColumns({ sm: 2, lg: 3 });
-  const [anchor, paged] = usePaged(list, cols * ROWS, `${filter}|${q}`);
+  const [anchor, paged] = usePaged(list, cols * ROWS, `${filter}|${dq}`);
 
   return (
     <section aria-label="Workshop" className="pt-[72px]">

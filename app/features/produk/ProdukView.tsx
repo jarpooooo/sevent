@@ -4,6 +4,7 @@ import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useDebounced } from "../../lib/useDebounced";
 import MosaicCover from "../../components/mosaic/MosaicCover";
 import { Icon } from "../../components/ui/icons";
 import { LoadMore, Pager, ROWS, useGridColumns, usePaged } from "../../components/ui/paging";
@@ -98,14 +99,15 @@ export default function ProdukView() {
   const orders = useProductOrders();
   const me = usePengguna();
   const [q, setQ] = useState("");
+  const dq = useDebounced(q);
 
   const list = useMemo(() => {
-    const s = q.trim().toLowerCase();
+    const s = dq.trim().toLowerCase();
     return products.filter((p) => p.status === "aktif").filter((p) => !s || `${p.name} ${p.seller} ${p.description}`.toLowerCase().includes(s));
-  }, [products, q]);
+  }, [products, dq]);
 
   const cols = useGridColumns({ sm: 2, lg: 3, xl: 4 });
-  const [anchor, paged] = usePaged(list, cols * ROWS, q);
+  const [anchor, paged] = usePaged(list, cols * ROWS, dq);
 
   return (
     <section aria-label="Produk" className="pt-[72px]">

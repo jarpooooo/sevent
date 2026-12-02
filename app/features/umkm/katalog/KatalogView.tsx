@@ -3,6 +3,7 @@
 import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { useDebounced } from "../../../lib/useDebounced";
 import { Icon } from "../../../components/ui/icons";
 import { Pager, ROWS, useGridColumns, usePaged } from "../../../components/ui/paging";
 import { LotCard, LotRow } from "./LotCard";
@@ -45,6 +46,7 @@ export default function KatalogView({ lots: seedLots }: { lots: Lot[] }) {
   const lots = CLOUD ? cloudLots : seedLots;
   const [tab, setTab] = useState<Tab>("tetap");
   const [query, setQuery] = useState("");
+  const dq = useDebounced(query);
   const [cat, setCat] = useState<Category | "semua">("semua");
   const [material, setMaterial] = useState<"semua" | Material>("semua");
   const [grade, setGrade] = useState<"semua" | Grade>("semua");
@@ -75,14 +77,14 @@ export default function KatalogView({ lots: seedLots }: { lots: Lot[] }) {
         category: cat,
         material,
         grade,
-        q: query,
+        q: dq,
       }),
-    [lots, tab, cat, material, grade, query],
+    [lots, tab, cat, material, grade, dq],
   );
 
   // Satu halaman paling banyak 3 baris: tampilan kotak = kolom layar x 3 kartu, tampilan daftar = 3 baris
   const cols = useGridColumns({ sm: 2, lg: 3, xl: 4 });
-  const [anchor, paged] = usePaged(results, view === "kotak" ? cols * ROWS : ROWS, `${tab}|${cat}|${material}|${grade}|${query}|${view}`);
+  const [anchor, paged] = usePaged(results, view === "kotak" ? cols * ROWS : ROWS, `${tab}|${cat}|${material}|${grade}|${dq}|${view}`);
 
   const copy = COPY[tab];
   const filtered = material !== "semua" || grade !== "semua";

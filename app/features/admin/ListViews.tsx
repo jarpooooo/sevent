@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useDebounced } from "../../lib/useDebounced";
 import { isKawasanBerikat, SEKTOR_LABEL } from "../akun/profil";
 import { activeTickets, seatsLeft, type Workshop } from "../../lib/domain/workshop";
 import { num, rupiah } from "../../lib/format";
@@ -30,6 +31,7 @@ const VCHIPS: VStatus[] = ["ok", "menunggu", "revisi", "belum"];
 export function ListAkun({ kind }: { kind: Kind }) {
   const items = useAkun(kind);
   const [q, setQ] = useState("");
+  const dq = useDebounced(q);
   const [chip, setChip] = useState("semua");
   const [sort, setSort] = useState("baru");
   const umkm = kind === "umkm";
@@ -37,13 +39,13 @@ export function ListAkun({ kind }: { kind: Kind }) {
   const rows = useMemo(() => {
     const f = filterRows(
       items,
-      q,
+      dq,
       chip,
       (a) => `${a.p.business} ${a.p.person} ${kotaOf(a.p)} ${a.p.provinsi ?? ""} ${a.p.needs?.fabric ?? ""} ${a.p.pabrik?.jenisSisa ?? ""} ${a.id}`,
       (a) => vstatus(a.p),
     );
     return [...f].sort((a, b) => (sort === "nama" ? (a.p.business ?? "").localeCompare(b.p.business ?? "") : String(b.joined).localeCompare(String(a.joined))));
-  }, [items, q, chip, sort]);
+  }, [items, dq, chip, sort]);
 
   const chips = [{ v: "semua", t: "Semua", n: items.length }, ...VCHIPS.map((v) => ({ v, t: V_LABEL[v], n: items.filter((a) => vstatus(a.p) === v).length }))];
   const W = umkm ? "minmax(0,1.5fr) 130px minmax(0,1.1fr) 150px 110px" : "minmax(0,1.5fr) 130px minmax(0,1.3fr) 130px 110px";
@@ -192,6 +194,7 @@ export function ListPesanan() {
   const tahap = params.get("tahap");
   const [tab, setTab] = useState<string>(tabParam === "lot" || tabParam === "produk" ? tabParam : tahap && /^[0-5]$/.test(tahap) ? "lot" : "semua");
   const [q, setQ] = useState("");
+  const dq = useDebounced(q);
   const [chip, setChip] = useState(tahap && /^[0-5]$/.test(tahap) ? tahap : "semua");
   const [sort, setSort] = useState("baru");
 
@@ -231,13 +234,13 @@ export function ListPesanan() {
   const rows = useMemo(() => {
     const f = filterRows(
       dalamTab,
-      q,
+      dq,
       chip,
       (r) => `${r.id} ${r.judul} ${r.pembeli} ${r.penjual} ${r.tahap}`,
       (r) => (tab === "lot" ? String(r.pesanan?.o.status) : tab === "produk" ? (PRODUK_TAHAP.find((x) => ORDER_STATUS_LABEL[x] === r.tahap) ?? "") : r.grup),
     );
     return [...f].sort((a, b) => (sort === "nilai" ? b.total - a.total : b.tanggal.localeCompare(a.tanggal)));
-  }, [dalamTab, q, chip, sort, tab]);
+  }, [dalamTab, dq, chip, sort, tab]);
 
   const chips =
     tab === "lot"
@@ -324,11 +327,12 @@ const PG_CHIPS: PenggunaStatus[] = ["aktif", "belum", "ditangguhkan"];
 export function ListPengguna() {
   const items = usePenggunaAdmin();
   const [q, setQ] = useState("");
+  const dq = useDebounced(q);
   const [chip, setChip] = useState("semua");
   const [sort, setSort] = useState("baru");
 
   const rows = useMemo(() => {
-    const k = q.trim().toLowerCase();
+    const k = dq.trim().toLowerCase();
     const f = items.filter((u) => {
       const okChip =
         chip === "semua"
@@ -345,7 +349,7 @@ export function ListPengguna() {
       if (sort === "transaksi") return b.ticketCount + b.orderCount - (a.ticketCount + a.orderCount);
       return b.akun.createdAt.localeCompare(a.akun.createdAt);
     });
-  }, [items, q, chip, sort]);
+  }, [items, dq, chip, sort]);
 
   const aktifCount = items.filter((u) => u.status === "aktif").length;
   const belumCount = items.filter((u) => u.status === "belum").length;
@@ -447,15 +451,16 @@ export function ListWorkshop() {
   const today = useToday();
   const tahap = useSearchParams().get("tahap");
   const [q, setQ] = useState("");
+  const dq = useDebounced(q);
   const [chip, setChip] = useState(WS_TAHAP.some((t) => t.v === tahap) ? (tahap as string) : "semua");
   const [sort, setSort] = useState("jadwal");
 
   const stat = (w: Workshop) => workshopTahap(w, tickets, today);
   const rows = useMemo(() => {
-    const f = filterRows(items, q, chip, (w) => `${w.title} ${w.organizer} ${w.venue} ${w.address} ${w.id}`, stat);
+    const f = filterRows(items, dq, chip, (w) => `${w.title} ${w.organizer} ${w.venue} ${w.address} ${w.id}`, stat);
     return [...f].sort((a, b) => (sort === "nama" ? a.title.localeCompare(b.title) : sort === "harga" ? b.price - a.price : b.date.localeCompare(a.date)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, tickets, q, chip, sort, today]);
+  }, [items, tickets, dq, chip, sort, today]);
 
   const chips = [
     { v: "semua", t: "Semua", n: items.length },

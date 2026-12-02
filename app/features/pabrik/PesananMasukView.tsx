@@ -5,6 +5,7 @@ import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useDebounced } from "../../lib/useDebounced";
 import MosaicLoop from "../../components/mosaic/MosaicLoop";
 import { Icon } from "../../components/ui/icons";
 import { Row, StatusPill, Table } from "../../components/ui/table";
@@ -80,16 +81,17 @@ export default function PesananMasukView() {
   const [tab, setTab] = useState<Tab>("semua");
   const [grade, setGrade] = useState<"semua" | Grade>("semua");
   const [query, setQuery] = useState("");
+  const dq = useDebounced(query);
   const live = all.filter((r) => r.live).length;
 
   const counts = useMemo(() => ({ semua: all.length, berbayar: all.filter((r) => !r.gratis).length, free: all.filter((r) => r.gratis).length }), [all]);
   const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = dq.trim().toLowerCase();
     return all
       .filter((r) => (tab === "semua" ? true : tab === "free" ? r.gratis : !r.gratis))
       .filter((r) => grade === "semua" || r.grade === grade)
       .filter((r) => !q || `${r.id} ${r.buyer} ${r.lot}`.toLowerCase().includes(q));
-  }, [all, tab, grade, query]);
+  }, [all, tab, grade, dq]);
 
   const pick = (t: Tab) => {
     setTab(t);
