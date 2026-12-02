@@ -125,6 +125,12 @@ export function LotCard({ lot, index = 0, aboveFold = false }: { lot: Lot; index
           origin={{ x: 0.5, y: 0.5 }}
           className="absolute inset-0"
         />
+        {lot.video && (
+          <span className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 rounded-[2px] bg-inverse/85 px-2 py-1 text-[11px] font-medium text-on-dark">
+            <Icon name="play-circle" size={13} />
+            Video
+          </span>
+        )}
         {/* Penanda grade di pojok kanan atas (menggantikan tanda plus) */}
         <span className="absolute right-0 top-0 z-10">
           <GradeTile lot={lot} />

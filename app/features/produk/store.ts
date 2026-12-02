@@ -127,7 +127,7 @@ const poToBatch = (o: ProductOrder) => {
 export const useProducts = () => useSyncExternalStore(pr.subscribe, pr.read, () => (CLOUD ? EMPTY_PR : SEED));
 export const useProductOrders = () => useSyncExternalStore(po.subscribe, po.read, () => (CLOUD ? EMPTY_PO : SEED_ORDERS));
 
-export type ProductInput = Pick<Product, "name" | "description" | "image" | "price" | "stock" | "unit" | "status"> & Partial<Pick<Product, "pickup" | "specs">>;
+export type ProductInput = Pick<Product, "name" | "description" | "image" | "price" | "stock" | "unit" | "status"> & Partial<Pick<Product, "pickup" | "specs" | "crop" | "video">>;
 
 /** Batas spesifikasi buatan penjual: baris kiri (nama) dan kanan (isi). */
 export const SPEC_MAX = 12;

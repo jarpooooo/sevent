@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "../../../../components/ui/icons";
 import MosaicCover from "../../../../components/mosaic/MosaicCover";
 import type { Lot } from "../../../../lib/domain/types";
+import VideoPlayer from "../../../../components/ui/VideoPlayer";
 
 /* ───────── Galeri: hanya foto keseluruhan yang sudah ada, sisanya "Belum ada" seperti di Figma ───────── */
 const THUMBS = ["Keseluruhan", "Tekstur", "Ukuran potongan", "Timbangan", "Identitas lot"];
@@ -13,9 +14,13 @@ export default function Gallery({ lot }: { lot: Lot }) {
   // foto tiap kotak kecil: Keseluruhan, Tekstur, Ukuran potongan, Timbangan (belum ada), Identitas lot
   const shots: (string | undefined)[] = [lot.photo, lot.gallery?.tekstur, lot.gallery?.skala, undefined, lot.gallery?.kode];
   const [pick, setPick] = useState(0);
+  const [video, setVideo] = useState(false);
   const main = shots[pick] ?? lot.photo;
   return (
     <div>
+      {lot.video && video ? (
+        <VideoPlayer src={lot.video} label={`Video lot ${lot.code}`} className="aspect-[16/9] lg:aspect-auto lg:h-[414px]" />
+      ) : (
       <div className="relative aspect-[16/9] overflow-hidden rounded-[2px] bg-inverse lg:aspect-auto lg:h-[414px]">
         <Image
           key={main}
@@ -41,6 +46,7 @@ export default function Gallery({ lot }: { lot: Lot }) {
           Lot {lot.code}
         </span>
       </div>
+      )}
 
       <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:gap-2">
         {THUMBS.map((t, i) => (
@@ -49,9 +55,12 @@ export default function Gallery({ lot }: { lot: Lot }) {
               <button
                 type="button"
                 aria-label={`Lihat foto ${t}`}
-                aria-pressed={pick === i}
-                onClick={() => setPick(i)}
-                className={`relative block h-[78px] w-full overflow-hidden rounded-[2px] border ${pick === i ? "border-brand" : "border-line opacity-80 hover:opacity-100"}`}
+                aria-pressed={!video && pick === i}
+                onClick={() => {
+                  setPick(i);
+                  setVideo(false);
+                }}
+                className={`relative block h-[78px] w-full overflow-hidden rounded-[2px] border ${!video && pick === i ? "border-brand" : "border-line opacity-80 hover:opacity-100"}`}
               >
                 <Image
                   src={shots[i]!}
@@ -71,11 +80,27 @@ export default function Gallery({ lot }: { lot: Lot }) {
           </li>
         ))}
         <li>
-          <div className="flex h-[78px] flex-col items-center justify-center gap-1 rounded-[2px] border border-line bg-panel text-[11px] text-text-muted">
-            <Icon name="play-circle" size={24} />
-            Belum ada
-          </div>
-          <p className="mt-2 text-[11px] font-medium text-text-muted">Video 10–20 dtk</p>
+          {lot.video ? (
+            <button
+              type="button"
+              aria-label="Putar video lot"
+              aria-pressed={video}
+              onClick={() => setVideo(true)}
+              className={`relative flex h-[78px] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-[2px] border bg-inverse text-[11px] text-on-dark ${video ? "border-brand" : "border-line opacity-90 hover:opacity-100"}`}
+            >
+              <Image src={lot.photo} alt="" fill sizes="116px" className="object-cover opacity-40" style={{ objectPosition: lot.focus }} />
+              <span className="relative flex flex-col items-center gap-1">
+                <Icon name="play-circle" size={26} />
+                Putar
+              </span>
+            </button>
+          ) : (
+            <div className="flex h-[78px] flex-col items-center justify-center gap-1 rounded-[2px] border border-line bg-panel text-[11px] text-text-muted">
+              <Icon name="play-circle" size={24} />
+              Belum ada
+            </div>
+          )}
+          <p className="mt-2 text-[11px] font-medium text-text-muted">Video lot</p>
         </li>
       </ul>
       <p className="mt-3 text-[12px] text-text-muted">Foto &amp; video lot. Gambar contoh, foto asli dari pabrik menyusul.</p>

@@ -80,6 +80,8 @@ export type Lot = {
   /** harga tetap per satuan */
   price?: number;
   photo: string;
+  /** video lot (opsional): alamat berkas di penyimpanan */
+  video?: string;
   /** object-position foto; foto yang sama dipotong berbeda untuk lot berbeda */
   focus: string;
   alt: string;

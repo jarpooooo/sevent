@@ -78,7 +78,6 @@ export default function UmkmDemo() {
 
   const showList = focused && !region && matches.length > 0;
   const pct = ((kg - 10) / (500 - 10)) * 100;
-  const f = Math.min(1.25, 0.3 + (0.7 * kg) / 200);
 
   const pick = (r: Region) => {
     if (!r.open) return;
@@ -265,7 +264,7 @@ export default function UmkmDemo() {
         </p>
       </div>
 
-      {/* Foto + penanda kebutuhan */}
+      {/* Foto dengan mosaik */}
       <div className="relative min-h-[360px] flex-1 overflow-hidden rounded-[2px] lg:min-h-[560px]">
         <Image
           src="/images/umkm.webp"
@@ -277,40 +276,6 @@ export default function UmkmDemo() {
         {/* Mosaik pelan yang berulang tanpa henti; frekuensi gerak dikurangi (slow) supaya tidak ramai */}
         <MosaicLoop cols={7} rows={6} seed={31} slow={3} line={1} className="absolute inset-0 hidden sm:block" />
         <MosaicLoop cols={4} rows={4} seed={32} slow={3} line={1} className="absolute inset-0 sm:hidden" />
-        <AnimatePresence>
-          {region && (
-            <motion.div
-              key="penanda"
-              aria-hidden="true"
-              className="absolute left-[23.6%] top-[32.5%] border border-dashed border-on-dark"
-              initial={{ opacity: 0, width: "0%", height: "0%" }}
-              animate={{
-                opacity: 1,
-                width: `${52.7 * f}%`,
-                height: `${58 * f}%`,
-                transition: { type: "spring", stiffness: 170, damping: 26 },
-              }}
-              exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            >
-              <span className="absolute -top-[26px] left-0 whitespace-nowrap bg-card/90 px-2.5 py-1 text-[12px] md:text-[13px]">
-                {region.name}, {kg} kg
-              </span>
-              {[
-                [100, 38],
-                [52, 78],
-                [90, 74],
-              ].map(([x, y], i) => (
-                <motion.span
-                  key={i}
-                  className="absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-on-dark bg-inverse"
-                  style={{ left: `${x}%`, top: `${y}%` }}
-                  initial={{ scale: 0.75, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1, transition: { delay: 0.25 + i * 0.08, ease: EASE, duration: 0.28 } }}
-                />
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     </section>
   );

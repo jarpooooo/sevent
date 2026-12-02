@@ -30,6 +30,19 @@ export type Product = {
   pickup?: string;
   /** spesifikasi buatan penjual: baris kiri (nama) dan kanan (isi) */
   specs?: { k: string; v: string }[];
+  /** pengaturan foto di daftar produk: zoom (1 sampai CROP_MAX) dan titik fokus x, y dalam persen */
+  crop?: ProductCrop;
+  /** video katalog (satu, opsional): alamat berkas di penyimpanan */
+  video?: string;
+};
+
+export type ProductCrop = { zoom: number; x: number; y: number };
+export const CROP_DEFAULT: ProductCrop = { zoom: 1, x: 50, y: 50 };
+export const CROP_MAX = 3;
+/** Gaya zoom di sekitar titik fokus; dipakai kartu produk dan pratinjau di formulir. */
+export const cropStyle = (c?: ProductCrop): { transform: string; transformOrigin: string } => {
+  const z = c ? Math.min(CROP_MAX, Math.max(1, c.zoom)) : 1;
+  return { transform: `scale(${z})`, transformOrigin: `${c?.x ?? 50}% ${c?.y ?? 50}%` };
 };
 
 /**

@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import MosaicCover from "../../components/mosaic/MosaicCover";
 import { Icon } from "../../components/ui/icons";
+import { chipClass } from "../../components/ui/tabs";
+import VideoPlayer from "../../components/ui/VideoPlayer";
 import { inputBox, panel } from "../../components/ui/styles";
 import { PRODUCT_BLOCK_LABEL, productBlock, stockLeft } from "../../lib/domain/commerce";
 import { rupiah } from "../../lib/format";
@@ -33,6 +35,7 @@ export default function ProdukDetailView() {
   const allProducts = useProducts();
   const p = allProducts.find((x) => x.id === id);
   const [qty, setQty] = useState(1);
+  const [media, setMedia] = useState<"foto" | "video">("foto");
   const [tried, setTried] = useState(false);
 
   if (!hydrated) return <PageSkeleton />;
@@ -74,10 +77,26 @@ export default function ProdukDetailView() {
 
         <div className="mt-7 grid grid-cols-[minmax(0,1fr)] items-start gap-x-[60px] gap-y-10 lg:grid-cols-[minmax(0,1fr)_480px]">
           <div className="flex min-w-0 flex-col gap-10">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[2px] bg-inverse">
-              <Image src={p.image} alt={`Foto produk ${p.name}`} fill loading="eager" sizes="(min-width: 1024px) 60vw, 100vw" unoptimized={p.image.startsWith("data:")} className="object-cover" />
-              <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ring-black/10" />
-              <MosaicCover cols={8} rows={6} hidden seed={23} trigger="mount" startDelay={0.1} origin={{ x: 0.3, y: 0.3 }} className="absolute inset-0" />
+            <div>
+              {p.video && (
+                <div role="tablist" aria-label="Foto atau video produk" className="mb-3 flex gap-2">
+                  {(["foto", "video"] as const).map((k) => (
+                    <button key={k} type="button" role="tab" aria-selected={media === k} onClick={() => setMedia(k)} className={`${chipClass(media === k)} gap-1.5`}>
+                      {k === "video" && <Icon name="play-circle" size={15} />}
+                      {k === "foto" ? "Foto" : "Video"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {p.video && media === "video" ? (
+                <VideoPlayer src={p.video} label={`Video produk ${p.name}`} className="aspect-[4/3]" />
+              ) : (
+                <div className="relative aspect-[4/3] overflow-hidden rounded-[2px] bg-inverse">
+                  <Image src={p.image} alt={`Foto produk ${p.name}`} fill loading="eager" sizes="(min-width: 1024px) 60vw, 100vw" unoptimized={p.image.startsWith("data:")} className="object-cover" />
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ring-black/10" />
+                  <MosaicCover cols={8} rows={6} hidden seed={23} trigger="mount" startDelay={0.1} origin={{ x: 0.3, y: 0.3 }} className="absolute inset-0" />
+                </div>
+              )}
             </div>
             <div>
               <h2 className="font-display text-[clamp(24px,2.4vw,30px)] tracking-[-0.02em]">Deskripsi</h2>

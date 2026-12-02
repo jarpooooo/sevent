@@ -17,6 +17,7 @@ import { num, rupiah } from "../../lib/format";
 import { uploadMediaImage } from "../../lib/supabase-storage";
 import { customsComplete, EMPTY_CUSTOMS, saveLotCustoms } from "./lotdoc";
 import FotoSlot from "./FotoSlot";
+import VideoField from "../../components/ui/VideoField";
 import KanalJual, { KANAL_AWAL, type Kanal, kanalErrors, kanalHarga, kanalLabel } from "./KanalJual";
 import { CLOUD } from "../../lib/cloud/config";
 import { readSession } from "../auth/session";
@@ -109,6 +110,7 @@ export default function TambahLotView() {
   // Foto bukti (4 slot) dan thumbnail pratinjau. Kosong dulu: kotak placeholder, lalu tombol pilih foto.
   const [fotos, setFotos] = useState<(string | null)[]>([null, null, null, null]);
   const [thumb, setThumb] = useState<string | null>(null);
+  const [video, setVideo] = useState<string | undefined>(undefined);
   const [fotoErr, setFotoErr] = useState("");
   const urls = useRef<string[]>([]);
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
@@ -219,6 +221,7 @@ export default function TambahLotView() {
         model: "tetap",
         ...(connect ? {} : { price: digits(kanal.harga) }),
         photo,
+        ...(video ? { video } : {}),
         ...(fotos[1] || fotos[2] || fotos[3]
           ? { gallery: { ...(fotos[1] ? { tekstur: fotos[1] } : {}), ...(fotos[2] ? { skala: fotos[2] } : {}), ...(fotos[3] ? { kode: fotos[3] } : {}) } }
           : {}),
@@ -455,10 +458,7 @@ export default function TambahLotView() {
                 {fotoErr}
               </p>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[2px] border border-line bg-card px-[15px] py-3">
-                <span className="text-[13px] font-medium">Video 10 sampai 20 detik (opsional)</span>
-                <span className="text-[13px] text-text-muted">Tunjukkan tumpukan dari dekat. Tidak wajib.</span>
-              </div>
+              <VideoField label="Video lot" hint="Tunjukkan tumpukan dari dekat, mp4, webm, atau mov" value={video} onChange={setVideo} folder="lots" />
 
               <fieldset>
                 <legend className="block text-[12px] font-medium leading-[15px] text-text-muted">Checklist sebelum kirim</legend>

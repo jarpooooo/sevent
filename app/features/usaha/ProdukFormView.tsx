@@ -1,12 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { Icon } from "../../components/ui/icons";
 import ImagePicker, { PRODUCT_PRESETS } from "../../components/ui/ImagePicker";
+import VideoField from "../../components/ui/VideoField";
 import { inputBox } from "../../components/ui/styles";
 import { Field, Grid, Section } from "../akun/FormParts";
+import CropCard from "./CropCard";
+import { CROP_DEFAULT, type ProductCrop } from "../../lib/domain/commerce";
 import PabrikPage from "../pabrik/PabrikPage";
 import { productErrors, type ProductInput, saveProduct, SPEC_MAX, useProducts } from "../produk/store";
 import { useProfil } from "../akun/profil";
@@ -53,6 +57,9 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
     unit: initial.unit,
     status: initial.status,
   }));
+  const [video, setVideo] = useState<string | undefined>(initial.video);
+  const [crop, setCrop] = useState<ProductCrop>(initial.crop ?? CROP_DEFAULT);
+  const cropBerubah = crop.zoom !== CROP_DEFAULT.zoom || crop.x !== CROP_DEFAULT.x || crop.y !== CROP_DEFAULT.y || !!initial.crop;
   const pickup = pickupEdit ?? initial.pickup ?? alamatUsaha;
   const addRow = (k = "") => {
     if (specRows.length >= SPEC_MAX) return;
@@ -63,8 +70,11 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
   const [tried, setTried] = useState(false);
   const [note, setNote] = useState("");
   const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((p) => ({ ...p, [k]: v }));
-  const full: ProductInput = { ...f, pickup, specs: specRows.map(({ k, v }) => ({ k, v })) };
+  const full: ProductInput = { ...f, pickup, specs: specRows.map(({ k, v }) => ({ k, v })), ...(cropBerubah ? { crop } : {}), ...(video ? { video } : {}) };
   const errs = tried ? productErrors(full) : {};
+  const kartu = (
+    <CropCard image={f.image} crop={crop} onChange={setCrop} name={f.name} price={f.price} unit={f.unit} seller={seller} />
+  );
 
   const akses = useAkses();
   const belumVerifikasi = akses.ok === false;
@@ -95,6 +105,7 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
         </Link>
       }
     >
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <form noValidate onSubmit={submit} className="grid max-w-[900px] gap-6">
         {belumVerifikasi && <AksesBanner tahan={akses.tahan} />}
         <Section title="Informasi produk" desc="Nama, deskripsi, dan foto yang dilihat pembeli.">
@@ -104,7 +115,25 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
           <Field label="Deskripsi" error={errs.description} hint="Ukuran, bahan, dan cara perawatan." htmlFor={fid("description")}>
             <textarea id={fid("description")} rows={4} className={`${inputBox} h-auto resize-y py-3 leading-6`} value={f.description} onChange={(e) => set("description", e.target.value)} aria-invalid={!!errs.description} />
           </Field>
+          <div>
+            <p className="text-[14px] font-medium">Pratinjau di halaman produk</p>
+            <div className="relative mt-2 aspect-[4/3] max-w-[560px] overflow-hidden rounded-[2px] bg-inverse">
+              <Image src={f.image} alt="Pratinjau foto produk" fill sizes="560px" unoptimized className="object-cover" />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10" />
+              {video && (
+                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-[2px] bg-inverse/85 px-2.5 py-1.5 text-[12px] font-medium text-on-dark">
+                  <Icon name="play-circle" size={14} />
+                  Ada video
+                </span>
+              )}
+            </div>
+          </div>
           <ImagePicker label="Foto produk" value={f.image} onChange={(src) => set("image", src)} onError={setNote} folder="products" presets={PRODUCT_PRESETS} />
+          <VideoField label="Video produk" hint="Tunjukkan produk dari dekat, mp4, webm, atau mov" value={video} onChange={setVideo} folder="products" />
+          <div className="xl:hidden">
+            <p className="mb-3 text-[14px] font-medium">Di daftar produk</p>
+            <div className="max-w-[380px]">{kartu}</div>
+          </div>
         </Section>
 
         <Section title="Spesifikasi" desc="Tambahkan rincian produk dengan nama di kiri dan isinya di kanan, mis. Bahan: denim daur ulang. Tampil sebagai tabel di halaman produk.">
@@ -191,6 +220,15 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
           </p>
         </div>
       </form>
+
+      <aside aria-label="Tampilan di daftar produk" className="hidden xl:sticky xl:top-[96px] xl:block">
+        <div className="rounded-[2px] border border-border bg-panel p-5">
+          <h2 className="font-display text-[22px] tracking-[-0.02em]">Tampilan di daftar produk</h2>
+          <p className="mt-1 mb-5 text-[13px] leading-5 text-text-muted">Begini kartu produkmu tampil di halaman Produk. Geser foto dan atur zoom sampai pas.</p>
+          {kartu}
+        </div>
+      </aside>
+      </div>
     </PabrikPage>
   );
 }

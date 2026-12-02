@@ -17,9 +17,14 @@ export type UploadOutcome =
   | { ok: true; url: string; via: "supabase" | "local" }
   | { ok: false; error: string };
 
+/** Batas video katalog: cukup untuk menunjukkan produk atau tumpukan kain, dan muat di batas unggah Supabase gratis. */
+export const VIDEO_MAX_MB = 30;
+export const VIDEO_MAX_SEC = 60;
+const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
+
 const sanitizeExt = (file: File) => {
   const fromName = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (fromName && ["jpg", "jpeg", "png", "webp", "avif", "gif"].includes(fromName)) return fromName;
+  if (fromName && ["jpg", "jpeg", "png", "webp", "avif", "gif", "mp4", "webm", "mov"].includes(fromName)) return fromName;
   const fromMime = file.type.split("/")[1]?.toLowerCase().replace(/[^a-z0-9]/g, "");
   return fromMime || "jpg";
 };
@@ -111,4 +116,14 @@ export async function uploadMediaImage(
   } catch {
     return { ok: false, error: "Gagal membaca berkas gambar." };
   }
+}
+
+/** Unggah satu video katalog ke Supabase Storage. Tanpa cadangan lokal: video terlalu besar untuk disimpan di browser. */
+export async function uploadMediaVideo(file: File, folder: MediaFolder): Promise<UploadOutcome> {
+  const type = file.type || (file.name.toLowerCase().endsWith(".mov") ? "video/quicktime" : "");
+  if (!VIDEO_TYPES.includes(type)) return { ok: false, error: "Berkas harus video mp4, webm, atau mov." };
+  if (file.size > VIDEO_MAX_MB * 1024 * 1024) return { ok: false, error: `Ukuran video maksimal ${VIDEO_MAX_MB} MB.` };
+  const remote = await trySupabaseUpload(file, folder);
+  if (remote) return { ok: true, url: remote, via: "supabase" };
+  return { ok: false, error: "Video belum bisa tersimpan di penyimpanan online. Periksa koneksi lalu coba lagi." };
 }

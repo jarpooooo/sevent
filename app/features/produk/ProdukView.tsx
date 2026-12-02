@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import MosaicCover from "../../components/mosaic/MosaicCover";
 import { Icon } from "../../components/ui/icons";
 import { Pager, ROWS, useGridColumns, usePaged } from "../../components/ui/paging";
-import { type Product, type ProductOrder, stockLeft } from "../../lib/domain/commerce";
+import { cropStyle, type Product, type ProductOrder, stockLeft } from "../../lib/domain/commerce";
 import { num, rupiah } from "../../lib/format";
 import { usePengguna } from "../auth/pengguna";
 import { EASE, VerifyBanner } from "../workshop/ui";
@@ -39,18 +39,27 @@ export function ProductCard({ p, orders, index = 0, aboveFold = false }: { p: Pr
         className="pointer-events-none absolute inset-0 z-20 rounded-[2px] border-2 border-transparent transition-colors duration-300 group-hover:border-brand group-focus-visible:border-brand"
       />
       <div className="relative h-[200px] overflow-hidden rounded-[2px] bg-inverse">
-        <Image
-          src={p.image}
-          alt={p.name}
-          fill
-          loading={aboveFold ? "eager" : "lazy"}
-          fetchPriority={aboveFold && index === 0 ? "high" : "auto"}
-          sizes="(min-width: 1280px) 22vw, (min-width: 640px) 46vw, 92vw"
-          unoptimized={p.image.startsWith("data:")}
-          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
-        />
+        <div className="absolute inset-0" style={cropStyle(p.crop)}>
+          <Image
+            src={p.image}
+            alt={p.name}
+            fill
+            loading={aboveFold ? "eager" : "lazy"}
+            fetchPriority={aboveFold && index === 0 ? "high" : "auto"}
+            sizes="(min-width: 1280px) 22vw, (min-width: 640px) 46vw, 92vw"
+            unoptimized={p.image.startsWith("data:")}
+            className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
+            style={{ objectPosition: `${p.crop?.x ?? 50}% ${p.crop?.y ?? 50}%` }}
+          />
+        </div>
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ring-black/10" />
         <MosaicCover cols={4} rows={3} hidden seed={index + 21} trigger="inView" startDelay={0.05 + (index % 4) * 0.08} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
+        {p.video && (
+          <span className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 rounded-[2px] bg-inverse/85 px-2 py-1 text-[11px] font-medium text-on-dark">
+            <Icon name="play-circle" size={13} />
+            Video
+          </span>
+        )}
         <span
           aria-hidden="true"
           className="absolute right-0 top-0 z-10 flex size-14 items-center justify-center bg-surface text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-surface group-focus-visible:bg-brand group-focus-visible:text-surface"
