@@ -1,0 +1,259 @@
+// Edge Function pembayaran Midtrans (Snap) untuk Kainara (Supabase, Deno).
+//
+// Tiga pintu masuk, satu URL:
+//  1. { action: "create", kind, id }  header Authorization: token Firebase. Membuat transaksi Snap dan mengembalikan token-nya.
+//     Jumlah ditentukan dari dokumen di Firestore, bukan dari klien.
+//  2. { action: "sync", kind, id }    header Authorization: token Firebase. Menanyakan status ke Midtrans lalu menerapkannya
+//     (dipanggil setelah Snap selesai, supaya status berubah walau webhook belum sampai).
+//  3. Notifikasi Midtrans (body berisi signature_key). Tanda tangan diperiksa, lalu status dikonfirmasi ulang ke API Midtrans.
+//
+// Secret (supabase secrets set ...):
+//   MIDTRANS_SERVER_KEY, MIDTRANS_PRODUCTION ("true" untuk produksi; selain itu sandbox),
+//   FIREBASE_PROJECT_ID, FIREBASE_SERVICE_ACCOUNT (sudah ada dari verify-email)
+// Deploy dengan --no-verify-jwt: pemanggil adalah Firebase (token Firebase) dan Midtrans (tanpa token).
+import { createRemoteJWKSet, importPKCS8, jwtVerify, SignJWT } from "npm:jose@5";
+
+const PROJECT = Deno.env.get("FIREBASE_PROJECT_ID") ?? "";
+const SERVER_KEY = Deno.env.get("MIDTRANS_SERVER_KEY") ?? "";
+const PROD = Deno.env.get("MIDTRANS_PRODUCTION") === "true";
+const SNAP_URL = PROD ? "https://app.midtrans.com/snap/v1/transactions" : "https://app.sandbox.midtrans.com/snap/v1/transactions";
+const API_URL = PROD ? "https://api.midtrans.com/v2" : "https://api.sandbox.midtrans.com/v2";
+const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
+const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+type Kind = "workshop" | "produk" | "lot";
+const COLLECTION: Record<Kind, string> = { workshop: "workshop_tickets", produk: "product_orders", lot: "orders" };
+const isKind = (k: unknown): k is Kind => k === "workshop" || k === "produk" || k === "lot";
+
+/* ---------- Firestore (service account) ---------- */
+async function googleAccessToken() {
+  const sa = JSON.parse(Deno.env.get("FIREBASE_SERVICE_ACCOUNT") ?? "{}");
+  const key = await importPKCS8(String(sa.private_key), "RS256");
+  const assertion = await new SignJWT({ scope: "https://www.googleapis.com/auth/datastore" })
+    .setProtectedHeader({ alg: "RS256", typ: "JWT" })
+    .setIssuer(sa.client_email)
+    .setSubject(sa.client_email)
+    .setAudience("https://oauth2.googleapis.com/token")
+    .setIssuedAt()
+    .setExpirationTime("55m")
+    .sign(key);
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error("token google gagal");
+  return String(j.access_token);
+}
+
+// deno-lint-ignore no-explicit-any
+type FsValue = any;
+function decode(v: FsValue): unknown {
+  if (v == null) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields ?? {}).map(([k, x]) => [k, decode(x)]));
+  if ("arrayValue" in v) return (v.arrayValue.values ?? []).map(decode);
+  return null;
+}
+const decodeDoc = (d: { fields?: Record<string, FsValue> }) => Object.fromEntries(Object.entries(d.fields ?? {}).map(([k, x]) => [k, decode(x)])) as Record<string, any>; // deno-lint-ignore-line no-explicit-any
+
+async function readDoc(token: string, kind: Kind, id: string) {
+  const r = await fetch(`${FS}/${COLLECTION[kind]}/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`baca dokumen gagal ${r.status}`);
+  return decodeDoc(await r.json());
+}
+
+async function patchDoc(token: string, kind: Kind, id: string, fields: Record<string, FsValue>) {
+  const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join("&");
+  const r = await fetch(`${FS}/${COLLECTION[kind]}/${encodeURIComponent(id)}?${mask}&currentDocument.exists=true`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ fields }),
+  });
+  if (!r.ok) throw new Error(`tulis dokumen gagal ${r.status}`);
+}
+
+async function notify(token: string, to: string, t: string, d: string, href: string) {
+  if (!to) return;
+  await fetch(`${FS}/notifications`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: { to: { stringValue: to }, t: { stringValue: t }, d: { stringValue: d }, href: { stringValue: href }, at: { stringValue: new Date().toISOString() } } }),
+  }).catch(() => {});
+}
+
+const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
+
+/* ---------- Tagihan: dibaca dari dokumen, bukan dari klien ---------- */
+type Bill = { buyerId: string; sellerId: string; amount: number; title: string; email: string; name: string; open: boolean; expiresMs?: number };
+// deno-lint-ignore no-explicit-any
+function billOf(kind: Kind, d: Record<string, any>): Bill {
+  if (kind === "workshop") {
+    return { buyerId: d.userId, sellerId: d.ownerId, amount: Number(d.amount) * Number(d.qty ?? 1), title: `Tiket workshop ${d.code}`, email: d.email ?? "", name: d.name ?? "", open: d.status === "menunggu", expiresMs: d.expiresMs };
+  }
+  if (kind === "produk") {
+    return { buyerId: d.buyerId, sellerId: d.sellerId, amount: Number(d.amount), title: String(d.title ?? "Produk"), email: "", name: d.name ?? "", open: d.status === "menunggu", expiresMs: d.expiresMs };
+  }
+  return { buyerId: d.buyerId, sellerId: d.sellerId, amount: Number(d.qty) * Number(d.price), title: String(d.title ?? "Lot"), email: d.buyer?.email ?? "", name: d.buyer?.business || d.buyer?.person || "", open: d.status === 0 };
+}
+
+/** Tandai lunas (idempoten). Mengembalikan "paid" bila baru diubah, "already" bila sudah, "closed" bila sudah batal. */
+async function applyPaid(token: string, kind: Kind, id: string): Promise<"paid" | "already" | "closed" | "missing"> {
+  const d = await readDoc(token, kind, id);
+  if (!d) return "missing";
+  const paidNow = new Date().toISOString();
+  if (kind === "lot") {
+    if (d.status >= 1) return "already";
+    if (d.status !== 0) return "closed";
+    await patchDoc(token, kind, id, { status: { integerValue: "1" }, paidAt: { stringValue: paidNow } });
+  } else {
+    if (d.status === "lunas" || d.status === "terdaftar" || d.status === "dikonfirmasi" || d.status === "dikemas" || d.status === "dikirim" || d.status === "diterima") return "already";
+    if (d.status !== "menunggu") return "closed";
+    await patchDoc(token, kind, id, { status: { stringValue: "lunas" }, paidAt: { stringValue: paidNow } });
+  }
+  const b = billOf(kind, d);
+  if (kind === "workshop") {
+    await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${d.workshopTitle ?? "workshop"}. Tiket ${d.code} sudah terbit.`, `/dokumen/pratinjau?jenis=nota-workshop&id=${id}`);
+    await notify(token, b.sellerId, "Pembayaran tiket masuk", `${b.name} membayar ${rupiah(b.amount)} untuk tiket ${d.code}.`, `/pendapatan/detail?jenis=workshop&id=${id}`);
+  } else if (kind === "produk") {
+    await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${b.title}. Penjual menyiapkan pesananmu.`, `/dokumen/pratinjau?jenis=nota-produk&id=${id}`);
+    await notify(token, b.sellerId, "Pesanan produk dibayar", `${b.name} membayar ${rupiah(b.amount)} untuk ${b.title}.`, `/pendapatan/detail?jenis=produk&id=${id}`);
+  } else {
+    await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${b.title}. Pabrik menyiapkan lotmu.`, `/pesanan-saya/detail?id=${id}`);
+    await notify(token, b.sellerId, "Pembayaran pesanan masuk", `${b.name || "UMKM"} membayar pesanan ${id}. Siapkan lotnya.`, `/pesanan-masuk/detail?id=${id}`);
+  }
+  return "paid";
+}
+
+/* ---------- Midtrans ---------- */
+const basic = () => `Basic ${btoa(`${SERVER_KEY}:`)}`;
+const orderIdOf = (kind: Kind, id: string) => `${kind}.${id}.${Date.now().toString(36)}`;
+function parseOrderId(orderId: string): { kind: Kind; id: string } | null {
+  const a = orderId.indexOf(".");
+  const z = orderId.lastIndexOf(".");
+  if (a < 1 || z <= a) return null;
+  const kind = orderId.slice(0, a);
+  return isKind(kind) ? { kind, id: orderId.slice(a + 1, z) } : null;
+}
+
+async function sha512(text: string) {
+  const buf = await crypto.subtle.digest("SHA-512", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+type MtStatus = { transaction_status?: string; fraud_status?: string; gross_amount?: string; order_id?: string; status_code?: string };
+async function midtransStatus(orderId: string): Promise<MtStatus | null> {
+  const r = await fetch(`${API_URL}/${encodeURIComponent(orderId)}/status`, { headers: { Authorization: basic(), Accept: "application/json" } });
+  if (!r.ok) return null;
+  return (await r.json()) as MtStatus;
+}
+const isPaid = (s: MtStatus) => s.transaction_status === "settlement" || (s.transaction_status === "capture" && (s.fraud_status ?? "accept") === "accept");
+
+/** Periksa status di Midtrans untuk satu order_id, cocokkan jumlahnya dengan dokumen, lalu terapkan bila lunas. */
+async function settle(token: string, orderId: string) {
+  const ref = parseOrderId(orderId);
+  if (!ref) return { result: "ignored" as const };
+  const st = await midtransStatus(orderId);
+  if (!st) return { result: "unknown" as const };
+  if (!isPaid(st)) return { result: "pending" as const, status: st.transaction_status };
+  const d = await readDoc(token, ref.kind, ref.id);
+  if (!d) return { result: "missing" as const };
+  if (Math.round(Number(st.gross_amount)) !== billOf(ref.kind, d).amount) return { result: "mismatch" as const };
+  return { result: await applyPaid(token, ref.kind, ref.id) };
+}
+
+async function firebaseUid(req: Request) {
+  const t = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!t) return null;
+  try {
+    const { payload } = await jwtVerify(t, JWKS, { issuer: `https://securetoken.google.com/${PROJECT}`, audience: PROJECT });
+    return String(payload.sub ?? "") || null;
+  } catch {
+    return null;
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  if (req.method !== "POST") return json({ error: "Metode tidak didukung." }, 405);
+  if (!SERVER_KEY) return json({ error: "Pembayaran belum diatur di server." }, 503);
+
+  let body: Record<string, unknown> = {};
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "Permintaan tidak valid." }, 400);
+  }
+
+  try {
+    /* 3. notifikasi dari Midtrans */
+    if (typeof body.signature_key === "string") {
+      const expect = await sha512(`${body.order_id}${body.status_code}${body.gross_amount}${SERVER_KEY}`);
+      if (expect !== body.signature_key) return json({ error: "Tanda tangan tidak cocok." }, 403);
+      const r = await settle(await googleAccessToken(), String(body.order_id));
+      return json({ ok: true, ...r });
+    }
+
+    const uid = await firebaseUid(req);
+    if (!uid) return json({ error: "Sesi tidak valid. Masuk lagi lalu coba." }, 401);
+    const kind = body.kind;
+    const id = String(body.id ?? "");
+    if (!isKind(kind) || !id) return json({ error: "Tagihan tidak dikenal." }, 400);
+    const token = await googleAccessToken();
+    const d = await readDoc(token, kind, id);
+    if (!d) return json({ error: "Tagihan tidak ditemukan." }, 404);
+    const bill = billOf(kind, d);
+    if (bill.buyerId !== uid) return json({ error: "Tagihan ini bukan milikmu." }, 403);
+
+    /* 2. sinkron status setelah Snap ditutup */
+    if (body.action === "sync") {
+      if (!d.mtOrderId) return json({ ok: true, result: "none" });
+      return json({ ok: true, ...(await settle(token, String(d.mtOrderId))) });
+    }
+
+    /* 1. buat transaksi Snap */
+    if (body.action === "create") {
+      if (!bill.open) return json({ error: "Tagihan ini tidak menunggu pembayaran." }, 409);
+      if (bill.amount < 1) return json({ error: "Tagihan Rp0 tidak perlu dibayar." }, 409);
+      const left = bill.expiresMs ? bill.expiresMs - Date.now() : undefined;
+      if (left !== undefined && left < 30_000) return json({ error: "Waktu pembayaran sudah habis. Buat pesanan baru." }, 409);
+      const orderId = orderIdOf(kind, id);
+      const payload: Record<string, unknown> = {
+        transaction_details: { order_id: orderId, gross_amount: bill.amount },
+        item_details: [{ id: id.slice(0, 50), price: bill.amount, quantity: 1, name: bill.title.slice(0, 50) }],
+        customer_details: { first_name: (bill.name || "Pembeli").slice(0, 50), ...(bill.email ? { email: bill.email } : {}) },
+      };
+      if (left !== undefined) payload.expiry = { unit: "minutes", duration: Math.max(1, Math.floor(left / 60_000)) };
+      const r = await fetch(SNAP_URL, {
+        method: "POST",
+        headers: { Authorization: basic(), "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const j = (await r.json().catch(() => ({}))) as { token?: string; redirect_url?: string; error_messages?: string[] };
+      if (!r.ok || !j.token) {
+        console.error("snap gagal", r.status, JSON.stringify(j.error_messages ?? j));
+        return json({ error: "Midtrans menolak transaksi. Coba lagi sebentar." }, 502);
+      }
+      await patchDoc(token, kind, id, { mtOrderId: { stringValue: orderId } });
+      return json({ ok: true, token: j.token, redirectUrl: j.redirect_url, orderId });
+    }
+
+    return json({ error: "Aksi tidak dikenal." }, 400);
+  } catch (e) {
+    console.error(String(e));
+    return json({ error: "Layanan pembayaran sedang bermasalah. Coba lagi sebentar." }, 500);
+  }
+});
