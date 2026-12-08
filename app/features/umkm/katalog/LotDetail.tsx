@@ -7,6 +7,7 @@ import Gallery from "./detail/Gallery";
 import Reviews from "./detail/Reviews";
 import { h2, rule } from "./detail/shared";
 import { Notes, Specs } from "./detail/SpecNotes";
+import { PAY_NOTE } from "../../../lib/pay-note";
 
 /** Halaman detail lot. Komponen server; hanya galeri, panel beli, dan ulasan yang interaktif (klien). */
 export default function LotDetail({ lot, related }: { lot: Lot; related: Lot[] }) {
@@ -74,7 +75,7 @@ export default function LotDetail({ lot, related }: { lot: Lot; related: Lot[] }
 
         <div className={`${rule} mt-16`} />
         <p className="py-5 text-[12px] text-text-muted">
-          Foto dan data lot diisi pabrik. Mutu bahan diperiksa saat barang diterima. Pembayaran adalah simulasi.
+          Foto dan data lot diisi pabrik. Mutu bahan diperiksa saat barang diterima. {PAY_NOTE}
         </p>
       </div>
     </div>

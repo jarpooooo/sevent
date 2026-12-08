@@ -24,7 +24,7 @@ export const WORKSHOP_PRESETS = [
 
 /** Foto contoh bawaan yang bisa dipilih tanpa mengunggah. */
 export const IMAGE_PRESETS = PRODUCT_PRESETS;
-const MAX_KB = 900; // batas data URL bila jatuh kembali ke localStorage
+const MAX_KB = 900; // batas data URL bila jatuh kembali ke data URL di Firestore
 
 /** Pilih foto contoh atau unggah gambar sendiri (Supabase Storage dengan fallback data URL lokal). */
 export default function ImagePicker({

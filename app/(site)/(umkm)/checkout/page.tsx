@@ -4,7 +4,7 @@ import CheckoutView from "../../../features/umkm/pesanan/CheckoutView";
 
 export const metadata: Metadata = {
   title: "Checkout | Kainara",
-  description: "Pilih cara terima dan cek rincian pembayaran lotmu. Pembayaran adalah simulasi.",
+  description: "Pilih cara terima dan cek rincian pembayaran lotmu. Pembayaran lewat Midtrans.",
 };
 
 export default function CheckoutPage() {

@@ -4,7 +4,7 @@ import PesananDetailView from "../../../../features/pabrik/PesananDetailView";
 
 export const metadata: Metadata = {
   title: "Pesanan masuk, detail | Kainara",
-  description: "Siapkan pesanan, isi data dokumen, dan pantau Compliance Lock. Demo, data contoh.",
+  description: "Siapkan pesanan, isi data dokumen, dan pantau Compliance Lock.",
 };
 
 export default function PesananMasukDetailPage() {

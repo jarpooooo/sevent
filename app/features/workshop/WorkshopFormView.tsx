@@ -11,10 +11,11 @@ import { Field, Grid, Section } from "../akun/FormParts";
 import { useSession } from "../auth/session";
 import PabrikPage from "../pabrik/PabrikPage";
 import { useUmkmName } from "../usaha/useUsaha";
-import { DEMO_OWNER, saveWorkshop, todayISO, useHydrated, useWorkshops, type WorkshopInput } from "./store";
+import { saveWorkshop, todayISO, useHydrated, useWorkshops, type WorkshopInput } from "./store";
 import { AksesBanner, Missing } from "./ui";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 import { useAkses } from "../auth/akses";
+import { PAY_NOTE } from "../../lib/pay-note";
 
 
 const EMPTY: WorkshopInput = {
@@ -38,7 +39,7 @@ export default function WorkshopFormView() {
   const existing = useWorkshops().find((w) => w.id === editId);
   const s = useSession();
   if (!hydrated || s === undefined) return <PageSkeleton />;
-  if (editId && (!existing || existing.ownerId !== (s?.uid ?? DEMO_OWNER))) {
+  if (editId && (!existing || existing.ownerId !== (s?.uid ?? ""))) {
     return <Missing title="Workshop tidak ditemukan" text="Workshop ini sudah dihapus atau bukan milikmu." href="/kelola-workshop" cta="Ke daftar workshop" />;
   }
   // key: isi ulang formulir saat berpindah dari ubah ke buat baru
@@ -89,7 +90,7 @@ function Form({ editId, initial }: { editId: string | null; initial: WorkshopInp
       label={editId ? "Ubah workshop" : "Buat workshop"}
       title={editId ? "Ubah workshop" : "Buat workshop"}
       desc={`Workshop tampil di halaman Workshop untuk Pengguna atas nama ${organizer}.`}
-      note="Pembayaran tiket di demo ini adalah simulasi."
+      note={PAY_NOTE}
       action={
         <Link href="/kelola-workshop" className="flex items-center gap-1.5 self-start text-[14px] font-medium text-brand hover:text-brand-hover sm:self-auto">
           <Icon name="arrow-left" size={14} />

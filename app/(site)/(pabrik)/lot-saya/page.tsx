@@ -3,7 +3,7 @@ import LotSayaView from "../../../features/pabrik/LotSayaView";
 
 export const metadata: Metadata = {
   title: "Lot saya | Kainara",
-  description: "Kelola lot sisa produksi pabrikmu. Demo, data contoh.",
+  description: "Kelola lot sisa produksi pabrikmu.",
 };
 
 export default function LotSayaPage() {

@@ -18,6 +18,7 @@ import { lotHref, useLotBySlug, useLotsReady } from "../katalog/lots-cloud";
 import { addOrder, type Pickup, useAvailable } from "./orders";
 import { useAkses } from "../../auth/akses";
 import { AksesBanner } from "../../workshop/ui";
+import { PAY_NOTE } from "../../../lib/pay-note";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const card = `${panel} p-6 sm:p-7`;
@@ -314,10 +315,10 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
         <p className="mt-3 text-[13px] leading-[1.45] text-text-soft">
           {gratis
             ? "Perca gratis (Grade C sampai E) tidak perlu dibayar. Pesananmu langsung dikonfirmasi dan pabrik menyiapkannya."
-            : "Kamu membayar ke virtual account lewat PJP di langkah berikutnya. Dana ditahan sampai barang diterima, lalu diteruskan ke pabrik."}
+            : "Kamu membayar lewat Midtrans di langkah berikutnya: virtual account bank, QRIS, atau e-wallet."}
         </p>
         <p className="mt-3 text-[12px] leading-[1.45] text-text-muted">
-          {gratis ? "Tanpa potongan marketplace." : "Potongan marketplace 2% diambil dari penjualan pabrik, bukan darimu. Pembayaran adalah simulasi: tidak ada uang yang bergerak."}
+          {gratis ? "Tanpa potongan marketplace." : `Potongan marketplace 2% diambil dari penjualan pabrik, bukan darimu. ${PAY_NOTE}`}
         </p>
       </aside>
     </form>

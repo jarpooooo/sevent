@@ -19,8 +19,6 @@ export type VStatus = "ok" | "menunggu" | "revisi" | "belum";
 export type Akun = {
   id: string;
   kind: Kind;
-  /** true = baris contoh demo (tidak bisa diubah). Akun demo milik browser ini tidak ditandai. */
-  sample: boolean;
   joined: string;
   p: Profil;
 };
@@ -84,7 +82,7 @@ export function useAkun(kind: Kind): Akun[] {
           const doc = profils.find((d) => d.uid === u.id);
           const { uid, ...saved } = doc ?? ({ uid: u.id } as Partial<Profil> & { uid: string });
           void uid;
-          return { id: u.id, kind, sample: false, joined: u.createdAt ?? at("2026-11-01"), p: base({ business: u.name, person: u.name, kota: "", email: u.email, ...(saved as Partial<Profil>) }) };
+          return { id: u.id, kind, joined: u.createdAt ?? at("2026-11-01"), p: base({ business: u.name, person: u.name, kota: "", email: u.email, ...(saved as Partial<Profil>) }) };
         }),
     [kind, users, profils],
   );
@@ -92,11 +90,11 @@ export function useAkun(kind: Kind): Akun[] {
 
 export const useAkunById = (kind: Kind, id: string | null) => useAkun(kind).find((a) => a.id === id);
 
-export type Pesanan = { o: Order; sample: boolean };
+export type Pesanan = { o: Order };
 
 export function usePesanan(): Pesanan[] {
   const orders = useOrders();
-  return useMemo(() => orders.map((o) => ({ o, sample: false })), [orders]);
+  return useMemo(() => orders.map((o) => ({ o })), [orders]);
 }
 
 /** Ubah tahap pesanan secara manual; pembeli diberi notifikasi. */
@@ -147,7 +145,6 @@ export const WS_OPTIONS = [
 
 export type AdminPengguna = {
   id: string;
-  sample: boolean;
   akun: PenggunaAkun;
   status: PenggunaStatus;
   metode: "Google" | "Email";
@@ -187,7 +184,6 @@ export function usePenggunaAdmin(): AdminPengguna[] {
         const paidOrders = myOrders.filter((o) => PAID_ORDER.has(o.status)).reduce((n, o) => n + o.amount, 0);
         return {
           id: akun.id,
-          sample: false,
           akun,
           status: pgStatus(akun),
           metode: pgMetode(akun),

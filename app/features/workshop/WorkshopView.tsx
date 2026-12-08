@@ -9,6 +9,7 @@ import { usePengguna } from "../auth/pengguna";
 import { NO_TICKETS, useToday, useWorkshops } from "./store";
 import { EASE, VerifyBanner, WorkshopCard } from "./ui";
 import { chipClass } from "../../components/ui/tabs";
+import { PAY_NOTE } from "../../lib/pay-note";
 
 type Filter = "semua" | "buka" | "gratis";
 const FILTERS: [Filter, string][] = [
@@ -125,7 +126,7 @@ export default function WorkshopView() {
           <Pager {...paged} noun="workshop" />
         </div>
 
-        <p className="pt-12 text-[12px] text-text-muted">Pembayaran tiket adalah simulasi: tidak ada uang yang bergerak.</p>
+        <p className="pt-12 text-[12px] text-text-muted">{PAY_NOTE}</p>
       </div>
     </section>
   );

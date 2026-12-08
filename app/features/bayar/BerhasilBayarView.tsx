@@ -37,7 +37,7 @@ export default function BerhasilBayarView() {
       ? [{ jenis: "tiket-workshop" }, ...(p.total > 0 ? ([{ jenis: "nota-workshop" }, { jenis: "invoice-pembelian-workshop" }] as const) : [])]
       : [{ jenis: "nota-produk" }, { jenis: "invoice-pembelian-produk" }];
   if (!p.paid) {
-    return <Missing title="Belum dibayar" text="Nota terbit setelah pembayaran ke virtual account diterima." href={`/pembayaran?jenis=${payParam(kind)}&id=${p.id}`} cta="Selesaikan pembayaran" />;
+    return <Missing title="Belum dibayar" text="Nota terbit setelah pembayaran diterima." href={`/pembayaran?jenis=${payParam(kind)}&id=${p.id}`} cta="Selesaikan pembayaran" />;
   }
 
   return (

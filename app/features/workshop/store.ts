@@ -5,10 +5,8 @@ import { dokUrl } from "../dokumen/links";
 import { isVerified } from "../auth/pengguna";
 import { readSession } from "../auth/session";
 import { notify } from "../notif/store";
-import { vaNumber } from "../../lib/domain/commerce";
 import { commitBatch, makeDataStore, plain } from "../../lib/cloud/store";
 import { isExpired, PAY_WINDOW_MS } from "../../lib/domain/commerce";
-import { rupiah } from "../../lib/format";
 import {
   bookingBlock,
   BLOCK_LABEL,
@@ -20,7 +18,6 @@ import {
 } from "../../lib/domain/workshop";
 
 /** Pemilik workshop untuk akun UMKM demo (tidak punya uid Firebase). */
-export const DEMO_OWNER = "umkm-demo";
 
 /** Waktu build (next.config env). Tanpa nilai itu (mis. uji), jatuh ke saat modul dimuat. */
 const BUILD_TIME = Number(process.env.BUILD_TIME) || Date.now();
@@ -64,7 +61,7 @@ const tkToBatch = (t: WorkshopTicket) => {
 };
 
 // Snapshot server = data contoh bertanggal build: daftar ikut dirender ke HTML statis (LCP tidak menunggu JS),
-// lalu setelah hidrasi diganti data browser (localStorage) atau contoh bertanggal hari ini.
+// lalu setelah hidrasi diganti data dari Firestore.
 export const useWorkshops = () => useSyncExternalStore(ws.subscribe, ws.read, () => EMPTY_WS);
 // Hanya tiket yang masih menunggu bayar milik sesi ini (Pengguna: tiketnya, UMKM: tiket di workshopnya). Dipakai pembatalan otomatis.
 const tkPending = makeDataStore<WorkshopTicket>({
@@ -90,11 +87,11 @@ export const useTickets = () => useSyncExternalStore(tk.subscribe, tk.read, () =
 /** false selama render server dan hidrasi: halaman menunggu sebelum menyimpulkan "tidak ditemukan". */
 export const useHydrated = () => useSyncExternalStore(ws.subscribe, () => true, () => false);
 
-/** Pemilik workshop untuk sesi sekarang: uid UMKM Google, atau pemilik demo. Null bila bukan UMKM. */
+/** Pemilik workshop untuk sesi sekarang: uid UMKM. Null bila bukan UMKM. */
 export function currentOwner(): string | null {
   const s = readSession();
   if (s?.role !== "umkm") return null;
-  return s.uid ?? DEMO_OWNER;
+  return s.uid ?? null;
 }
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -156,6 +153,10 @@ export function deleteWorkshop(id: string): Result<null> {
   const w = ws.read().find((x) => x.id === id);
   if (!owner || !w || w.ownerId !== owner) return { ok: false, error: "Workshop ini bukan milikmu." };
   const before = tk.read();
+  // tiket berbayar tidak boleh dibatalkan diam-diam: belum ada alur pengembalian dana, jadi workshop dengan peserta berbayar tidak bisa dihapus
+  if (before.some((t) => t.workshopId === id && t.amount > 0 && (t.status === "lunas" || t.status === "dikonfirmasi"))) {
+    return { ok: false, error: "Workshop ini punya peserta yang sudah membayar. Tutup pendaftarannya, lalu hubungi admin untuk pengembalian dana." };
+  }
   const cancelled = before.map((t) => (t.workshopId === id && t.status !== "dibatalkan" ? { ...t, status: "dibatalkan" as TicketStatus } : t));
   const changed = cancelled.filter((t, i) => t !== before[i]);
   ws.local(ws.read().filter((x) => x.id !== id));
@@ -167,7 +168,7 @@ export function deleteWorkshop(id: string): Result<null> {
 /**
  * Beli tiket. Semua syarat dibaca ulang dari sesi dan data tersimpan: Pengguna terverifikasi,
  * workshop buka, belum lewat, kuota tersisa, dan belum punya tiket aktif di workshop yang sama.
- * Workshop berbayar: tiket "menunggu" dengan virtual account (kursi ditahan) sampai `payTicket`.
+ * Workshop berbayar: tiket "menunggu" bayar lewat Midtrans (kursi ditahan) sampai server menandainya lunas.
  * Workshop gratis: langsung "terdaftar".
  */
 export function bookTicket(workshopId: string, note: string): Result<WorkshopTicket> {
@@ -192,7 +193,7 @@ export function bookTicket(workshopId: string, note: string): Result<WorkshopTic
     note: note.trim().slice(0, 300),
     status: free ? "terdaftar" : "menunggu",
     createdAt: now.toISOString(),
-    ...(free ? { paidAt: now.toISOString() } : { va: vaNumber(), expiresMs: now.getTime() + PAY_WINDOW_MS }),
+    ...(free ? { paidAt: now.toISOString() } : { expiresMs: now.getTime() + PAY_WINDOW_MS }),
   };
   // tiket dan penghitung kursi ditulis dalam satu batch: aturan Firestore menolak bila kursi tidak bertambah satu
   const nw = { ...w, sold: (w.sold ?? 0) + 1 };
@@ -206,34 +207,14 @@ export function bookTicket(workshopId: string, note: string): Result<WorkshopTic
   return { ok: true, value: t };
 }
 
-/**
- * Simulasi notifikasi PJP: pembayaran tiket ke virtual account diterima. Hanya pemilik tiket, hanya dari "menunggu".
- * Tiket terbit (lunas), nota tersedia, dan pembeli serta UMKM penyelenggara menerima notifikasi.
- */
-export function payTicket(code: string): Result<WorkshopTicket> {
-  const s = readSession();
-  const t = tk.read().find((x) => x.code === code);
-  if (!t || !s || t.userId !== s.uid) return { ok: false, error: "Tiket tidak ditemukan." };
-  if (t.status !== "menunggu") return { ok: false, error: "Tiket ini tidak menunggu pembayaran." };
-  if (isExpired(t)) {
-    expireTickets();
-    return { ok: false, error: "Waktu pembayaran 15 menit habis, tiket dibatalkan. Beli tiket lagi." };
-  }
-  const w = ws.read().find((x) => x.id === t.workshopId);
-  const next: WorkshopTicket = { ...t, status: "lunas", paidAt: new Date().toISOString() };
-  tk.write(tk.read().map((x) => (x.code === code ? next : x)));
-  notify(t.userId, "Pembayaran berhasil", `${rupiah(t.amount)} untuk ${w?.title ?? "workshop"}. Tiket ${t.code} sudah terbit.`, dokUrl("nota-workshop", t.code));
-  if (w) notify(w.ownerId, "Pembayaran tiket masuk", `${t.name} membayar ${rupiah(t.amount)} untuk ${w.title}.`, `/pendapatan/detail?jenis=workshop&id=${t.code}`);
-  return { ok: true, value: next };
-}
-
 /** Peserta membatalkan tiketnya sendiri (kuota kembali). Tiket yang sudah dikonfirmasi hadir tidak bisa dibatalkan. */
 export function cancelTicket(code: string): Result<null> {
   const s = readSession();
   const t = tk.read().find((x) => x.code === code);
   if (!t || !s || t.userId !== s.uid) return { ok: false, error: "Tiket tidak ditemukan." };
   if (t.status === "dikonfirmasi" || t.status === "dibatalkan") return { ok: false, error: "Tiket ini tidak bisa dibatalkan." };
-  // shortcut: tiket lunas yang dibatalkan dianggap dikembalikan dananya oleh PJP; belum ada alur refund sungguhan
+  // belum ada alur pengembalian dana lewat Midtrans: tiket yang sudah dibayar tidak boleh dibatalkan sendiri
+  if (t.status === "lunas") return { ok: false, error: "Tiket yang sudah dibayar tidak bisa dibatalkan dari sini. Hubungi penyelenggara untuk pengembalian dana." };
   const cancelled: WorkshopTicket = { ...t, status: "dibatalkan" };
   const w = ws.read().find((x) => x.id === t.workshopId);
   if (w) {

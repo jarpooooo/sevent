@@ -107,22 +107,37 @@ function billOf(kind: Kind, d: Record<string, any>): Bill {
   if (kind === "produk") {
     return { buyerId: d.buyerId, sellerId: d.sellerId, amount: Number(d.amount), title: String(d.title ?? "Produk"), email: "", name: d.name ?? "", open: d.status === "menunggu", expiresMs: d.expiresMs };
   }
-  return { buyerId: d.buyerId, sellerId: d.sellerId, amount: Number(d.qty) * Number(d.price), title: String(d.title ?? "Lot"), email: d.buyer?.email ?? "", name: d.buyer?.business || d.buyer?.person || "", open: d.status === 0 };
+  return { buyerId: d.buyerId, sellerId: d.sellerId, amount: Number(d.qty) * Number(d.price), title: String(d.title ?? "Lot"), email: d.buyer?.email ?? "", name: d.buyer?.business || d.buyer?.person || "", open: d.status === 0 && !d.cancelledAt, expiresMs: d.expiresMs };
 }
 
 /** Tandai lunas (idempoten). Mengembalikan "paid" bila baru diubah, "already" bila sudah, "closed" bila sudah batal. */
-async function applyPaid(token: string, kind: Kind, id: string): Promise<"paid" | "already" | "closed" | "missing"> {
+async function applyPaid(token: string, kind: Kind, id: string, st: MtStatus): Promise<"paid" | "already" | "closed" | "missing"> {
   const d = await readDoc(token, kind, id);
   if (!d) return "missing";
   const paidNow = new Date().toISOString();
+  const m = methodOf(st);
+  const how = { payMethod: { stringValue: m.label }, payRef: { stringValue: m.ref }, mtTransactionId: { stringValue: st.transaction_id ?? "" } };
+  // sudah lunas tapi cara bayarnya belum tercatat (dibayar sebelum fitur ini): lengkapi dari Midtrans
+  const backfill = async () => {
+    if (!d.payMethod) await patchDoc(token, kind, id, how);
+    return "already" as const;
+  };
+  // uang sudah masuk tapi tagihan sudah batal (mis. lewat batas bayar): tandai supaya admin mengembalikan dananya
+  const closed = async () => {
+    if (!d.refundNeeded) {
+      await patchDoc(token, kind, id, { ...how, refundNeeded: { booleanValue: true } });
+      await notify(token, "admin", "Pembayaran masuk untuk tagihan yang sudah batal", `${kind} ${id}, ${rupiah(billOf(kind, d).amount)} via ${m.label}. Perlu pengembalian dana lewat dashboard Midtrans.`, "/admin/pesanan");
+    }
+    return "closed" as const;
+  };
   if (kind === "lot") {
-    if (d.status >= 1) return "already";
-    if (d.status !== 0) return "closed";
-    await patchDoc(token, kind, id, { status: { integerValue: "1" }, paidAt: { stringValue: paidNow } });
+    if (d.status >= 1) return backfill();
+    if (d.status !== 0 || d.cancelledAt) return closed();
+    await patchDoc(token, kind, id, { status: { integerValue: "1" }, paidAt: { stringValue: paidNow }, ...how });
   } else {
-    if (d.status === "lunas" || d.status === "terdaftar" || d.status === "dikonfirmasi" || d.status === "dikemas" || d.status === "dikirim" || d.status === "diterima") return "already";
-    if (d.status !== "menunggu") return "closed";
-    await patchDoc(token, kind, id, { status: { stringValue: "lunas" }, paidAt: { stringValue: paidNow } });
+    if (d.status === "lunas" || d.status === "terdaftar" || d.status === "dikonfirmasi" || d.status === "dikemas" || d.status === "dikirim" || d.status === "diterima") return backfill();
+    if (d.status !== "menunggu") return closed();
+    await patchDoc(token, kind, id, { status: { stringValue: "lunas" }, paidAt: { stringValue: paidNow }, ...how });
   }
   const b = billOf(kind, d);
   if (kind === "workshop") {
@@ -154,7 +169,33 @@ async function sha512(text: string) {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-type MtStatus = { transaction_status?: string; fraud_status?: string; gross_amount?: string; order_id?: string; status_code?: string };
+type MtStatus = {
+  transaction_status?: string; fraud_status?: string; gross_amount?: string; order_id?: string; status_code?: string;
+  transaction_id?: string; payment_type?: string; bank?: string; acquirer?: string; issuer?: string; store?: string;
+  va_numbers?: { bank?: string; va_number?: string }[]; permata_va_number?: string; bill_key?: string; biller_code?: string;
+  card_type?: string; masked_card?: string;
+};
+
+const BANK = (b?: string) => (b ? b.toUpperCase() : "bank");
+/** Nama cara bayar yang dipakai pembeli, untuk ditampilkan di nota dan invoice. */
+function methodOf(s: MtStatus): { label: string; ref: string } {
+  const tid = s.transaction_id ?? "";
+  switch (s.payment_type) {
+    case "bank_transfer": {
+      const va = s.va_numbers?.[0];
+      if (s.permata_va_number) return { label: "Virtual account Permata", ref: `VA ${s.permata_va_number}` };
+      return { label: `Virtual account ${BANK(va?.bank)}`, ref: va?.va_number ? `VA ${va.va_number}` : tid };
+    }
+    case "echannel": return { label: "Virtual account Mandiri", ref: s.bill_key ? `Biller ${s.biller_code}, kode ${s.bill_key}` : tid };
+    case "qris": return { label: s.acquirer ? `QRIS (${s.acquirer === "gopay" ? "GoPay" : s.acquirer})` : "QRIS", ref: tid };
+    case "gopay": return { label: "GoPay", ref: tid };
+    case "shopeepay": return { label: "ShopeePay", ref: tid };
+    case "credit_card": return { label: `Kartu ${s.card_type === "debit" ? "debit" : "kredit"}`, ref: s.masked_card ? `${s.masked_card}, ${tid}` : tid };
+    case "cstore": return { label: s.store ? `Gerai ${s.store[0]!.toUpperCase()}${s.store.slice(1)}` : "Gerai", ref: tid };
+    case "akulaku": case "kredivo": return { label: s.payment_type[0]!.toUpperCase() + s.payment_type.slice(1), ref: tid };
+    default: return { label: "Midtrans", ref: tid };
+  }
+}
 async function midtransStatus(orderId: string): Promise<MtStatus | null> {
   const r = await fetch(`${API_URL}/${encodeURIComponent(orderId)}/status`, { headers: { Authorization: basic(), Accept: "application/json" } });
   if (!r.ok) return null;
@@ -172,7 +213,7 @@ async function settle(token: string, orderId: string) {
   const d = await readDoc(token, ref.kind, ref.id);
   if (!d) return { result: "missing" as const };
   if (Math.round(Number(st.gross_amount)) !== billOf(ref.kind, d).amount) return { result: "mismatch" as const };
-  return { result: await applyPaid(token, ref.kind, ref.id) };
+  return { result: await applyPaid(token, ref.kind, ref.id, st) };
 }
 
 async function firebaseUid(req: Request) {
@@ -230,6 +271,17 @@ Deno.serve(async (req) => {
       if (bill.amount < 1) return json({ error: "Tagihan Rp0 tidak perlu dibayar." }, 409);
       const left = bill.expiresMs ? bill.expiresMs - Date.now() : undefined;
       if (left !== undefined && left < 30_000) return json({ error: "Waktu pembayaran sudah habis. Buat pesanan baru." }, 409);
+      // transaksi sebelumnya untuk tagihan ini: bila sudah dibayar, jangan buat lagi; bila belum dipakai, pakai ulang tokennya (cegah bayar dua kali)
+      if (d.mtOrderId && d.snapToken) {
+        const prev = await midtransStatus(String(d.mtOrderId));
+        if (prev && isPaid(prev)) {
+          await settle(token, String(d.mtOrderId));
+          return json({ error: "Tagihan ini sudah dibayar. Muat ulang halaman." }, 409);
+        }
+        if (prev && (prev.status_code === "404" || prev.transaction_status === "pending")) {
+          return json({ ok: true, token: String(d.snapToken), orderId: String(d.mtOrderId), reused: true });
+        }
+      }
       const orderId = orderIdOf(kind, id);
       const payload: Record<string, unknown> = {
         transaction_details: { order_id: orderId, gross_amount: bill.amount },
@@ -247,7 +299,7 @@ Deno.serve(async (req) => {
         console.error("snap gagal", r.status, JSON.stringify(j.error_messages ?? j));
         return json({ error: "Midtrans menolak transaksi. Coba lagi sebentar." }, 502);
       }
-      await patchDoc(token, kind, id, { mtOrderId: { stringValue: orderId } });
+      await patchDoc(token, kind, id, { mtOrderId: { stringValue: orderId }, snapToken: { stringValue: j.token } });
       return json({ ok: true, token: j.token, redirectUrl: j.redirect_url, orderId });
     }
 

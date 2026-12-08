@@ -11,7 +11,7 @@ const HEAD = ["Lot", "Kanal", "Harga", "Stok", "Status"];
 
 type Stage = { t: string; d: string; state: "done" | "now" | "next" };
 
-/** Tahap lot (contoh demo) menurut status dan stok lot. */
+/** Tahap lot menurut status dan stok lot. */
 function stagesOf(l: PabrikLot): Stage[] {
   const sold = Math.max(0, l.capacity - l.stock);
   const now = l.status === "Menunggu pemeriksaan" ? 1 : sold > 0 ? 3 : 2;

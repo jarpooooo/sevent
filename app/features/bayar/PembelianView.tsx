@@ -20,6 +20,7 @@ import { DateTile, fmtDate, fmtStamp, fmtTime, priceLabel, VerifyBanner } from "
 import { PageSkeleton } from "../../components/ui/Skeleton";
 import { dokUrl } from "../dokumen/links";
 import { TabBar } from "../../components/ui/tabs";
+import { PAY_NOTE } from "../../lib/pay-note";
 
 type Tab = "workshop" | "produk" | "laporan";
 
@@ -78,7 +79,7 @@ export default function PembelianView({ initial = "workshop" }: { initial?: Tab 
       label="Pembelian saya"
       title="Pembelian saya"
       desc="Tiket workshop dan pesanan produk yang kamu beli. Buka tiket untuk ditunjukkan di lokasi, atau nota sebagai bukti pembayaran."
-      note="Pembelian tersimpan di akunmu. Pembayaran adalah simulasi."
+      note={`Pembelian tersimpan di akunmu. ${PAY_NOTE}`}
     >
       {me && !me.verifiedAt && <VerifyBanner />}
 
@@ -147,7 +148,7 @@ export default function PembelianView({ initial = "workshop" }: { initial?: Tab 
                         Invoice
                       </Link>
                     )}
-                    {(wait || t.status === "terdaftar" || t.status === "lunas") && confirmCancel(t.code, () => cancelTicket(t.code))}
+                    {(wait || t.status === "terdaftar") && confirmCancel(t.code, () => cancelTicket(t.code))}
                   </div>
                   {wait && t.expiresMs && (
                     <div className="sm:w-full sm:basis-full sm:border-t sm:border-line sm:pt-3">

@@ -179,7 +179,7 @@ export default function ProdukCheckoutView() {
             <p role="alert" className="mt-3 min-h-4 text-[13px] leading-4 text-text-soft">
               {(tried && fieldBlock ? PRODUCT_BLOCK_LABEL.alamat + "." : "") || err}
             </p>
-            <p className="mt-3 text-[13px] leading-[1.45] text-text-soft">Kamu membayar ke virtual account di langkah berikutnya. Batas bayar 15 menit sejak pesanan dibuat.</p>
+            <p className="mt-3 text-[13px] leading-[1.45] text-text-soft">Kamu membayar lewat Midtrans di langkah berikutnya (virtual account, QRIS, atau e-wallet). Batas bayar 15 menit sejak pesanan dibuat.</p>
           </aside>
         </form>
       </div>

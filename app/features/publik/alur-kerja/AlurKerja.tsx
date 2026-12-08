@@ -110,7 +110,7 @@ const FLOWS: Record<
       },
       {
         icon: ShieldCheck,
-        t: "Bayar lewat virtual account",
+        t: "Bayar lewat Midtrans",
         d: "Nota pembelian dan tiket workshop terbit otomatis setelah pembayaran masuk.",
         tag: "Nota dan tiket otomatis",
       },

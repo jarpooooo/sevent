@@ -5,7 +5,7 @@ import { ClipboardList, ListChecks, Package, ShieldCheck } from "lucide-react";
 import Title from "./Title";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { inputBox, panel } from "../../components/ui/styles";
 import { StatusPill } from "../../components/ui/table";
 import { useLotBySlug } from "../umkm/katalog/lots-cloud";
@@ -13,7 +13,7 @@ import { type Order, PENGELUARAN_LABEL, type PengeluaranStatus } from "../../lib
 import { num, rupiah } from "../../lib/format";
 import { Field, Grid } from "../akun/FormParts";
 import DokumenMenu from "../dokumen/DokumenMenu";
-import { advanceOrder, patchOrder, useOrder } from "../umkm/pesanan/orders";
+import { advanceOrder, cancelLotOrder, expireLotOrders, isCancelled, patchOrder, useOrder } from "../umkm/pesanan/orders";
 import { STATUS_LABEL } from "./incoming";
 import LotCustomsForm from "./LotCustomsForm";
 import { customsComplete, customsOf, useLotCustomsStore } from "./lotdoc";
@@ -55,6 +55,11 @@ function Detail({ o }: { o: Order }) {
   const customs = customsOf(store, o.slug);
   const lot = useLotBySlug(o.slug);
   const lock = o.statusPengeluaran ?? "draf";
+  const batal = isCancelled(o);
+  const [cancelErr, setCancelErr] = useState("");
+  useEffect(() => {
+    void expireLotOrders();
+  }, [o]);
 
   const [tgl, setTgl] = useState(o.tglOpname ?? "");
   const [fisik, setFisik] = useState(o.stokFisik ?? "");
@@ -89,7 +94,7 @@ function Detail({ o }: { o: Order }) {
       title={`Pesanan #${o.id}`}
       desc="Siapkan barang, isi data yang diminta dokumen, lalu tunggu EXIM sebelum barang keluar."
       note="Dokumen adalah rancangan internal dan perlu divalidasi EXIM pabrik."
-      action={<StatusPill tone={o.status === 0 ? "wait" : o.status === 5 ? "idle" : "ok"}>{STATUS_LABEL(o.status, o.pickup, o.price === 0)}</StatusPill>}
+      action={<StatusPill tone={batal || o.status === 5 ? "idle" : o.status === 0 ? "wait" : "ok"}>{STATUS_LABEL(o.status, o.pickup, o.price === 0, batal)}</StatusPill>}
     >
       <Link href="/pesanan-masuk" className="-mt-4 text-[13px] font-medium text-brand underline underline-offset-4">
         Kembali ke pesanan masuk
@@ -168,7 +173,28 @@ function Detail({ o }: { o: Order }) {
 
           <section aria-label="Tindakan" className={`${panel} flex flex-col gap-3 p-[25px]`}>
             <Title icon={ListChecks}>Tindakan</Title>
-            {o.status === 0 && <p className="text-[13px] leading-5 text-text-muted">Menunggu pembayaran PJP. Pesanan baru bisa disiapkan setelah pembayaran masuk.</p>}
+            {batal && (
+              <p className="text-[13px] leading-5 text-text-muted">
+                Pesanan dibatalkan {o.cancelledBy === "pabrik" ? "olehmu" : o.cancelledBy === "otomatis" ? "otomatis karena batas bayar terlewat" : "oleh UMKM"}. Stok lot sudah kembali.
+              </p>
+            )}
+            {o.status === 0 && !batal && (
+              <>
+                <p className="text-[13px] leading-5 text-text-muted">Menunggu pembayaran. Pesanan baru bisa disiapkan setelah pembayaran masuk.</p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!window.confirm(`Batalkan pesanan ${o.title}? UMKM diberi tahu dan stok dikembalikan.`)) return;
+                    const r = await cancelLotOrder(o.id, "pabrik");
+                    setCancelErr(r.ok ? "" : (r.error ?? "Gagal membatalkan."));
+                  }}
+                  className="h-11 rounded-[2px] border border-border-strong px-5 text-[14px] font-medium transition-colors hover:bg-card"
+                >
+                  Batalkan pesanan
+                </button>
+                {cancelErr && <p role="alert" className="text-[13px]">{cancelErr}</p>}
+              </>
+            )}
             {o.status === 1 && (
               <>
                 <motion.button type="button" whileTap={{ scale: 0.98 }} disabled={whyNotPrepare.length > 0} onClick={prepare} className={btnPrimary}>

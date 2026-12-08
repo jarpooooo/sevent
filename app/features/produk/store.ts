@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { dokUrl } from "../dokumen/links";
 import { isVerified } from "../auth/pengguna";
 import { readSession } from "../auth/session";
 import { notify } from "../notif/store";
@@ -20,13 +19,11 @@ import {
   SHIPPING_FEE,
   SHIPPING_LABEL,
   type ShippingKind,
-  vaNumber,
 } from "../../lib/domain/commerce";
-import { rupiah } from "../../lib/format";
 import { commitBatch, makeDataStore, plain } from "../../lib/cloud/store";
 
 /**
- * Produk UMKM dan pesanannya, disimpan di localStorage (demo, sama seperti workshop dan pesanan lot).
+ * Produk UMKM dan pesanannya, disimpan di Firestore (koleksi `products` dan `product_orders`).
  * Fungsi tulis membaca ulang sesi dan data tersimpan: hanya UMKM pemilik yang mengubah produk,
  * hanya Pengguna terverifikasi yang membeli, dan stok dicek lagi sebelum pesanan dibuat.
  */
@@ -227,7 +224,6 @@ export function createOrder(productId: string, qty: number, address: string, not
     address: isCourier(shipping) ? address.trim() : "",
     note: note.trim().slice(0, 300),
     status: "menunggu",
-    va: vaNumber(),
     createdAt: new Date().toISOString(),
     shipping,
     ongkir,
@@ -240,23 +236,6 @@ export function createOrder(productId: string, qty: number, address: string, not
   pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
   commitBatch([poToBatch(o), prToBatch(np)]);
   return { ok: true, value: o };
-}
-
-/** Simulasi notifikasi PJP: pesanan produk dibayar. Pembeli dan penjual menerima notifikasi. */
-export function payOrder(id: string): Result<ProductOrder> {
-  const s = readSession();
-  const o = po.read().find((x) => x.id === id);
-  if (!o || !s || o.buyerId !== s.uid) return { ok: false, error: "Pesanan tidak ditemukan." };
-  if (o.status !== "menunggu") return { ok: false, error: "Pesanan ini tidak menunggu pembayaran." };
-  if (isExpired(o)) {
-    expireOrders();
-    return { ok: false, error: "Waktu pembayaran 15 menit habis, pesanan dibatalkan. Buat pesanan baru." };
-  }
-  const next: ProductOrder = { ...o, status: "lunas", paidAt: new Date().toISOString() };
-  po.write(po.read().map((x) => (x.id === id ? next : x)));
-  notify(o.buyerId, "Pembayaran berhasil", `${rupiah(o.amount)} untuk ${o.title}. Penjual menyiapkan pesananmu.`, dokUrl("nota-produk", o.id));
-  notify(o.sellerId, "Pesanan produk dibayar", `${o.name} membayar ${rupiah(o.amount)} untuk ${o.qty} ${o.unit} ${o.title}.`, `/pendapatan/detail?jenis=produk&id=${o.id}`);
-  return { ok: true, value: next };
 }
 
 export function cancelOrder(id: string): Result<null> {

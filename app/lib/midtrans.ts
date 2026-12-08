@@ -5,12 +5,12 @@ import { firebaseAuth } from "./firebase";
 /**
  * Pembayaran Midtrans (Snap). Server (Supabase Edge Function `midtrans`) membuat transaksi dari data di Firestore dan
  * menandai lunas lewat notifikasi Midtrans; klien hanya membuka jendela Snap. Kunci server tidak pernah ada di sini.
- * Kosongkan NEXT_PUBLIC_MIDTRANS_CLIENT_KEY untuk kembali ke tombol simulasi.
+ * NEXT_PUBLIC_MIDTRANS_CLIENT_KEY wajib diisi; tanpa itu tombol bayar menampilkan pesan bahwa pembayaran belum diatur.
  */
 const CLIENT_KEY = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? "";
-const PRODUCTION = process.env.NEXT_PUBLIC_MIDTRANS_PRODUCTION === "true";
+export const MIDTRANS_PRODUCTION = process.env.NEXT_PUBLIC_MIDTRANS_PRODUCTION === "true";
 const FN_URL = `${(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "").replace(/\/(rest|storage)\/v1$/, "")}/functions/v1/midtrans`;
-const SNAP_JS = PRODUCTION ? "https://app.midtrans.com/snap/snap.js" : "https://app.sandbox.midtrans.com/snap/snap.js";
+const SNAP_JS = MIDTRANS_PRODUCTION ? "https://app.midtrans.com/snap/snap.js" : "https://app.sandbox.midtrans.com/snap/snap.js";
 
 export const MIDTRANS_ON = !!CLIENT_KEY && FN_URL.startsWith("http");
 export type PayKind = "workshop" | "produk" | "lot";
@@ -63,6 +63,7 @@ async function call(action: "create" | "sync", kind: PayKind, id: string): Promi
 
 /** Buka jendela Snap untuk satu tagihan. Status tagihan berubah sendiri lewat server; hasilnya hanya untuk pesan di layar. */
 export async function payWithMidtrans(kind: PayKind, id: string): Promise<PayOutcome> {
+  if (!MIDTRANS_ON) throw new Error("Pembayaran belum diatur. Hubungi admin Kainara.");
   const [{ token }] = await Promise.all([call("create", kind, id), loadSnap()]);
   if (!token || !window.snap) throw new Error("Jendela pembayaran tidak tersedia.");
   const outcome = await new Promise<PayOutcome>((resolve, reject) => {

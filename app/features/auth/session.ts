@@ -3,15 +3,13 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 /**
- * Sesi login. Mendukung tiga jalur:
- *  - Login Google sungguhan (Firebase Auth + Firestore users/{uid}, provider: "google").
- *  - Akun demo lokal tanpa server (provider: "demo").
- *  - Akun Pengguna (peserta workshop) dengan email dan kata sandi, disimpan lokal (lihat pengguna.ts).
- * Navbar, profil, checkout, dan pembatas halaman mengikuti sesi ini.
+ * Sesi login. Akunnya selalu Firebase Auth + Firestore users/{uid} (provider "google" atau "firebase" untuk email dan kata sandi).
+ * Yang disimpan di browser hanya salinan ringkas sesi (peran, uid, nama) supaya halaman tidak berkedip saat dimuat;
+ * kebenarannya tetap Firebase Auth dan Firestore. Navbar, profil, checkout, dan pembatas halaman mengikuti sesi ini.
  */
 export type Role = "umkm" | "pabrik" | "admin" | "pengguna";
 const ROLES: Role[] = ["umkm", "pabrik", "admin", "pengguna"];
-export type AuthProviderKind = "google" | "demo" | "firebase";
+export type AuthProviderKind = "google" | "firebase";
 
 export type Account = {
   role: Role;
@@ -31,74 +29,14 @@ export type Account = {
   jabatan: string;
   address: string;
   province: string;
-  /** NIB contoh, hanya untuk akun demo */
   nib?: string;
 };
 
-export const ACCOUNTS: Record<Role, Account> = {
-  umkm: {
-    role: "umkm",
-    provider: "demo",
-    name: "Sari Jahit",
-    initials: "SJ",
-    chip: "Sari Jahit, UMKM",
-    kind: "UMKM penjahit",
-    email: "sari@jahit.contoh",
-    whatsapp: "0812 3456 7890",
-    business: "Sari Jahit Rumahan",
-    jabatan: "Pemilik usaha",
-    address: "Jl. Contoh No. 12, Bantul",
-    province: "DI Yogyakarta",
-    nib: "1234567890123",
-  },
-  pabrik: {
-    role: "pabrik",
-    provider: "demo",
-    name: "Pabrik Contoh",
-    initials: "PC",
-    chip: "Pabrik Contoh, Pabrik",
-    kind: "Pabrik",
-    email: "kontak@pabrik.contoh",
-    whatsapp: "0813 9876 5432",
-    business: "CV Contoh Tekstil",
-    jabatan: "Manajer produksi",
-    address: "Jl. Industri Contoh No. 3, Kota Yogyakarta",
-    province: "DI Yogyakarta",
-    nib: "9876543210987",
-  },
-  admin: {
-    role: "admin",
-    provider: "demo",
-    name: "Admin Kainara",
-    initials: "AK",
-    chip: "Admin Kainara",
-    kind: "Admin platform",
-    email: "admin@kainara.contoh",
-    whatsapp: "0811 0000 1111",
-    business: "Kainara",
-    jabatan: "Admin platform",
-    address: "Yogyakarta",
-    province: "DI Yogyakarta",
-  },
-  pengguna: {
-    role: "pengguna",
-    provider: "demo",
-    name: "Peserta Contoh",
-    initials: "PC",
-    chip: "Peserta Contoh, Pengguna",
-    kind: "Peserta workshop",
-    email: "peserta@contoh.id",
-    whatsapp: "",
-    business: "",
-    jabatan: "",
-    address: "",
-    province: "DI Yogyakarta",
-  },
-};
+const ROLE_KIND: Record<Role, string> = { umkm: "UMKM", pabrik: "Pabrik", admin: "Admin platform", pengguna: "Peserta workshop" };
 
 const KEY = "cl-session-v1";
 
-/** Sesi tersimpan. Akun demo hanya menyimpan peran; login Google menyimpan uid, nama, email, dan foto. */
+/** Salinan sesi di browser: peran, uid, nama, email, dan foto. */
 export type SessionData = {
   role: Role;
   provider?: AuthProviderKind;
@@ -114,7 +52,6 @@ const subs = new Set<() => void>();
 
 function parse(r: string | null): SessionData | null {
   if (!r) return null;
-  if ((ROLES as string[]).includes(r)) return { role: r as Role, provider: "demo" };
   try {
     const j = JSON.parse(r) as SessionData;
     return ROLES.includes(j.role) ? j : null;
@@ -162,30 +99,29 @@ const initialsOf = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join("");
 
-/** Akun yang ditampilkan: data contoh peran, ditimpa profil Google bila login lewat Firebase Auth. */
+/** Akun yang ditampilkan di navbar dan profil, dari sesi Firebase. Data usaha (alamat, NIB, WhatsApp) diisi pemilik di profil. */
 export function useAccount(): Account | null | undefined {
   const s = useSession();
   return useMemo(() => {
     if (s === undefined) return undefined;
     if (!s) return null;
-    const base = ACCOUNTS[s.role];
-    const provider: AuthProviderKind = s.provider ?? (s.email || s.uid ? "google" : "demo");
-    if (!s.name) return { ...base, provider };
+    const provider: AuthProviderKind = s.provider ?? "firebase";
+    const name = s.name || s.email || ROLE_LABEL[s.role];
     return {
-      ...base,
+      role: s.role,
       provider,
-      // akun Google: data demo tidak ikut, pengguna mengisi sendiri di profil
+      uid: s.uid,
+      name,
+      initials: initialsOf(name) || ROLE_LABEL[s.role][0]!,
+      photoURL: s.photoURL,
+      chip: `${name}, ${ROLE_LABEL[s.role]}`,
+      kind: ROLE_KIND[s.role],
+      email: s.email ?? "",
+      whatsapp: "",
       business: "",
       jabatan: "",
-      whatsapp: "",
       address: "",
-      nib: undefined,
-      uid: s.uid,
-      name: s.name,
-      initials: initialsOf(s.name) || base.initials,
-      photoURL: s.photoURL,
-      chip: `${s.name}, ${ROLE_LABEL[s.role]}`,
-      email: s.email ?? base.email,
+      province: "",
     };
   }, [s]);
 }
@@ -196,7 +132,7 @@ export function login(
 ) {
   const data: SessionData = {
     role,
-    provider: profile?.provider ?? (profile?.name || profile?.uid ? "google" : "demo"),
+    provider: profile?.provider ?? "firebase",
     ...(profile?.uid ? { uid: profile.uid } : {}),
     ...(profile?.name ? { name: profile.name } : {}),
     ...(profile?.email ? { email: profile.email } : {}),

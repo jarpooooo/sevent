@@ -110,7 +110,9 @@ export type ProductOrder = {
   address: string;
   note: string;
   status: ProductOrderStatus;
-  va: string;
+  /** cara bayar dan referensi dari Midtrans, diisi server saat pembayaran lunas */
+  payMethod?: string;
+  payRef?: string;
   createdAt: string;
   paidAt?: string;
   /** cara terima dan biaya kirim (rupiah). Pesanan lama tanpa kolom ini dianggap dikirim penjual, ongkir 0. */
@@ -167,9 +169,6 @@ export function productBlock(
   return null;
 }
 
-/** Nomor virtual account contoh (16 digit, awalan 8077 seperti pesanan lot). */
-export const vaNumber = (rand: () => number = Math.random) =>
-  `8077${Array.from({ length: 12 }, () => Math.floor(rand() * 10)).join("")}`;
 
 export type SaleKind = "workshop" | "produk";
 export const SALE_KIND_LABEL: Record<SaleKind, string> = { workshop: "Workshop", produk: "Produk" };

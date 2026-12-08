@@ -199,7 +199,7 @@ export default function PendapatanPabrikView() {
           <Table label="Rincian penjualan dan potongan marketplace" head={["Pesanan", "Lot", "Kategori", "Berat", "Nilai", `Potongan ${PCT}`, "Diterima pabrik", "Status"]} widths={W}>
             {rows.map((r) => {
               const wait = r.status >= 1 && r.status < 4;
-              const href = r.sample ? "/pesanan-masuk" : `/pesanan-masuk/detail?id=${encodeURIComponent(r.id)}`;
+              const href = `/pesanan-masuk/detail?id=${encodeURIComponent(r.id)}`;
               return (
                 <Row key={r.id} widths={W}>
                   <Link href={href} className="font-medium text-brand underline-offset-4 hover:underline">
@@ -209,7 +209,6 @@ export default function PendapatanPabrikView() {
                     <span className="font-medium">{r.title}</span>
                     <span className="text-[12px] text-text-muted">
                       {r.buyerName ?? "UMKM"}, {when(r.paidAt ?? r.createdAt)}
-                      {r.sample ? ", contoh demo" : ""}
                     </span>
                   </span>
                   <span className="text-[13px] text-text-muted">{r.category}</span>

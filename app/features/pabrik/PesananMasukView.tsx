@@ -4,7 +4,7 @@ import { ClipboardCheck, Truck } from "lucide-react";
 import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDebounced } from "../../lib/useDebounced";
 import MosaicLoop from "../../components/mosaic/MosaicLoop";
 import { Icon } from "../../components/ui/icons";
@@ -12,12 +12,13 @@ import { Row, StatusPill, Table } from "../../components/ui/table";
 import { type Grade, GRADE_HELP, PENGELUARAN_LABEL, type PengeluaranStatus } from "../../lib/domain/types";
 import { num, rupiah } from "../../lib/format";
 import { type Incoming, STATUS_LABEL, useIncoming } from "./incoming";
+import { expireLotOrders } from "../umkm/pesanan/orders";
 import { chipClass } from "../../components/ui/tabs";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const W = "100px 140px minmax(0,1fr) 70px 90px 110px 170px 170px minmax(0,190px)";
 
-const tone = (s: Incoming["status"]) => (s === 0 ? "wait" : s === 5 ? "idle" : "ok");
+const tone = (s: Incoming["status"], batal = false) => (batal ? "idle" : s === 0 ? "wait" : s === 5 ? "idle" : "ok");
 const lockTone = (l: PengeluaranStatus) => (l === "terpenuhi" ? "ok" : l === "draf" ? "idle" : "wait");
 
 type Tab = "semua" | "berbayar" | "free";
@@ -38,7 +39,7 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   berbayar: {
     place: "Grade A dan B, berbayar",
     title: "Pesanan berbayar",
-    text: "UMKM membayar lewat virtual account PJP. Setelah pembayaran masuk, siapkan barang, lalu tandai siap diambil atau dikirim. Potongan marketplace 2% diambil dari penjualan pabrik.",
+    text: "UMKM membayar lewat Midtrans. Setelah pembayaran masuk, siapkan barang, lalu tandai siap diambil atau dikirim. Potongan marketplace 2% diambil dari penjualan pabrik.",
   },
   free: {
     place: "Grade C, D, dan E, Perca gratis",
@@ -48,6 +49,7 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
 };
 
 function Action({ o }: { o: Incoming }) {
+  if (o.batal) return <span className="text-[13px] text-text-muted">Dibatalkan, stok kembali</span>;
   if (o.status === 5) return <span className="text-[13px] text-text-muted">{o.gratis ? "Selesai, tanpa potongan marketplace" : "Potongan marketplace 2% tercatat"}</span>;
   if (o.status === 4) return <span className="text-[13px] text-text-muted">Masa komplain 48 jam</span>;
   if (o.status === 3) {
@@ -57,7 +59,13 @@ function Action({ o }: { o: Incoming }) {
       </span>
     );
   }
-  if (o.status === 0) return <span className="text-[13px] text-text-muted">Menunggu pembayaran PJP</span>;
+  if (o.status === 0) {
+    return (
+      <Link href={`/pesanan-masuk/detail?id=${encodeURIComponent(o.id)}`} className="text-[13px] text-text-muted underline underline-offset-4 hover:text-text">
+        Menunggu pembayaran
+      </Link>
+    );
+  }
   if (!o.live) return null;
   return (
     <Link
@@ -78,6 +86,10 @@ const box = "border border-border bg-card/60";
  */
 export default function PesananMasukView() {
   const all = useIncoming();
+  // pesanan yang lewat batas bayar dibatalkan otomatis saat daftar ini terbuka
+  useEffect(() => {
+    void expireLotOrders();
+  }, [all]);
   const [tab, setTab] = useState<Tab>("semua");
   const [grade, setGrade] = useState<"semua" | Grade>("semua");
   const [query, setQuery] = useState("");
@@ -212,7 +224,7 @@ export default function PesananMasukView() {
                   </span>
                   <span className="tabular-nums">{o.gratis ? "Free" : rupiah(o.total)}</span>
                   <span>
-                    <StatusPill tone={tone(o.status)}>{STATUS_LABEL(o.status, o.pickup, o.gratis)}</StatusPill>
+                    <StatusPill tone={tone(o.status, o.batal)}>{STATUS_LABEL(o.status, o.pickup, o.gratis, o.batal)}</StatusPill>
                   </span>
                   <span>{o.lock ? <StatusPill tone={lockTone(o.lock)}>{PENGELUARAN_LABEL[o.lock]}</StatusPill> : <span className="text-[13px] text-text-muted">-</span>}</span>
                   <span>

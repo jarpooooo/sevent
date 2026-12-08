@@ -4,7 +4,7 @@ import DetailPesananView from "../../../../features/umkm/pesanan/DetailPesananVi
 
 export const metadata: Metadata = {
   title: "Detail pesanan | Kainara",
-  description: "Perjalanan pesanan, pengiriman, dan komplain. Demo, belum ada transaksi sungguhan.",
+  description: "Perjalanan pesanan, pengiriman, dan komplain.",
 };
 
 export default function DetailPesananPage() {

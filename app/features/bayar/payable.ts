@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { MIDTRANS_ON, syncPayment } from "../../lib/midtrans";
 import { isCourier, orderStatusLabel, SHIPPING_LABEL, type SaleKind } from "../../lib/domain/commerce";
 import { TICKET_STATUS_LABEL } from "../../lib/domain/workshop";
 import { useProductOrders, useProducts } from "../produk/store";
@@ -24,7 +26,10 @@ export type Payable = {
   buyer: { name: string; email: string; address?: string };
   items: { uraian: string; qty: number; satuan: string; harga: number; nilai: number }[];
   total: number;
-  va?: string;
+  /** cara bayar dari Midtrans (mis. Virtual account Mandiri, QRIS), terisi setelah lunas */
+  metode?: string;
+  /** referensi pembayaran dari Midtrans (nomor VA atau ID transaksi) */
+  ref?: string;
   waiting: boolean;
   paid: boolean;
   cancelled: boolean;
@@ -44,7 +49,26 @@ export const kindParam = (j: string | null): SaleKind | null => (j === "tiket" |
 export const payParam = (k: SaleKind) => (k === "workshop" ? "tiket" : "produk");
 
 /** Null bila jenis, id, atau datanya tidak ada. */
+const asked = new Set<string>();
+
+/** Tagihan yang sudah lunas tapi belum punya cara bayar (dibayar sebelum fitur Midtrans lengkap): minta server melengkapinya sekali. */
+function useBackfillMethod(kind: SaleKind | null, id: string | null, lunas: boolean, metode?: string) {
+  useEffect(() => {
+    if (!MIDTRANS_ON || !kind || !id || !lunas || metode) return;
+    const key = `${kind}:${id}`;
+    if (asked.has(key)) return;
+    asked.add(key);
+    void syncPayment(kind, id).catch(() => asked.delete(key));
+  }, [kind, id, lunas, metode]);
+}
+
 export function usePayable(kind: SaleKind | null, id: string | null): Payable | null {
+  const p = usePayableRaw(kind, id);
+  useBackfillMethod(kind, id, !!p?.paid, p?.metode);
+  return p;
+}
+
+function usePayableRaw(kind: SaleKind | null, id: string | null): Payable | null {
   const tickets = useTickets();
   const workshops = useWorkshops();
   const orders = useProductOrders();
@@ -66,7 +90,8 @@ export function usePayable(kind: SaleKind | null, id: string | null): Payable | 
       buyer: { name: t.name, email: t.email },
       items: [{ uraian: `Tiket workshop: ${w?.title ?? "Workshop"}`, qty: t.qty, satuan: "tiket", harga: t.amount, nilai: t.amount * t.qty }],
       total: t.amount * t.qty,
-      va: t.va,
+      metode: t.payMethod,
+      ref: t.payRef,
       waiting: t.status === "menunggu",
       paid: t.status === "lunas" || t.status === "dikonfirmasi" || t.status === "terdaftar",
       cancelled: t.status === "dibatalkan",
@@ -96,7 +121,8 @@ export function usePayable(kind: SaleKind | null, id: string | null): Payable | 
       ...(isCourier(o.shipping) ? [{ uraian: `Ongkir ${SHIPPING_LABEL[o.shipping!]}`, qty: 1, satuan: "paket", harga: o.ongkir ?? 0, nilai: o.ongkir ?? 0 }] : []),
     ],
     total: o.amount,
-    va: o.va,
+    metode: o.payMethod,
+    ref: o.payRef,
     waiting: o.status === "menunggu",
     paid: o.status !== "menunggu" && o.status !== "dibatalkan",
     cancelled: o.status === "dibatalkan",

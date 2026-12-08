@@ -20,7 +20,6 @@ const btn = "h-11 rounded-[2px] px-5 text-[14px] font-medium transition-colors";
 function Generator({
   filters,
   count,
-  sample,
   build,
   buildKey,
   fileBase,
@@ -28,7 +27,6 @@ function Generator({
 }: {
   filters: React.ReactNode;
   count: number;
-  sample: boolean;
   build: () => Promise<Blob>;
   buildKey: string;
   fileBase: string;
@@ -51,7 +49,6 @@ function Generator({
       </div>
       <p className="text-[13px] leading-5 text-text-muted">
         {count ? `${count} transaksi masuk laporan ini.` : "Belum ada transaksi pada pilihan ini; laporan tetap bisa dibuat sebagai catatan kosong."}
-        {sample ? " Data akun contoh demo dibangkitkan otomatis, bukan transaksi nyata." : ""}
       </p>
       {open && (
         <DocxPreview
@@ -98,7 +95,6 @@ export function LaporanUmkm({ akun }: { akun: Akun }) {
   return (
     <Generator
       label="laporan penghasilan"
-      sample={akun.sample}
       count={laporanRows(sales, sumber, bulan).length}
       build={() => renderTemplate(template, ctx)}
       buildKey={`${template}-${JSON.stringify(ctx)}`}
@@ -157,7 +153,6 @@ export function LaporanPabrik({ akun }: { akun: Akun }) {
   return (
     <Generator
       label="laporan pendapatan"
-      sample={akun.sample}
       count={pendapatanRows(records, bulan, kategori).length}
       build={() => renderTemplate(PENDAPATAN_PABRIK_TEMPLATE, ctx)}
       buildKey={`${PENDAPATAN_PABRIK_TEMPLATE}-${JSON.stringify(ctx)}`}
@@ -183,7 +178,7 @@ export function LaporanPabrik({ akun }: { akun: Akun }) {
 }
 
 /** Laporan belanja satu Pengguna (template laporan-belanja-pengguna.docx): tiket workshop dan produk yang sudah dibayar. Pembeli tidak dikenai biaya platform. */
-export function LaporanPengguna({ id, name, sample = false, tickets, orders, penyetuju = { nama: "Admin Kainara", jabatan: "Admin" } }: { id: string; name: string; sample?: boolean; tickets: WorkshopTicket[]; orders: ProductOrder[]; penyetuju?: { nama: string; jabatan: string } }) {
+export function LaporanPengguna({ id, name, tickets, orders, penyetuju = { nama: "Admin Kainara", jabatan: "Admin" } }: { id: string; name: string; sample?: boolean; tickets: WorkshopTicket[]; orders: ProductOrder[]; penyetuju?: { nama: string; jabatan: string } }) {
   const fid = useId();
   const workshops = useWorkshops();
   const [bulan, setBulan] = useState("");
@@ -232,7 +227,6 @@ export function LaporanPengguna({ id, name, sample = false, tickets, orders, pen
   return (
     <Generator
       label="laporan belanja"
-      sample={sample}
       count={laporanRows(sales, "semua", bulan).length}
       build={() => renderTemplate("laporan-belanja-pengguna.docx", ctx)}
       buildKey={`belanja-${JSON.stringify(ctx)}`}

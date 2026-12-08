@@ -4,7 +4,7 @@ import BerhasilView from "../../../../features/umkm/pesanan/BerhasilView";
 
 export const metadata: Metadata = {
   title: "Pesanan | Kainara",
-  description: "Pembayaran lewat virtual account PJP tercatat. Demo, belum ada transaksi sungguhan.",
+  description: "Pembayaran lewat Midtrans tercatat.",
 };
 
 export default function Page() {

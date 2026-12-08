@@ -3,7 +3,7 @@ import PesananView from "../../../features/umkm/pesanan/PesananView";
 
 export const metadata: Metadata = {
   title: "Pesanan saya | Kainara",
-  description: "Pantau pesanan dari bayar sampai bahan tiba. Demo, belum ada transaksi sungguhan.",
+  description: "Pantau pesanan dari bayar sampai bahan tiba.",
 };
 
 export default function PesananPage() {

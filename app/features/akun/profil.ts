@@ -83,7 +83,7 @@ export type Profil = {
     eximNama?: string;
     eximJabatan?: string;
   };
-  /** rekening pencairan dana ke pabrik (diisi pabrik, dipakai PJP saat settlement) */
+  /** rekening pencairan dana ke pabrik (diisi pabrik, dipakai Kainara saat pencairan) */
   rekening?: { bank: string; nomor: string; atasNama: string };
 };
 

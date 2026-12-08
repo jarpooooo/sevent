@@ -14,6 +14,7 @@ import { useHydrated } from "../workshop/store";
 import { fmtStamp } from "../workshop/ui";
 import { useMySales } from "./useUsaha";
 import { Bone, StatsSkeleton, TableSkeleton } from "../../components/ui/Skeleton";
+import { PAY_NOTE } from "../../lib/pay-note";
 
 export type Sumber = "semua" | SaleKind;
 export const SUMBER: [Sumber, string][] = [
@@ -165,7 +166,7 @@ export default function PendapatanView() {
       label="Pendapatan"
       title="Pendapatan"
       desc="Omzet dari workshop dan produk yang kamu jual di Kainara. Komisi platform 5% dipotong dari omzet; pembeli tidak membayar biaya tambahan."
-      note="Transaksi tersimpan di akunmu. Pembayaran adalah simulasi."
+      note={`Transaksi tersimpan di akunmu. ${PAY_NOTE}`}
       action={
         <Link
           href={`/pendapatan/laporan?sumber=${sumber}`}

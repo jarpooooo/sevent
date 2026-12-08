@@ -10,6 +10,7 @@ import { panel } from "../../../components/ui/styles";
 import { num, rupiah } from "../../../lib/format";
 import { etaOf } from "./eta";
 import { ORDER_STEPS, useOrder } from "./orders";
+import { PAY_NOTE } from "../../../lib/pay-note";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -46,7 +47,7 @@ export default function BerhasilView() {
     [eta.label, eta.range],
     ...(o.price === 0
       ? ([["Biaya", "Gratis (Perca gratis), tanpa pembayaran"], ["Waktu konfirmasi", stamp(o.paidAt)]] as [string, string][])
-      : ([["Metode bayar", "Virtual account lewat PJP (simulasi)"], ["Nomor virtual account", o.va ?? "-"], ["Waktu bayar", stamp(o.paidAt)]] as [string, string][])),
+      : ([["Metode bayar", o.payMethod ?? "-"], ["Referensi pembayaran", o.payRef ?? "-"], ["Waktu bayar", stamp(o.paidAt)]] as [string, string][])),
   ];
 
   return (
@@ -70,8 +71,8 @@ export default function BerhasilView() {
               {o.price === 0
                 ? "Material ini gratis, jadi tidak ada pembayaran dan tidak ada potongan marketplace. Pabrik sekarang menyiapkan dan mengantar lotmu."
                 : paid
-                ? `${rupiah(total)} sudah masuk. PJP menahan dana sampai barang diterima, lalu meneruskannya ke pabrik. Pabrik sekarang menyiapkan lotmu.`
-                : "Pesanan sudah dibuat, tetapi pembayaran ke virtual account belum masuk."}
+                ? `${rupiah(total)} sudah diterima. Pabrik sekarang menyiapkan lotmu.`
+                : "Pesanan sudah dibuat, tetapi pembayarannya belum masuk."}
             </p>
           </div>
 
@@ -127,7 +128,7 @@ export default function BerhasilView() {
               Lanjut belanja
             </Link>
           </div>
-          <p className="text-[12px] leading-[15px] text-text-muted">Pembayaran adalah simulasi: tidak ada uang yang bergerak.</p>
+          <p className="text-[12px] leading-[15px] text-text-muted">{PAY_NOTE}</p>
         </div>
 
         <div className="relative hidden aspect-[4/5] overflow-hidden rounded-[2px] bg-thumb-empty lg:block">

@@ -192,7 +192,7 @@ export default function Ringkasan() {
   const berjalan = pesanan.filter(({ o }) => o.status >= 1 && o.status <= 3).length;
   // pesanan yang sedang diantar pabrik, menunggu UMKM mengonfirmasi barang tiba
   const diantar = pesanan.filter(({ o }) => o.pickup === "kirim" && o.status === 3);
-  const pgPending = pengguna.filter((u) => !u.sample && u.status === "belum");
+  const pgPending = pengguna.filter((u) => u.status === "belum");
   const pgAktif = pengguna.filter((u) => u.status === "aktif").length;
   const totalTiket = pengguna.reduce((n, u) => n + u.ticketCount, 0);
   const totalProduk = pengguna.reduce((n, u) => n + u.orderCount, 0);
@@ -288,7 +288,7 @@ export default function Ringkasan() {
           <div className="flex flex-col gap-1 border-t border-line pt-3 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
             <dt className="text-[12px] text-text-muted">Perputaran hilir</dt>
             <dd className="font-display text-[28px] leading-none tabular-nums text-text">{rupiah(totalHilir)}</dd>
-            <dd className="text-[12px] text-text-muted">transaksi terbayar (simulasi)</dd>
+            <dd className="text-[12px] text-text-muted">transaksi terbayar</dd>
           </div>
         </dl>
       </Card>

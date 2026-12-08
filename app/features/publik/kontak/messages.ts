@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { makeDataStore } from "../../../lib/cloud/store";
 
 /**
- * Pesan dari halaman Kontak, disimpan di localStorage (demo, belum ada pengiriman email).
+ * Pesan dari halaman Kontak, disimpan di Firestore (koleksi `messages`) dan dibaca Admin di panel Pesan.
  * Pesan yang menyebut workshop tampil di halaman peserta workshop itu untuk UMKM penyelenggara.
  */
 export type ContactMessage = {

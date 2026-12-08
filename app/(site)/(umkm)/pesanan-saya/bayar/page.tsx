@@ -4,7 +4,7 @@ import BayarView from "../../../../features/umkm/pesanan/BayarView";
 
 export const metadata: Metadata = {
   title: "Pesanan | Kainara",
-  description: "Bayar lewat virtual account PJP. Demo, belum ada transaksi sungguhan.",
+  description: "Bayar pesanan lot lewat Midtrans: virtual account, QRIS, atau e-wallet.",
 };
 
 export default function Page() {

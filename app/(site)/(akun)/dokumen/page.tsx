@@ -4,7 +4,7 @@ import PratinjauView from "../../../features/dokumen/PratinjauView";
 
 export const metadata: Metadata = {
   title: "Pratinjau dokumen | Kainara",
-  description: "Pratinjau invoice, laporan kepabeanan, dan rekonsiliasi, dengan unduhan PDF atau DOCX. Demo, data contoh.",
+  description: "Pratinjau invoice, laporan kepabeanan, dan rekonsiliasi, dengan unduhan PDF atau DOCX.",
 };
 
 export default function DokumenPage() {

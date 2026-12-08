@@ -1,3 +1,4 @@
+import { PAY_NOTE } from "../pay-note";
 import { monthOf } from "../domain/commerce";
 import { num } from "../format";
 import { MARKETPLACE_CUT_RATE, marketplaceCut } from "../domain/pricing";
@@ -117,9 +118,7 @@ export function pendapatanPabrikContext(i: PendapatanPabrikInput): Record<string
       omzet: num(r.total),
     })),
     catatan_kosong: rows.length ? "" : "Tidak ada transaksi pada kategori dan periode ini.",
-    catatan_demo: rows.some((r) => r.sample)
-      ? "Data demo: sebagian baris adalah contoh bawaan dan pembayaran adalah simulasi, tidak ada uang yang bergerak."
-      : "Data demo: pembayaran adalah simulasi, tidak ada uang yang bergerak.",
+    catatan_demo: PAY_NOTE,
 
     ttd_penyiap_nama: "Sistem Kainara",
     ttd_setuju_nama: i.penyetuju.nama,

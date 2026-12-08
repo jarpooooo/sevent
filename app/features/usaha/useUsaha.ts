@@ -5,12 +5,12 @@ import { salesOf } from "../../lib/domain/commerce";
 import { useProfil } from "../akun/profil";
 import { useAccount, useSession } from "../auth/session";
 import { useProductOrders } from "../produk/store";
-import { DEMO_OWNER, useTickets, useWorkshops } from "../workshop/store";
+import { useTickets, useWorkshops } from "../workshop/store";
 
-/** Pemilik usaha untuk sesi UMKM: uid Google, atau pemilik demo. Sama dengan `currentOwner()` di store. */
+/** Pemilik usaha untuk sesi UMKM: uid UMKM. Sama dengan `currentOwner()` di store. */
 export function useOwnerId() {
   const s = useSession();
-  return s?.uid ?? DEMO_OWNER;
+  return s?.uid ?? "";
 }
 
 /** Nama usaha UMKM untuk workshop, produk, invoice, dan laporan: profil tersimpan, lalu data akun. */

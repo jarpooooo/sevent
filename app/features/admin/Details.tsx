@@ -68,7 +68,6 @@ export function DetailAkun({ kind }: { kind: Kind }) {
           Pemilik mengubah data verifikasi pada {tgl(p.perubahan.at)}: {p.perubahan.fields.join(", ")}. Periksa data terbaru sebelum menyetujui lagi.
         </p>
       )}
-      {a.sample && <p className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">Baris contoh demo: data rekaan. Status verifikasinya tetap bisa diubah dan tersimpan di browser ini.</p>}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-6">
@@ -150,7 +149,7 @@ export function DetailAkun({ kind }: { kind: Kind }) {
               {p.docs.length ? (
                 <ul className="flex flex-col gap-2">
                   {p.docs.map((d) => {
-                    const b = a.sample ? undefined : bukti.find((x) => x.key === buktiKey(kind, d, a.id));
+                    const b = bukti.find((x) => x.key === buktiKey(kind, d, a.id));
                     return (
                       <li key={d} className="flex items-center justify-between gap-3 rounded-[2px] border border-line bg-card px-3.5 py-2 text-[13px]">
                         <span className="min-w-0 truncate">{d}</span>
@@ -181,7 +180,7 @@ export function DetailAkun({ kind }: { kind: Kind }) {
                 noteHint="Contoh: tambahkan foto tempat produksi."
                 onApply={(nv, note) => setAkunStatus(a, nv as VStatus, note)}
               />
-              {!a.sample && <p className="text-[12px] leading-5 text-text-muted">Pemilik akun menerima notifikasi tiap kali status berubah.</p>}
+              <p className="text-[12px] leading-5 text-text-muted">Pemilik akun menerima notifikasi tiap kali status berubah.</p>
             </div>
             <p className="text-[12px] text-text-muted">Bergabung {tgl(a.joined)}.</p>
           </Card>
@@ -199,7 +198,7 @@ export function DetailPesanan() {
   const r = usePesanan().find(({ o }) => o.id === id);
   const lot = useLotBySlug(r?.o.slug);
   if (!r) return <NotFound href="/admin/pesanan" label="Kembali ke daftar pesanan" />;
-  const { o, sample } = r;
+  const { o } = r;
   const kirim = o.pickup === "kirim";
   const lock = o.statusPengeluaran ?? "draf";
   const steps = ORDER_STEPS(o.pickup, o.price === 0);
@@ -210,9 +209,8 @@ export function DetailPesanan() {
       <PageHead
         title={`Pesanan #${o.id}`}
         desc={`${o.title}, ${num(o.qty)} ${o.unit}, ${rupiah(o.qty * o.price)}. Dibuat ${tgl(o.createdAt)}.`}
-        action={<StatusPill tone={o.status === 0 ? "wait" : o.status === 5 ? "idle" : "ok"}>{steps[o.status].t}</StatusPill>}
+        action={<StatusPill tone={o.cancelledAt || o.status === 5 ? "idle" : o.status === 0 ? "wait" : "ok"}>{o.cancelledAt ? "Dibatalkan" : steps[o.status].t}</StatusPill>}
       />
-      {sample && <p className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">Pesanan contoh demo. Tahapnya tetap bisa diubah dan tersimpan di browser ini.</p>}
 
       <Card title="Tahap pesanan">
         <ol className="grid grid-cols-3 gap-2 sm:grid-cols-6" aria-label="Tahap pesanan">
@@ -242,12 +240,13 @@ export function DetailPesanan() {
               </p>
             </div>
             <dl className="flex flex-col gap-3">
-              <Kv k="Pembeli" v={<Link className="text-brand underline underline-offset-4" href="/admin/umkm/detail?id=umkm-demo">{o.buyer ? o.buyer.business || o.buyer.person : "Sari Jahit Rumahan"}</Link>} />
-              <Kv k="Pabrik" v={<Link className="text-brand underline underline-offset-4" href="/admin/pabrik/detail?id=pabrik-demo">CV Contoh Tekstil</Link>} />
+              <Kv k="Pembeli" v={<Link className="text-brand underline underline-offset-4" href={`/admin/umkm/detail?id=${encodeURIComponent(o.buyerId ?? "")}`}>{o.buyer ? o.buyer.business || o.buyer.person : "UMKM pembeli"}</Link>} />
+              <Kv k="Pabrik" v={<Link className="text-brand underline underline-offset-4" href={`/admin/pabrik/detail?id=${encodeURIComponent(o.sellerId ?? "")}`}>{lot?.origin ? `Pabrik di ${lot.origin}` : "Pabrik penjual"}</Link>} />
               <Kv k="Penerimaan" v={kirim ? "Diantar pabrik, gratis" : "Ambil sendiri, gratis"} />
               {kirim && <Kv k="Tujuan" v={o.address} />}
               <Kv k="Resi atau kode pickup" v={o.resi} />
-              <Kv k="Virtual account" v={o.va} />
+              <Kv k="Cara bayar" v={o.payMethod} />
+              <Kv k="Referensi pembayaran" v={o.payRef} />
             </dl>
           </Card>
         </div>
@@ -278,7 +277,7 @@ export function DetailPengguna() {
   const workshops = useWorkshops();
   if (!u) return <NotFound href="/admin/pengguna" label="Kembali ke daftar Pengguna" />;
 
-  const { akun, sample, status, metode, tickets, orders, paidTotal } = u;
+  const { akun, status, metode, tickets, orders, paidTotal } = u;
   const wsName = (wsId: string) => workshops.find((w) => w.id === wsId)?.title ?? wsId;
 
   return (
@@ -289,11 +288,6 @@ export function DetailPengguna() {
         desc={`${akun.email}. Masuk lewat ${metode}. Bergabung ${tgl(akun.createdAt)}.`}
         action={<StatusPill tone={PG_TONE[status]}>{PG_LABEL[status]}</StatusPill>}
       />
-      {sample && (
-        <p className="rounded-[2px] bg-warn-soft px-4 py-3 text-[13px] leading-5">
-          Baris contoh demo: data rekaan yang terhubung dengan transaksi contoh. Status akunnya tetap bisa diubah dan tersimpan di browser ini.
-        </p>
-      )}
       {status === "ditangguhkan" && (
         <p role="status" className="rounded-[2px] border border-accent bg-warn-soft px-4 py-3 text-[13px] leading-5">
           Akun sedang ditangguhkan: {akun.suspendReason || "Ditinjau Admin Kainara."} Akun tidak dapat mendaftar workshop atau membeli produk sampai diaktifkan kembali.
@@ -382,7 +376,7 @@ export function DetailPengguna() {
           </Card>
 
           <Card title="Laporan belanja" desc="Dibuat otomatis dari tiket workshop dan pesanan produk yang sudah dibayar akun ini. Pembeli tidak dikenai biaya platform.">
-            <LaporanPengguna id={u.id} name={u.akun.name} sample={u.sample} tickets={u.tickets} orders={u.orders} />
+            <LaporanPengguna id={u.id} name={u.akun.name} tickets={u.tickets} orders={u.orders} />
           </Card>
         </div>
 
@@ -405,7 +399,7 @@ export function DetailPengguna() {
               onApply={(v, note) => setPenggunaStatus(u, v as PenggunaStatus, note)}
             />
             <p className="text-[12px] leading-5 text-text-muted">
-              Perubahan status langsung berpengaruh ke izin mendaftar workshop dan membeli produk UMKM{sample ? "" : ", serta mengirim notifikasi ke akun Pengguna"}.
+              Perubahan status langsung berpengaruh ke izin mendaftar workshop dan membeli produk UMKM, serta mengirim notifikasi ke akun Pengguna.
             </p>
           </Card>
         </div>

@@ -4,35 +4,25 @@ import { m as motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
 import { panel } from "../../../components/ui/styles";
 import { num, rupiah } from "../../../lib/format";
-import { MIDTRANS_ON } from "../../../lib/midtrans";
 import MidtransButton from "../../bayar/MidtransButton";
-import { confirmPayment, ORDER_STEPS, useOrder } from "./orders";
+import { isCancelled, ORDER_STEPS, useOrder } from "./orders";
+import { PAY_NOTE } from "../../../lib/pay-note";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-const grouped = (v: string) => v.replace(/(\d{4})(?=\d)/g, "$1 ");
-
 const CARA = [
-  "Buka aplikasi bank atau dompet digital, pilih transfer ke virtual account.",
-  "Masukkan nomor virtual account di atas. Jumlah dan nama tujuan terisi otomatis.",
-  "Selesaikan pembayaran. PJP mengabari Kainara, status pesananmu berubah sendiri.",
-];
-
-const CARA_MIDTRANS = [
   "Tekan Bayar sekarang. Jendela Midtrans terbuka di halaman ini.",
   "Pilih cara bayar: virtual account bank, dompet digital, atau QRIS.",
   "Selesaikan pembayaran. Midtrans mengabari Kainara, lalu statusmu berubah sendiri.",
 ];
 
-/** Menunggu pembayaran: virtual account PJP. Tombol simulasi meniru webhook PJP; tidak ada uang yang bergerak (demo). */
+/** Menunggu pembayaran pesanan lot lewat Midtrans. Status berubah sendiri lewat server setelah Midtrans mengonfirmasi. */
 export default function BayarView() {
   const id = useSearchParams().get("id");
   const o = useOrder(id);
   const router = useRouter();
-  const [copied, setCopied] = useState(false);
 
   if (!o) {
     return (
@@ -54,21 +44,7 @@ export default function BayarView() {
   const total = o.qty * o.price;
   const kirim = o.pickup === "kirim";
   const paid = o.status >= 1;
-
-  const copy = async (t: string) => {
-    try {
-      await navigator.clipboard.writeText(t);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      /* klip papan tidak tersedia: abaikan */
-    }
-  };
-
-  const simulate = () => {
-    confirmPayment(o.id);
-    router.push(`/pesanan-saya/berhasil?id=${encodeURIComponent(o.id)}`);
-  };
+  const batal = isCancelled(o);
 
   return (
     <section aria-label="Menunggu pembayaran" className="pt-[72px]">
@@ -78,31 +54,12 @@ export default function BayarView() {
         </nav>
         <h1 className="mt-4 font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Selesaikan pembayaran</h1>
         <p className="mt-2.5 max-w-[640px] text-[15px] leading-[22px] text-text-muted">
-          Bayar ke virtual account lewat PJP. Dana ditahan PJP sampai barang diterima, lalu diteruskan ke pabrik. Kainara tidak memegang uangmu dan tidak menarik biaya darimu.
+          Bayar lewat Midtrans (virtual account bank, QRIS, atau e-wallet). Kainara tidak menarik biaya darimu; potongan marketplace diambil dari penjualan pabrik.
         </p>
 
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_444px]">
           <div className="flex min-w-0 flex-col gap-5">
             <section className={`${panel} flex flex-col gap-5 p-[25px]`}>
-              {!MIDTRANS_ON && (
-                <>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex flex-col gap-1">
-                      <p className="text-[13px] leading-4 text-text-muted">Nomor virtual account (simulasi)</p>
-                      <p className="font-display text-[clamp(26px,3vw,34px)] leading-[1.1] tabular-nums tracking-[-0.02em] text-brand">{grouped(o.va ?? "")}</p>
-                      <p className="text-[13px] leading-4 text-text-muted">Tujuan: pabrik di {o.origin ?? "Yogyakarta"}, lewat PJP</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => copy(o.va ?? "")}
-                      className="rounded-[2px] border border-border-strong px-5 py-3 text-[14px] font-medium transition-colors hover:bg-surface"
-                    >
-                      {copied ? "Tersalin" : "Salin nomor"}
-                    </button>
-                  </div>
-                  <div aria-hidden="true" className="h-px bg-text/10" />
-                </>
-              )}
               <dl className="flex flex-col gap-3 text-[14px] leading-[17px]">
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-text-muted">Jumlah yang harus dibayar</dt>
@@ -114,7 +71,7 @@ export default function BayarView() {
             <section className={`${panel} flex flex-col gap-4 p-[25px]`}>
               <h2 className="text-[18px] font-medium leading-[22px]">Cara bayar</h2>
               <ol className="flex flex-col gap-3">
-                {(MIDTRANS_ON ? CARA_MIDTRANS : CARA).map((c, i) => (
+                {CARA.map((c, i) => (
                   <li key={c} className="flex items-start gap-3 text-[14px] leading-[20px] text-text-muted">
                     <span className="grid size-6 shrink-0 place-items-center rounded-[2px] bg-brand text-[12px] font-medium text-surface">{i + 1}</span>
                     {c}
@@ -125,9 +82,14 @@ export default function BayarView() {
 
             <section className={`${panel} flex flex-col gap-4 p-[25px]`}>
               <h2 className="text-[18px] font-medium leading-[22px]">Status pembayaran</h2>
-              {paid ? (
+              {batal ? (
                 <p className="text-[14px] leading-[20px] text-text-muted">
-                  Pembayaran sudah dicatat PJP.{" "}
+                  Pesanan ini sudah dibatalkan, jadi tidak bisa dibayar. Pesan lot lagi dari{" "}
+                  <Link href="/katalog" className="font-medium text-brand underline underline-offset-4">katalog</Link>.
+                </p>
+              ) : paid ? (
+                <p className="text-[14px] leading-[20px] text-text-muted">
+                  Pembayaran sudah dicatat.{" "}
                   <Link href={`/pesanan-saya/berhasil?id=${encodeURIComponent(o.id)}`} className="font-medium text-brand underline underline-offset-4">
                     Lihat status
                   </Link>
@@ -135,23 +97,10 @@ export default function BayarView() {
               ) : (
                 <>
                   <p className="text-[14px] leading-[20px] text-text-muted">
-                    {MIDTRANS_ON
-                      ? "Menunggu pembayaran. Midtrans mengabari Kainara begitu dana masuk, dan Kainara memeriksa tanda tangannya sebelum mengubah status."
-                      : "Menunggu pembayaran. Di produksi, PJP mengirim notifikasi (webhook) ke server Kainara begitu pembayaran masuk, dan Kainara memeriksa tanda tangannya sebelum mengubah status. Di demo ini tidak ada server, jadi tombol di bawah meniru notifikasi itu."}
+                    Menunggu pembayaran. Midtrans mengabari Kainara begitu dana masuk, dan Kainara memeriksa tanda tangannya sebelum mengubah status.
                   </p>
                   <div className="flex flex-wrap items-center gap-4">
-                    {MIDTRANS_ON ? (
-                      <MidtransButton kind="lot" id={o.id} onSuccess={() => router.push(`/pesanan-saya/berhasil?id=${encodeURIComponent(o.id)}`)} />
-                    ) : (
-                      <motion.button
-                        type="button"
-                        onClick={simulate}
-                        whileTap={{ scale: 0.98 }}
-                        className="h-12 rounded-[2px] bg-brand px-7 text-[15px] font-medium text-surface transition-colors hover:bg-brand-hover"
-                      >
-                        Simulasikan notifikasi PJP, pembayaran diterima
-                      </motion.button>
-                    )}
+                    <MidtransButton kind="lot" id={o.id} onSuccess={() => router.push(`/pesanan-saya/berhasil?id=${encodeURIComponent(o.id)}`)} />
                     <Link href="/pesanan-saya" className="text-[14px] font-medium text-brand underline underline-offset-4">
                       Bayar nanti, lihat pesanan saya
                     </Link>
@@ -218,7 +167,7 @@ export default function BayarView() {
           </aside>
         </div>
 
-        <p className="mt-10 text-[12px] text-text-muted">Nomor virtual account adalah simulasi. Tidak ada uang yang bergerak.</p>
+        <p className="mt-10 text-[12px] text-text-muted">{PAY_NOTE}</p>
       </div>
     </section>
   );

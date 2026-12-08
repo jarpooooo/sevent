@@ -3,7 +3,7 @@
 import { m as motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pager, usePaged } from "../../../components/ui/paging";
 import { panel } from "../../../components/ui/styles";
 import { StatusPill } from "../../../components/ui/table";
@@ -12,8 +12,9 @@ import { lotHref, useLotBySlug } from "../katalog/lots-cloud";
 import { BUY_MODEL_LABEL } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
 import { tone, when, type Row } from "./samples";
-import { advanceOrder, COMPLAINT_HOURS, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
+import { advanceOrder, cancelLotOrder, COMPLAINT_HOURS, expireLotOrders, isCancelled, isOpenOrder, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
 import { ChipBar, TabBar } from "../../../components/ui/tabs";
+import { PAY_NOTE } from "../../../lib/pay-note";
 
 function Dl({ title, rows }: { title: string; rows: [string, string][] }) {
   return (
@@ -42,6 +43,14 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
   const photo = o.photo ?? lot?.photo;
   const grade = o.grade ?? lot?.grade;
   const gratis = o.price === 0;
+  const batal = isCancelled(o);
+  const menunggu = isOpenOrder(o);
+  const [err, setErr] = useState("");
+  const batalkan = async () => {
+    if (!window.confirm(`Batalkan pesanan ${o.title}? Stok dikembalikan dan pesanan tidak bisa dibayar lagi.`)) return;
+    const r = await cancelLotOrder(o.id, "umkm");
+    setErr(r.ok ? "" : (r.error ?? "Gagal membatalkan."));
+  };
 
   return (
     <article className={`${panel} overflow-hidden ${open ? "!border-brand" : ""}`}>
@@ -84,7 +93,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:shrink-0 md:flex-col md:items-end md:gap-1.5">
-            <StatusPill tone={tone(o.status)}>{steps[o.status].t}</StatusPill>
+            <StatusPill tone={tone(o.status, batal)}>{batal ? "Dibatalkan" : steps[o.status].t}</StatusPill>
             <p className="font-display text-[22px] leading-6 tabular-nums tracking-[-0.02em] text-brand">{gratis ? "Gratis" : rupiah(total)}</p>
             <p className="text-[12px] leading-[15px] text-text-muted">
               #{o.id}, {when(o.createdAt)}
@@ -119,7 +128,17 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
       >
         <div className="overflow-hidden" inert={!open}>
           <div className="flex flex-col gap-6 border-t border-border px-4 pb-5 pt-5 sm:px-5">
-            <ol className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
+            {batal && (
+              <p className="text-[14px] leading-[20px] text-text-muted">
+                Pesanan dibatalkan {o.cancelledBy === "pabrik" ? "oleh pabrik" : o.cancelledBy === "otomatis" ? "otomatis karena batas bayar terlewat" : "olehmu"}. Stok sudah dikembalikan dan tidak ada yang perlu dibayar.
+              </p>
+            )}
+            {menunggu && o.expiresMs && (
+              <p className="text-[14px] leading-[20px] text-text-muted">
+                Bayar sebelum {new Date(o.expiresMs).toLocaleString("id-ID", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Lewat batas itu pesanan dibatalkan dan stok dikembalikan.
+              </p>
+            )}
+            <ol hidden={batal} className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
               {steps.map((s, i) => {
                 const state = i < o.status ? "done" : i === o.status ? "now" : "next";
                 return (
@@ -180,7 +199,25 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
                   Konfirmasi barang diterima
                 </motion.button>
               )}
-              {o.status < 3 && (
+              {menunggu && (
+                <>
+                  <Link
+                    href={`/pesanan-saya/bayar?id=${encodeURIComponent(o.id)}`}
+                    className="flex h-11 items-center rounded-[2px] bg-brand px-5 text-[14px] font-medium text-surface transition-colors hover:bg-brand-hover"
+                  >
+                    Bayar sekarang
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={batalkan}
+                    className="h-11 rounded-[2px] border border-border-strong px-5 text-[14px] font-medium transition-colors hover:bg-card"
+                  >
+                    Batalkan pesanan
+                  </button>
+                </>
+              )}
+              {err && <p role="alert" className="text-[13px] text-text">{err}</p>}
+              {o.status >= 1 && o.status < 3 && (
                 <button
                   type="button"
                   onClick={() => advanceOrder(o.id)}
@@ -218,7 +255,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
               >
                 {o.status === 5 ? "Lihat lot dan tulis ulasan" : "Lihat lot"}
               </Link>
-              <p className="text-[12px] leading-[15px] text-text-muted">
+              <p hidden={batal} className="text-[12px] leading-[15px] text-text-muted">
                 {next
                   ? o.status >= 3
                     ? `Selanjutnya: ${next.t}. Kamu yang mengonfirmasi setelah barang ${o.pickup === "kirim" ? "diantar pabrik" : "kamu ambil"}.`
@@ -233,11 +270,12 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
   );
 }
 
-type Filter = "semua" | "jalan" | "selesai";
+type Filter = "semua" | "jalan" | "selesai" | "batal";
 const FILTERS: { k: Filter; t: string }[] = [
   { k: "semua", t: "Semua" },
   { k: "jalan", t: "Berjalan" },
   { k: "selesai", t: "Selesai" },
+  { k: "batal", t: "Dibatalkan" },
 ];
 /** Tab utama: jenis pesanan menurut pembayarannya. Gratis = Perca gratis (Grade C sampai E, Rp0). */
 type Jenis = "semua" | "berbayar" | "gratis";
@@ -252,14 +290,19 @@ export default function PesananView() {
   const [jenis, setJenis] = useState<Jenis>("semua");
   const [filter, setFilter] = useState<Filter>("semua");
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
+  // pesanan yang lewat batas bayar dibatalkan otomatis saat daftar ini terbuka
+  useEffect(() => {
+    void expireLotOrders();
+  }, [orders]);
 
-  const rows: Row[] = orders.map((o) => ({ o, sample: false }));
+  const rows: Row[] = orders.map((o) => ({ o }));
   const inJenis = (r: Row, j: Jenis) => (j === "semua" ? true : j === "gratis" ? r.o.price === 0 : r.o.price > 0);
   const dalamJenis = rows.filter((r) => inJenis(r, jenis));
-  const count = (f: Filter) => dalamJenis.filter((r) => (f === "semua" ? true : f === "jalan" ? r.o.status < 5 : r.o.status === 5)).length;
-  const shown = dalamJenis.filter((r) => (filter === "semua" ? true : filter === "jalan" ? r.o.status < 5 : r.o.status === 5));
+  const cocok = (r: Row, f: Filter) => (f === "semua" ? true : f === "batal" ? isCancelled(r.o) : isCancelled(r.o) ? false : f === "jalan" ? r.o.status < 5 : r.o.status === 5);
+  const count = (f: Filter) => dalamJenis.filter((r) => cocok(r, f)).length;
+  const shown = dalamJenis.filter((r) => cocok(r, filter));
   const [anchor, paged] = usePaged(shown, 8, `${jenis}|${filter}`);
-  const firstActive = rows.find((r) => r.o.status < 5)?.o.id ?? null;
+  const firstActive = rows.find((r) => r.o.status < 5 && !isCancelled(r.o))?.o.id ?? null;
   const open = openId === undefined ? firstActive : openId;
 
   return (
@@ -267,7 +310,7 @@ export default function PesananView() {
       <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-9 sm:px-10 lg:px-16">
         <h1 className="font-display text-[clamp(36px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Pesanan saya</h1>
         <p className="mt-2.5 max-w-[640px] text-[15px] leading-[22px] text-text-muted">
-          Pantau lot yang sudah kamu pesan, dari dibuat sampai diterima. Kamu membayar lewat virtual account PJP, tanpa biaya platform.
+          Pantau lot yang sudah kamu pesan, dari dibuat sampai diterima. Kamu membayar lewat Midtrans, tanpa biaya platform.
         </p>
 
         <TabBar
@@ -307,7 +350,7 @@ export default function PesananView() {
         ) : null}
 
         <p className="mt-10 text-[12px] text-text-muted">
-          Pembayaran adalah simulasi: tidak ada uang yang bergerak.
+          {PAY_NOTE}
         </p>
       </div>
     </section>

@@ -31,7 +31,7 @@ export function startCloudAuth() {
     unsubDoc = undefined;
     if (!u) {
       setCloudState(null);
-      if (readSession() && readSession()?.provider !== "demo") logout();
+      if (readSession()) logout();
       return;
     }
     const prev = cloudState();

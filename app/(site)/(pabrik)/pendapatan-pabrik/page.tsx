@@ -4,7 +4,7 @@ import PendapatanPabrikView from "../../../features/pabrik/PendapatanPabrikView"
 
 export const metadata: Metadata = {
   title: "Pendapatan pabrik | Kainara",
-  description: "Penjualan lot Grade A dan B, potongan marketplace 2% di setiap penjualan, dan yang diterima pabrik. Contoh demo.",
+  description: "Penjualan lot Grade A dan B, potongan marketplace 2% di setiap penjualan, dan yang diterima pabrik.",
 };
 
 export default function PendapatanPabrikPage() {

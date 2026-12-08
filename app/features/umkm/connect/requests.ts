@@ -5,7 +5,7 @@ import { makeDataStore } from "../../../lib/cloud/store";
 
 /**
  * Permintaan penerimaan Perca gratis (Grade C & D, gratis Rp0, tanpa pembayaran, diantar pabrik).
- * Disimpan di localStorage browser untuk demo; akan disambungkan ke halaman Perca gratision pabrik di Tahap 2.
+ * Disimpan di Firestore (koleksi `connect_requests`).
  */
 export type ConnectRequestStatus = "menunggu" | "disetujui" | "selesai";
 

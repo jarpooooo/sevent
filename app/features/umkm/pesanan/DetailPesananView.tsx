@@ -14,8 +14,9 @@ import { StatusPill } from "../../../components/ui/table";
 import { lotHref, useLotBySlug } from "../katalog/lots-cloud";
 import { BUY_MODEL_LABEL } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
-import { advanceOrder, COMPLAINT_HOURS, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
+import { advanceOrder, cancelLotOrder, COMPLAINT_HOURS, isCancelled, isOpenOrder, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
 import { tone, when } from "./samples";
+import { PAY_NOTE } from "../../../lib/pay-note";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -77,6 +78,8 @@ export default function DetailPesananView() {
   const kirim = o.pickup === "kirim";
   const eta = etaOf(new Date(o.paidAt ?? o.createdAt), o.pickup);
   // Jendela komplain: 8 ubin x 6 jam. Hanya berjalan setelah barang diterima (status 4).
+  const batal = isCancelled(o);
+  const menunggu = isOpenOrder(o);
   const windowDone = o.status === 4 ? 5 : o.status === 5 ? 8 : 0;
 
   return (
@@ -87,13 +90,18 @@ export default function DetailPesananView() {
         </nav>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Pesanan #{o.id}</h1>
-          <StatusPill tone={tone(o.status)}>{steps[o.status].t}</StatusPill>
+          <StatusPill tone={tone(o.status, batal)}>{batal ? "Dibatalkan" : steps[o.status].t}</StatusPill>
         </div>
 
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_444px]">
           <div className="flex min-w-0 flex-col gap-5">
             <Card title="Perjalanan pesanan">
-              <ol className="flex flex-col">
+              {batal && (
+                <p className="text-[14px] leading-[20px] text-text-muted">
+                  Pesanan dibatalkan {o.cancelledBy === "pabrik" ? "oleh pabrik" : o.cancelledBy === "otomatis" ? "otomatis karena batas bayar terlewat" : "oleh UMKM"}. Stok sudah dikembalikan dan tidak ada yang perlu dibayar.
+                </p>
+              )}
+              <ol hidden={batal} className="flex flex-col">
                 {steps.map((s, i) => {
                   const state = i < o.status ? "done" : i === o.status ? "now" : "next";
                   const last = i === steps.length - 1;
@@ -225,7 +233,7 @@ export default function DetailPesananView() {
                 <p className="font-display text-[28px] leading-8 tabular-nums tracking-[-0.02em] text-brand">{rupiah(total)}</p>
               </div>
               <p className="text-[12px] leading-[15px] text-text-muted">
-                Dipesan {when(o.createdAt)}. Dibayar lewat virtual account PJP.
+                Dipesan {when(o.createdAt)}. Dibayar lewat Midtrans.
               </p>
             </section>
 
@@ -241,7 +249,31 @@ export default function DetailPesananView() {
                   Konfirmasi barang diterima
                 </button>
               )}
-              {o.status < 3 && (
+              {menunggu && (
+                <>
+                  <Link
+                    href={`/pesanan-saya/bayar?id=${encodeURIComponent(o.id)}`}
+                    className="flex h-11 items-center justify-center rounded-[2px] bg-brand text-[14px] font-medium text-surface transition-colors hover:bg-brand-hover"
+                  >
+                    Bayar sekarang
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Batalkan pesanan ${o.title}? Stok dikembalikan dan pesanan tidak bisa dibayar lagi.`)) void cancelLotOrder(o.id, "umkm");
+                    }}
+                    className="h-11 rounded-[2px] border border-border-strong text-[14px] font-medium transition-colors hover:bg-card"
+                  >
+                    Batalkan pesanan
+                  </button>
+                  {o.expiresMs && (
+                    <p className="text-[12px] leading-[15px] text-text-muted">
+                      Bayar sebelum {new Date(o.expiresMs).toLocaleString("id-ID", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
+                    </p>
+                  )}
+                </>
+              )}
+              {o.status >= 1 && o.status < 3 && (
                 <button
                   type="button"
                   onClick={() => advanceOrder(o.id)}
@@ -276,7 +308,7 @@ export default function DetailPesananView() {
                 </Link>
               )}
             </div>
-            <p className="text-[12px] leading-[15px] text-text-muted">
+            <p hidden={batal || menunggu} className="text-[12px] leading-[15px] text-text-muted">
               {kirim
                 ? `Konfirmasi setelah pabrik mengantar barang dan kamu cek isinya. Komplain bisa diajukan dalam ${COMPLAINT_HOURS} jam.`
                 : `Konfirmasi hanya setelah barang kamu ambil dan cek isinya. Komplain bisa diajukan dalam ${COMPLAINT_HOURS} jam.`}
@@ -284,7 +316,7 @@ export default function DetailPesananView() {
           </aside>
         </div>
 
-        <p className="mt-10 text-[12px] text-text-muted">Pembayaran adalah simulasi: tidak ada uang yang bergerak.</p>
+        <p className="mt-10 text-[12px] text-text-muted">{PAY_NOTE}</p>
       </div>
     </section>
   );

@@ -92,3 +92,17 @@ export function holdLot(slug: string, delta: number): BatchOp | null {
   mine.local(swap(mine.read()));
   return stripSlug(next);
 }
+
+/** Kembalikan stok yang ditahan sebuah pesanan. Membaca `held` terbaru dari dokumen lot (aturan Firestore mencocokkan angka persisnya). */
+export async function releaseHold(slug: string, qty: number): Promise<BatchOp | null> {
+  const [fs, { firestore }] = await Promise.all([import("firebase/firestore"), import("../../../lib/firebase")]);
+  const snap = await fs.getDoc(fs.doc(firestore(), "lots", slug)).catch(() => null);
+  if (!snap?.exists()) return null;
+  const cur = snap.data() as Lot;
+  const next = { ...cur, held: Math.max(0, (cur.held ?? 0) - qty) };
+  const swap = (list: Lot[]) => list.map((l) => (l.slug === slug ? { ...l, held: next.held } : l));
+  pub.local(swap(pub.read()));
+  mine.local(swap(mine.read()));
+  liveLots.delete(slug);
+  return stripSlug(next);
+}

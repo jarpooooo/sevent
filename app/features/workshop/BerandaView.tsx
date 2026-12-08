@@ -14,7 +14,7 @@ import { EASE, VerifyBanner, WorkshopCard } from "./ui";
 
 const STEPS = [
   { t: "Verifikasi akun", d: "Cocokkan email dan kata sandi, sekali saja." },
-  { t: "Bayar lewat virtual account", d: "Nota pembelian produk dan tiket workshop terbit otomatis." },
+  { t: "Bayar lewat Midtrans", d: "Nota pembelian produk dan tiket workshop terbit otomatis." },
   { t: "Ikut kelas atau terima produk", d: "Tunjukkan tiket di lokasi workshop, atau pantau pengiriman produkmu." },
 ];
 

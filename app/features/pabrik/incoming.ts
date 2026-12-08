@@ -25,6 +25,8 @@ export type Incoming = {
   gratis: boolean;
   pickup: "ambil" | "kirim";
   status: Order["status"];
+  /** true = dibatalkan sebelum dibayar (status tetap 0) */
+  batal: boolean;
   /** true = berasal dari checkout di browser ini, status bisa dimajukan pabrik */
   live: boolean;
   /** status pengeluaran barang (Compliance Lock); hanya untuk pesanan live */
@@ -43,6 +45,7 @@ const fromOrder = (o: Order, lots: { slug: string; grade: Grade }[]): Incoming =
   gratis: o.price === 0,
   pickup: o.pickup,
   status: o.status,
+  batal: !!o.cancelledAt,
   live: true,
   lock: o.statusPengeluaran ?? "draf",
 });
@@ -63,8 +66,8 @@ export function useIncoming(): Incoming[] {
   return useMemo(() => orders.map((o) => fromOrder(o, lots)), [orders, lots]);
 }
 
-export const STATUS_LABEL = (s: Incoming["status"], pickup: Incoming["pickup"], gratis = false) =>
-  [
+export const STATUS_LABEL = (s: Incoming["status"], pickup: Incoming["pickup"], gratis = false, batal = false) =>
+  batal ? "Dibatalkan" : [
     "Pesanan dibuat",
     gratis ? "Pesanan dikonfirmasi" : "Pembayaran berhasil",
     "Barang dipersiapkan",

@@ -3,7 +3,7 @@ import ProfilView from "../../../features/akun/ProfilView";
 
 export const metadata: Metadata = {
   title: "Profil | Kainara",
-  description: "Akun, verifikasi usaha, alamat, dan notifikasi. Demo, data contoh.",
+  description: "Akun, verifikasi usaha, alamat, dan notifikasi.",
 };
 
 export default function ProfilPage() {

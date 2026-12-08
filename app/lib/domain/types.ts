@@ -204,8 +204,14 @@ export type Order = {
   photo?: string;
   focus?: string;
   alt?: string;
-  /** nomor virtual account contoh dari PJP (simulasi, tidak ada uang bergerak) */
-  va?: string;
+  /** cara bayar dan referensi dari Midtrans, diisi server saat pembayaran lunas */
+  payMethod?: string;
+  payRef?: string;
+  /** batas bayar pesanan lot (ms); lewat batas, pesanan dibatalkan dan stok kembali */
+  expiresMs?: number;
+  /** terisi bila pesanan belum dibayar dibatalkan (status tetap 0) */
+  cancelledAt?: string;
+  cancelledBy?: "umkm" | "pabrik" | "otomatis";
   paidAt?: string;
   /** kurir lama dari pesanan sebelum pengantaran jadi tugas pabrik; tidak lagi dipilih di checkout */
   courier?: Courier;

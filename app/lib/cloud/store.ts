@@ -5,8 +5,7 @@ import { readSession, type SessionData, subscribeSession } from "../../features/
 /**
  * Penyimpanan daftar yang berpindah mengikuti mode backend, dengan antarmuka yang sama seperti `makeStore`
  * ({ read, write, subscribe }) sehingga hook dan fungsi pemakainya tidak berubah.
- *  - Mode demo: localStorage (makeStore), memakai `local.seed`. Modul Firebase tidak ikut dimuat.
- *  - Mode Firebase: koleksi Firestore, tanpa data contoh. `read()` memberi salinan terakhir dari snapshot;
+ *  - Koleksi Firestore, tanpa data contoh. `read()` memberi salinan terakhir dari snapshot;
  *    `write(next)` membandingkan dengan daftar sekarang lalu hanya menulis dokumen yang berubah atau dihapus.
  *
  * `scope` menentukan apa yang boleh dibaca sesi sekarang. Aturan Firestore tidak menyaring hasil query, jadi

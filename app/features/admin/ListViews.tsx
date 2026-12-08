@@ -21,9 +21,6 @@ import { StatusPill } from "../../components/ui/table";
 import { filterRows, LinkTable, PageHead, StatusSelect, Toolbar } from "./ui";
 import { TabBar } from "../../components/ui/tabs";
 
-const Tag = ({ sample }: { sample: boolean }) => (
-  <span className="ml-2 rounded-full border border-line px-2 py-0.5 text-[11px] font-normal text-text-muted">{sample ? "contoh demo" : "akun demo"}</span>
-);
 
 const VCHIPS: VStatus[] = ["ok", "menunggu", "revisi", "belum"];
 
@@ -55,7 +52,6 @@ export function ListAkun({ kind }: { kind: Kind }) {
       <span className="flex flex-col">
         <span className="font-medium">
           {a.p.business}
-          <Tag sample={a.sample} />
         </span>
         <span className="text-[12px] text-text-muted">{a.p.person}</span>
         {a.p.perubahan && vstatus(a.p) === "menunggu" && <span className="text-[12px] font-medium text-text">Data diubah: {a.p.perubahan.fields.join(", ")}</span>}
@@ -119,7 +115,6 @@ export function ListAkun({ kind }: { kind: Kind }) {
         }))}
         empty="Tidak ada yang cocok. Ubah kata cari atau filter."
       />
-      <p className="text-[12px] text-text-muted">Baris berlabel &quot;contoh demo&quot; adalah data rekaan; status yang kamu ubah tersimpan di browser ini. Pada akun demo, perubahan juga mengirim notifikasi ke akunnya.</p>
     </div>
   );
 }
@@ -202,12 +197,13 @@ export function ListPesanan() {
     const a: BarisPesanan[] = lot.map((r) => {
       const { o } = r;
       const total = o.qty * o.price;
+      const batal = !!o.cancelledAt;
       const dibayar = o.status >= 1 && total > 0;
       return {
-        key: `lot-${o.id}`, jenis: "lot", id: o.id, judul: o.title, sub: `${num(o.qty)} ${o.unit}${r.sample ? ", contoh demo" : ""}`,
+        key: `lot-${o.id}`, jenis: "lot", id: o.id, judul: o.title, sub: `${num(o.qty)} ${o.unit}`,
         pembeli: o.buyer ? o.buyer.business || o.buyer.person : "Sari Jahit Rumahan", penjual: "Pabrik",
-        total, dihitung: true, dibayar, menunggu: o.status === 0 && total > 0, komisi: dibayar ? marketplaceCut(total) : 0,
-        tahap: TAHAP[o.status] ?? "", grup: o.status === 0 ? "menunggu" : o.status === 5 ? "selesai" : "berjalan",
+        total, dihitung: !batal, dibayar, menunggu: o.status === 0 && !batal && total > 0, komisi: dibayar ? marketplaceCut(total) : 0,
+        tahap: batal ? "Dibatalkan" : (TAHAP[o.status] ?? ""), grup: batal ? "batal" : o.status === 0 ? "menunggu" : o.status === 5 ? "selesai" : "berjalan",
         tanggal: o.createdAt, href: `/admin/pesanan/detail?id=${o.id}`, pesanan: r,
       };
     });
@@ -237,14 +233,14 @@ export function ListPesanan() {
       dq,
       chip,
       (r) => `${r.id} ${r.judul} ${r.pembeli} ${r.penjual} ${r.tahap}`,
-      (r) => (tab === "lot" ? String(r.pesanan?.o.status) : tab === "produk" ? (PRODUK_TAHAP.find((x) => ORDER_STATUS_LABEL[x] === r.tahap) ?? "") : r.grup),
+      (r) => (tab === "lot" ? (r.grup === "batal" ? "batal" : String(r.pesanan?.o.status)) : tab === "produk" ? (PRODUK_TAHAP.find((x) => ORDER_STATUS_LABEL[x] === r.tahap) ?? "") : r.grup),
     );
     return [...f].sort((a, b) => (sort === "nilai" ? b.total - a.total : b.tanggal.localeCompare(a.tanggal)));
   }, [dalamTab, dq, chip, sort, tab]);
 
   const chips =
     tab === "lot"
-      ? [{ v: "semua", t: "Semua", n: dalamTab.length }, ...TAHAP.map((t, i) => ({ v: String(i), t, n: dalamTab.filter((r) => r.pesanan?.o.status === i).length }))]
+      ? [{ v: "semua", t: "Semua", n: dalamTab.length }, ...TAHAP.map((t, i) => ({ v: String(i), t, n: dalamTab.filter((r) => r.grup !== "batal" && r.pesanan?.o.status === i).length })), { v: "batal", t: "Dibatalkan", n: dalamTab.filter((r) => r.grup === "batal").length }]
       : tab === "produk"
         ? [{ v: "semua", t: "Semua", n: dalamTab.length }, ...PRODUK_TAHAP.map((st) => ({ v: st, t: ORDER_STATUS_LABEL[st], n: dalamTab.filter((r) => r.tahap === ORDER_STATUS_LABEL[st]).length }))]
         : [
@@ -285,7 +281,7 @@ export function ListPesanan() {
           id: r.key,
           href: r.href,
           actions:
-            r.pesanan ? (
+            r.pesanan && !r.pesanan.o.cancelledAt ? (
               <StatusSelect
                 label={`Ubah tahap pesanan ${r.id}`}
                 value={String(r.pesanan.o.status)}
@@ -368,7 +364,6 @@ export function ListPengguna() {
     <span key="n" className="flex flex-col">
       <span className="font-medium">
         {u.akun.name}
-        <Tag sample={u.sample} />
       </span>
       <span className="truncate text-[12px] text-text-muted">{u.akun.email}</span>
     </span>,
@@ -437,9 +432,6 @@ export function ListPengguna() {
         }))}
         empty="Tidak ada akun Pengguna yang cocok. Ubah kata cari atau filter."
       />
-      <p className="text-[12px] text-text-muted">
-        Baris berlabel &quot;contoh demo&quot; terhubung dengan contoh tiket workshop dan pesanan produk; status yang kamu ubah tersimpan di browser ini, dan akun nyata juga menerima notifikasi.
-      </p>
     </div>
   );
 }

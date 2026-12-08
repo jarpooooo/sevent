@@ -7,7 +7,7 @@ import { makeDataStore } from "../../lib/cloud/store";
 /**
  * Notifikasi transaksi (mis. "Pembayaran berhasil"). Mode Firebase: koleksi `notifications`, tiap akun membaca yang
  * ditujukan kepadanya (`to` = uid). Notifikasi untuk semua Admin memakai `to: "admin"`, dibaca peran Admin saja.
- * Mode demo: localStorage. Kunci akun: uid, atau "umkm-demo" untuk UMKM demo lokal.
+ * Kunci akun: uid.
  */
 export type Notif = { id: string; to: string; t: string; d: string; href?: string; at: string; read?: boolean };
 
@@ -25,7 +25,7 @@ const save = (st: typeof main, next: Notif[]) => st.write(next.slice(0, 100));
 const boxOf = (to: string) => (to === "admin" ? adminBox : main);
 
 export const accountKey = (s: SessionData | null | undefined) =>
-  !s ? null : s.uid ?? (s.role === "umkm" ? "umkm-demo" : s.role);
+  s?.uid ?? null;
 
 export function notify(to: string, t: string, d: string, href?: string) {
   if (!to) return;

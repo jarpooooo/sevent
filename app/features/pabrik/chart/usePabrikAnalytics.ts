@@ -19,9 +19,9 @@ const ANCHOR_MS = Number(process.env.BUILD_TIME) || Date.UTC(2026, 10, 30, 6, 0,
 export type PabrikAnalytics = {
   weekly: HistogramSeries;
   daily: HistogramSeries;
-  /** Semua baris buku besar (nyata + contoh demo), untuk laporan keuangan */
+  /** Semua baris buku besar, untuk laporan keuangan */
   records: PabrikLedgerRecord[];
-  /** Pesanan berbayar nyata (dari localStorage / backend nanti) */
+  /** Pesanan berbayar nyata (dari Firestore) */
   realPaidCount: number;
   /** Rincian pesanan dalam jendela 7 hari untuk tabel Pendapatan pabrik */
   dailyRecords: PabrikLedgerRecord[];
@@ -53,7 +53,7 @@ export function usePabrikAnalytics(ownerId?: string): PabrikAnalytics {
 
   return useMemo(() => {
     const lotMap = new Map(lots.map((l) => [l.slug, l]));
-    const realRecords = orders.map((o) => orderToLedgerRecord(o, lotMap.get(o.slug), false));
+    const realRecords = orders.map((o) => orderToLedgerRecord(o, lotMap.get(o.slug)));
     const realPaid = realRecords.filter((r) => r.status >= 1 && r.total > 0);
     const merged = realRecords;
 

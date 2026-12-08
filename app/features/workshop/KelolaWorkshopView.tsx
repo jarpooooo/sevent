@@ -6,7 +6,7 @@ import { MiniBar, Row, StatusPill, Table } from "../../components/ui/table";
 import { activeTickets } from "../../lib/domain/workshop";
 import { useSession } from "../auth/session";
 import PabrikPage from "../pabrik/PabrikPage";
-import { DEMO_OWNER, deleteWorkshop, setWorkshopStatus, todayISO, useHydrated, useTickets, useWorkshops } from "./store";
+import { deleteWorkshop, setWorkshopStatus, todayISO, useHydrated, useTickets, useWorkshops } from "./store";
 import { DateTile, fmtDate, fmtTime, priceLabel } from "./ui";
 import { TableSkeleton } from "../../components/ui/Skeleton";
 
@@ -18,7 +18,7 @@ const btn = "rounded-[2px] px-3 py-2 text-[13px] font-medium transition-colors";
 /** Workshop milik UMKM: ringkasan kursi terisi, ubah status, ubah, hapus, dan buka daftar peserta. */
 export default function KelolaWorkshopView() {
   const s = useSession();
-  const owner = s?.uid ?? DEMO_OWNER;
+  const owner = s?.uid ?? "";
   const hydrated = useHydrated();
   const tickets = useTickets();
   const mine = useWorkshops().filter((w) => w.ownerId === owner);

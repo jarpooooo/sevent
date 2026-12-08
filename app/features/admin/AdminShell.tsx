@@ -33,7 +33,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       : href === "/admin/pabrik"
         ? pabrik.filter((x) => vstatus(x.p) === "menunggu").length
         : href === "/admin/pengguna"
-          ? pengguna.filter((x) => !x.sample && x.status === "belum").length
+          ? pengguna.filter((x) => x.status === "belum").length
           : 0;
   const queue = NAV.reduce((n, i) => n + count(i.href), 0);
 
