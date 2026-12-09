@@ -2,7 +2,8 @@
 
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { makeDataStore } from "../../../lib/cloud/store";
-import { REPLY_MAX, reviewErrors } from "../../../lib/domain/reviews";
+import { replyErrors, reviewErrors, type Version } from "../../../lib/domain/reviews";
+import { createDoc, deleteDocs, editDoc } from "../../ulasan/ops";
 import type { Order } from "../../../lib/domain/types";
 import { readSession } from "../../auth/session";
 import { notify } from "../../notif/store";
@@ -10,7 +11,8 @@ import type { Result } from "../../workshop/store";
 
 /**
  * Ulasan lot (UMKM ke pabrik). Satu ulasan per pesanan lot (id ulasan = id pesanan), hanya dari UMKM pembeli yang pesanannya
- * sudah diterima. Pabrik pemilik lot dan UMKM pemilik ulasan bisa saling membalas. Dibaca per lot dengan paging kursor
+ * sudah diterima. Pabrik pemilik lot dan UMKM pemilik ulasan bisa saling membalas berapa kali pun; penulis bisa mengubah
+ * (versi lama tetap tampil) atau menghapus tulisannya. Dibaca per lot dengan paging kursor
  * (20 per halaman); balasan hanya dibaca untuk ulasan yang tampil.
  */
 export type LotReview = {
@@ -25,6 +27,8 @@ export type LotReview = {
   rating: number;
   text: string;
   createdAt: string;
+  editedAt?: string;
+  history?: Version[];
 };
 
 export type LotReply = {
@@ -36,6 +40,8 @@ export type LotReply = {
   name: string;
   text: string;
   createdAt: string;
+  editedAt?: string;
+  history?: Version[];
 };
 
 type Store<T> = ReturnType<typeof makeDataStore<T>>;
@@ -54,6 +60,16 @@ const reviewsOf = (slug: string) => {
   }
   return st;
 };
+
+// Ulasan semua lot milik pabrik yang sedang masuk (tab Ulasan di Lot saya): 20 terbaru dulu, tambah lewat "Muat lagi".
+const sellerReviews = makeDataStore<LotReview>({
+  cloud: {
+    collection: "lot_reviews",
+    idField: "id",
+    scope: (s) => (s?.role === "pabrik" && s.uid ? [["sellerId", "==", s.uid]] : null),
+    page: () => ({ limit: 20, orderBy: ["createdAt", "desc"] }),
+  },
+});
 
 const replyChunks = new Map<string, Store<LotReply>>();
 const repliesIn = (ids: string[]) => {
@@ -86,9 +102,8 @@ export function useMyLotOrders(slug: string): Order[] {
 const byNewest = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 const byOldest = (a: { createdAt: string }, b: { createdAt: string }) => a.createdAt.localeCompare(b.createdAt);
 
-/** Ulasan satu lot, terbaru dulu, beserta balasannya (terlama dulu). */
-export function useLotReviews(slug: string) {
-  const rs = reviewsOf(slug);
+/** Ulasan dari satu penyimpanan, terbaru dulu, beserta balasannya (terlama dulu); balasan dibaca per 20 ulasan yang tampil. */
+function useThreads(rs: Store<LotReview>) {
   const all = useSyncExternalStore(rs.subscribe, rs.read, () => EMPTY_R);
   const hasMore = useSyncExternalStore(rs.subscribe, rs.hasMore, () => false);
   const sorted = useMemo(() => [...all].sort(byNewest), [all]);
@@ -116,13 +131,23 @@ export function useLotReviews(slug: string) {
   return { items, hasMore, more: rs.more };
 }
 
+/** Ulasan satu lot (halaman katalog). */
+export const useLotReviews = (slug: string) => useThreads(reviewsOf(slug));
+
+/** Ulasan semua lot milik pabrik yang sedang masuk (tab Ulasan di Lot saya). */
+export const useSellerLotReviews = () => useThreads(sellerReviews);
+
+const REV = "lot_reviews";
+const REP = "lot_review_replies";
+const INBOX = "/lot-saya?tab=ulasan";
+const clip = (t: string) => `${t.slice(0, 80)}${t.length > 80 ? "..." : ""}`;
+
 /** Tulis ulasan untuk pesanan lot yang sudah diterima. */
-export function addLotReview(o: Order, rating: number, text: string, place?: string): Result<LotReview> {
+export async function addLotReview(o: Order, rating: number, text: string, place?: string): Promise<Result<LotReview>> {
   const s = readSession();
   if (!s?.uid || s.uid !== o.buyerId) return { ok: false, error: "Hanya UMKM pembeli yang bisa memberi ulasan." };
   if (o.status < 4) return { ok: false, error: "Ulasan dibuka setelah pesananmu diterima." };
-  const rs = reviewsOf(o.slug);
-  if (rs.read().some((r) => r.id === o.id)) return { ok: false, error: "Pesanan ini sudah kamu ulas." };
+  if (reviewsOf(o.slug).read().some((r) => r.id === o.id)) return { ok: false, error: "Pesanan ini sudah kamu ulas." };
   const err = reviewErrors(rating, text);
   if (err) return { ok: false, error: err };
   if (!o.sellerId) return { ok: false, error: "Pesanan ini belum punya pabrik penjual." };
@@ -139,22 +164,35 @@ export function addLotReview(o: Order, rating: number, text: string, place?: str
     text: text.trim(),
     createdAt: new Date().toISOString(),
   };
-  rs.write([r, ...rs.read()]);
-  notify(o.sellerId, "Ulasan lot baru", `${r.name} memberi ${rating} bintang untuk lot ${o.title}.`, `/katalog/lihat?s=${encodeURIComponent(o.slug)}`);
+  const w = await createDoc(REV, r);
+  if (!w.ok) return w;
+  notify(o.sellerId, "Ulasan lot baru", `${r.name} memberi ${rating} bintang untuk lot ${o.title}.`, INBOX);
   return { ok: true, value: r };
 }
 
-/** Balasan: pabrik pemilik lot atau UMKM pemilik ulasan, saling menjawab di bawah ulasan yang sama. */
-export function addLotReply(review: LotReview, text: string): Result<LotReply> {
+/** UMKM mengubah ulasannya; versi lama tetap tampil di bawahnya. */
+export async function editLotReview(r: LotReview, rating: number, text: string): Promise<Result<true>> {
+  const err = reviewErrors(rating, text);
+  if (err) return { ok: false, error: err };
+  const w = await editDoc(REV, r, r.buyerId, { rating, text });
+  if (w.ok) notify(r.sellerId, "Ulasan lot diubah", `${r.name} mengubah ulasannya menjadi ${rating} bintang.`, INBOX);
+  return w;
+}
+
+/** UMKM menghapus ulasannya; semua balasan di bawahnya ikut terhapus dalam satu batch. */
+export const deleteLotReview = (r: LotReview, replies: LotReply[]) => deleteDocs(r.buyerId, [{ col: REV, id: r.id }, ...replies.map((x) => ({ col: REP, id: x.id }))]);
+
+/** Balasan: pabrik pemilik lot atau UMKM pemilik ulasan, saling menjawab di bawah ulasan yang sama, berapa kali pun. */
+export async function addLotReply(review: LotReview, text: string): Promise<Result<LotReply>> {
   const s = readSession();
   if (!s?.uid) return { ok: false, error: "Masuk dulu untuk membalas." };
   const role = s.uid === review.sellerId ? "pabrik" : s.uid === review.buyerId ? "umkm" : null;
   if (!role) return { ok: false, error: "Hanya pabrik pemilik lot dan UMKM pemberi ulasan yang bisa membalas." };
+  const err = replyErrors(text);
+  if (err) return { ok: false, error: err };
   const t = text.trim();
-  if (!t) return { ok: false, error: "Tulis balasanmu." };
-  if (t.length > REPLY_MAX) return { ok: false, error: `Balasan paling panjang ${REPLY_MAX} huruf.` };
   const p: LotReply = {
-    id: `lr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    id: `lr-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 6)}`,
     reviewId: review.id,
     lotSlug: review.lotSlug,
     authorId: s.uid,
@@ -163,9 +201,18 @@ export function addLotReply(review: LotReview, text: string): Result<LotReply> {
     text: t,
     createdAt: new Date().toISOString(),
   };
-  // balasan ditulis lewat penyimpanan potongan yang memuat ulasan ini; pendengar server menampilkannya segera
-  const st = repliesIn([review.id]);
-  st.write([...st.read(), p]);
-  notify(role === "pabrik" ? review.buyerId : review.sellerId, role === "pabrik" ? "Pabrik membalas ulasanmu" : "UMKM membalas ulasan lot", `${p.name}: ${t.slice(0, 80)}${t.length > 80 ? "..." : ""}`, `/katalog/lihat?s=${encodeURIComponent(review.lotSlug)}`);
+  const w = await createDoc(REP, p);
+  if (!w.ok) return w;
+  notify(role === "pabrik" ? review.buyerId : review.sellerId, role === "pabrik" ? "Pabrik membalas ulasanmu" : "UMKM membalas ulasan lot", `${p.name}: ${clip(t)}`, role === "pabrik" ? `/katalog/lihat?s=${encodeURIComponent(review.lotSlug)}` : INBOX);
   return { ok: true, value: p };
 }
+
+export async function editLotReply(x: LotReply, text: string): Promise<Result<true>> {
+  const err = replyErrors(text);
+  return err ? { ok: false, error: err } : editDoc(REP, x, x.authorId, { text });
+}
+
+export const deleteLotReply = (x: LotReply) => deleteDocs(x.authorId, [{ col: REP, id: x.id }]);
+
+/** Aksi utas ulasan lot untuk komponen ReviewThread. */
+export const lotThread = { addReply: addLotReply, editReview: editLotReview, deleteReview: deleteLotReview, editReply: editLotReply, deleteReply: deleteLotReply };

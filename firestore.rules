@@ -43,6 +43,22 @@ service cloud.firestore {
         && roleOf(request.auth.uid) == 'admin';
     }
 
+    // Ubah ulasan atau balasan sendiri: hanya isi (`fields` + text), riwayat, dan cap waktu ubah. Riwayat wajib sama persis
+    // dengan riwayat lama ditambah versi sekarang (`prev`), jadi tulisan lama tidak bisa disembunyikan atau dipalsukan.
+    function honestEdit(fields, prev) {
+      let next = request.resource.data;
+      return next.diff(resource.data).affectedKeys().hasOnly(fields.concat(['text', 'history', 'editedAt']))
+        && next.editedAt is string && next.editedAt > resource.data.get('editedAt', resource.data.createdAt)
+        && next.history is list && next.history.size() <= 20
+        && next.history == resource.data.get('history', []).concat([prev]);
+    }
+    function reviewVersion() {
+      return {'rating': resource.data.rating, 'text': resource.data.text, 'at': resource.data.get('editedAt', resource.data.createdAt)};
+    }
+    function replyVersion() {
+      return {'text': resource.data.text, 'at': resource.data.get('editedAt', resource.data.createdAt)};
+    }
+
     // Akun. Dibuat sekali oleh pemiliknya saat daftar atau masuk pertama. Peran umkm, pabrik, atau pengguna dipilih saat itu
     // dan tidak bisa diubah. Pemilik hanya boleh mengganti nama dan foto, serta menandai email terverifikasi bila token
     // Firebase Auth-nya memang email_verified. Admin menyetujui atau menangguhkan akun lewat tiga kolom status.
@@ -439,7 +455,7 @@ service cloud.firestore {
     }
 
     // Ulasan produk: dibaca siapa saja. Satu ulasan per pesanan (id dokumen = id pesanan), hanya dari pembeli yang
-    // pesanannya sudah dikirim atau diterima. Tidak bisa diubah atau dihapus.
+    // pesanannya sudah dikirim atau diterima. Pembeli boleh mengubah (versi lama wajib masuk riwayat) atau menghapusnya.
     match /product_reviews/{id} {
       function ord(oid) {
         return get(/databases/$(database)/documents/product_orders/$(oid)).data;
@@ -456,10 +472,16 @@ service cloud.firestore {
         && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
         && request.resource.data.text is string && request.resource.data.text.size() >= 10 && request.resource.data.text.size() <= 800
         && request.resource.data.name is string && request.resource.data.name.size() <= 120;
-      allow update, delete: if false;
+      allow update: if signedIn() && resource.data.buyerId == request.auth.uid
+        && honestEdit(['rating'], reviewVersion())
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() >= 10 && request.resource.data.text.size() <= 800;
+      allow delete: if signedIn() && resource.data.buyerId == request.auth.uid;
     }
 
-    // Balasan ulasan: penjual produk dan pembeli pemilik ulasan saling menjawab. Dibaca siapa saja, tidak bisa diubah.
+    // Balasan ulasan: penjual produk dan pembeli pemilik ulasan saling menjawab berapa kali pun. Dibaca siapa saja.
+    // Penulis boleh mengubah (dengan riwayat) atau menghapus balasannya; pembeli yang menghapus ulasannya boleh ikut
+    // menghapus semua balasan di bawahnya dalam batch yang sama.
     match /review_replies/{id} {
       function rev(rid) {
         return get(/databases/$(database)/documents/product_reviews/$(rid)).data;
@@ -472,11 +494,16 @@ service cloud.firestore {
           || (request.resource.data.role == 'pembeli' && rev(request.resource.data.reviewId).buyerId == request.auth.uid))
         && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600
         && request.resource.data.name is string && request.resource.data.name.size() <= 120;
-      allow update, delete: if false;
+      allow update: if signedIn() && resource.data.authorId == request.auth.uid
+        && honestEdit([], replyVersion())
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600;
+      allow delete: if signedIn() && (resource.data.authorId == request.auth.uid
+        || (rev(resource.data.reviewId).buyerId == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/product_reviews/$(resource.data.reviewId))));
     }
 
     // Ulasan lot (UMKM ke pabrik): dibaca siapa saja. Satu ulasan per pesanan lot (id dokumen = id pesanan), hanya dari UMKM
-    // pembeli yang pesanannya sudah diterima (status 4) atau selesai (5). Tidak bisa diubah atau dihapus.
+    // pembeli yang pesanannya sudah diterima (status 4) atau selesai (5). UMKM boleh mengubah (dengan riwayat) atau menghapusnya.
     match /lot_reviews/{id} {
       function lord(oid) {
         return get(/databases/$(database)/documents/orders/$(oid)).data;
@@ -493,10 +520,15 @@ service cloud.firestore {
         && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
         && request.resource.data.text is string && request.resource.data.text.size() >= 10 && request.resource.data.text.size() <= 800
         && request.resource.data.name is string && request.resource.data.name.size() <= 120;
-      allow update, delete: if false;
+      allow update: if signedIn() && resource.data.buyerId == request.auth.uid
+        && honestEdit(['rating'], reviewVersion())
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() >= 10 && request.resource.data.text.size() <= 800;
+      allow delete: if signedIn() && resource.data.buyerId == request.auth.uid;
     }
 
-    // Balasan ulasan lot: pabrik pemilik lot dan UMKM pemilik ulasan saling menjawab. Dibaca siapa saja, tidak bisa diubah.
+    // Balasan ulasan lot: pabrik pemilik lot dan UMKM pemilik ulasan saling menjawab berapa kali pun. Dibaca siapa saja.
+    // Penulis boleh mengubah (dengan riwayat) atau menghapus; UMKM yang menghapus ulasannya ikut menghapus balasannya.
     match /lot_review_replies/{id} {
       function lrev(rid) {
         return get(/databases/$(database)/documents/lot_reviews/$(rid)).data;
@@ -509,7 +541,12 @@ service cloud.firestore {
           || (request.resource.data.role == 'umkm' && lrev(request.resource.data.reviewId).buyerId == request.auth.uid))
         && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600
         && request.resource.data.name is string && request.resource.data.name.size() <= 120;
-      allow update, delete: if false;
+      allow update: if signedIn() && resource.data.authorId == request.auth.uid
+        && honestEdit([], replyVersion())
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600;
+      allow delete: if signedIn() && (resource.data.authorId == request.auth.uid
+        || (lrev(resource.data.reviewId).buyerId == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/lot_reviews/$(resource.data.reviewId))));
     }
 
     // Pesan Kontak: siapa saja (juga tanpa akun) boleh mengirim. Dibaca pengirimnya (bila masuk), UMKM penyelenggara

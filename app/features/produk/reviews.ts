@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { makeDataStore } from "../../lib/cloud/store";
-import { REPLY_MAX, type ProductReview, type ReviewReply, reviewErrors } from "../../lib/domain/reviews";
+import { type ProductReview, replyErrors, type ReviewReply, reviewErrors } from "../../lib/domain/reviews";
+import { createDoc, deleteDocs, editDoc } from "../ulasan/ops";
 import { readSession } from "../auth/session";
 import { notify } from "../notif/store";
 import type { Result } from "../workshop/store";
@@ -12,7 +13,6 @@ import type { Result } from "../workshop/store";
 // produk dihitung server lewat query agregat (1 baca per 1.000 ulasan), bukan dengan mengunduh semua ulasan.
 type Store<T> = ReturnType<typeof makeDataStore<T>>;
 const reviewStores = new Map<string, Store<ProductReview>>();
-const replyStores = new Map<string, Store<ReviewReply>>();
 const reviewsOf = (productId: string) => {
   let st = reviewStores.get(productId);
   if (!st) {
@@ -21,16 +21,6 @@ const reviewsOf = (productId: string) => {
       cloud: { collection: "product_reviews", idField: "id", scope: () => [["productId", "==", productId]], page: () => ({ limit: 20, orderBy: ["createdAt", "desc"] }) },
     });
     reviewStores.set(productId, st);
-  }
-  return st;
-};
-const repliesOf = (productId: string) => {
-  let st = replyStores.get(productId);
-  if (!st) {
-    st = makeDataStore<ReviewReply>({
-      cloud: { collection: "review_replies", idField: "id", scope: () => [["productId", "==", productId]] },
-    });
-    replyStores.set(productId, st);
   }
   return st;
 };
@@ -161,33 +151,65 @@ export function useRatingOf(productId: string): Rating {
   return r;
 }
 
-export function addReview(o: { id: string; productId: string; sellerId: string; title: string; status: string; buyerId: string }, rating: number, text: string): Result<ProductReview> {
+const REV = "product_reviews";
+const REP = "review_replies";
+const clip = (t: string) => `${t.slice(0, 80)}${t.length > 80 ? "..." : ""}`;
+
+export async function addReview(o: { id: string; productId: string; sellerId: string; title: string; status: string; buyerId: string }, rating: number, text: string): Promise<Result<ProductReview>> {
   const s = readSession();
   if (!s?.uid || s.uid !== o.buyerId) return { ok: false, error: "Hanya pembeli yang bisa memberi ulasan." };
   if (o.status !== "dikirim" && o.status !== "diterima") return { ok: false, error: "Ulasan dibuka setelah pesananmu dikirim." };
-  const rs = reviewsOf(o.productId);
-  if (rs.read().some((r) => r.id === o.id)) return { ok: false, error: "Pesanan ini sudah kamu ulas." };
+  if (reviewsOf(o.productId).read().some((r) => r.id === o.id)) return { ok: false, error: "Pesanan ini sudah kamu ulas." };
   const err = reviewErrors(rating, text);
   if (err) return { ok: false, error: err };
   const r: ProductReview = { id: o.id, productId: o.productId, orderId: o.id, buyerId: s.uid, sellerId: o.sellerId, name: s.name ?? "Pembeli", rating, text: text.trim(), createdAt: new Date().toISOString() };
-  rs.write([r, ...rs.read()]);
+  const w = await createDoc(REV, r);
+  if (!w.ok) return w;
   ratingCache.delete(o.productId);
   notify(o.sellerId, "Ulasan baru", `${r.name} memberi ${rating} bintang untuk ${o.title}.`, "/produk-saya?tab=ulasan");
   return { ok: true, value: r };
 }
 
-/** Balasan: penjual produk atau pembeli pemilik ulasan, saling menjawab di bawah ulasan yang sama. */
-export function addReply(review: ProductReview, text: string): Result<ReviewReply> {
+/** Pembeli mengubah ulasannya; versi lama tetap tampil di bawahnya. */
+export async function editReview(r: ProductReview, rating: number, text: string): Promise<Result<true>> {
+  const err = reviewErrors(rating, text);
+  if (err) return { ok: false, error: err };
+  const w = await editDoc(REV, r, r.buyerId, { rating, text });
+  if (!w.ok) return w;
+  ratingCache.delete(r.productId);
+  notify(r.sellerId, "Ulasan diubah", `${r.name} mengubah ulasannya menjadi ${rating} bintang.`, "/produk-saya?tab=ulasan");
+  return w;
+}
+
+/** Pembeli menghapus ulasannya; semua balasan di bawahnya ikut terhapus dalam satu batch. */
+export async function deleteReview(r: ProductReview, replies: ReviewReply[]): Promise<Result<true>> {
+  const w = await deleteDocs(r.buyerId, [{ col: REV, id: r.id }, ...replies.map((x) => ({ col: REP, id: x.id }))]);
+  if (w.ok) ratingCache.delete(r.productId);
+  return w;
+}
+
+/** Balasan: penjual produk atau pembeli pemilik ulasan, saling menjawab di bawah ulasan yang sama, berapa kali pun. */
+export async function addReply(review: ProductReview, text: string): Promise<Result<ReviewReply>> {
   const s = readSession();
   if (!s?.uid) return { ok: false, error: "Masuk dulu untuk membalas." };
   const role = s.uid === review.sellerId ? "penjual" : s.uid === review.buyerId ? "pembeli" : null;
   if (!role) return { ok: false, error: "Hanya penjual dan pembeli ulasan ini yang bisa membalas." };
+  const err = replyErrors(text);
+  if (err) return { ok: false, error: err };
   const t = text.trim();
-  if (!t) return { ok: false, error: "Tulis balasanmu." };
-  if (t.length > REPLY_MAX) return { ok: false, error: `Balasan paling panjang ${REPLY_MAX} huruf.` };
-  const p: ReviewReply = { id: `rp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, reviewId: review.id, productId: review.productId, authorId: s.uid, role, name: s.name ?? (role === "penjual" ? "Penjual" : "Pembeli"), text: t, createdAt: new Date().toISOString() };
-  const ps = repliesOf(review.productId);
-  ps.write([...ps.read(), p]);
-  notify(role === "penjual" ? review.buyerId : review.sellerId, role === "penjual" ? "Penjual membalas ulasanmu" : "Pembeli membalas ulasan", `${p.name}: ${t.slice(0, 80)}${t.length > 80 ? "..." : ""}`, role === "penjual" ? `/produk/detail?id=${review.productId}` : "/produk-saya?tab=ulasan");
+  const p: ReviewReply = { id: `rp-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 6)}`, reviewId: review.id, productId: review.productId, authorId: s.uid, role, name: s.name ?? (role === "penjual" ? "Penjual" : "Pembeli"), text: t, createdAt: new Date().toISOString() };
+  const w = await createDoc(REP, p);
+  if (!w.ok) return w;
+  notify(role === "penjual" ? review.buyerId : review.sellerId, role === "penjual" ? "Penjual membalas ulasanmu" : "Pembeli membalas ulasan", `${p.name}: ${clip(t)}`, role === "penjual" ? `/produk/detail?id=${review.productId}` : "/produk-saya?tab=ulasan");
   return { ok: true, value: p };
 }
+
+export async function editReply(x: ReviewReply, text: string): Promise<Result<true>> {
+  const err = replyErrors(text);
+  return err ? { ok: false, error: err } : editDoc(REP, x, x.authorId, { text });
+}
+
+export const deleteReply = (x: ReviewReply) => deleteDocs(x.authorId, [{ col: REP, id: x.id }]);
+
+/** Aksi utas ulasan produk untuk komponen ReviewThread. */
+export const productThread = { addReply, editReview, deleteReview, editReply, deleteReply };
