@@ -28,7 +28,7 @@ export default function BayarView() {
   if (!o) {
     return (
       <section className="pt-[72px]">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
+        <div className="mx-auto flex max-w-page flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
           <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Pesanan tidak ditemukan</h1>
           <p className="max-w-[520px] text-[15px] leading-[22px] text-text-muted">
             Pesanan demo hanya tersimpan di browser tempat kamu membuatnya. Mulai lagi dari katalog.
@@ -49,7 +49,7 @@ export default function BayarView() {
 
   return (
     <section aria-label="Menunggu pembayaran" className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-16 pt-9 sm:px-10 lg:px-16">
         <nav aria-label="Jalur halaman" className="text-[12px] leading-[15px] text-text-muted">
           <Link href="/katalog" className="hover:text-text">Katalog</Link> / {o.title} / Pembayaran
         </nav>

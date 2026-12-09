@@ -291,7 +291,7 @@ export default function PesananView() {
 
   return (
     <section aria-label="Pesanan saya" className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-16 pt-9 sm:px-10 lg:px-16">
         <h1 className="font-display text-[clamp(36px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Pesanan saya</h1>
         <p className="mt-2.5 max-w-[640px] text-[15px] leading-[22px] text-text-muted">
           Pantau lot yang sudah kamu pesan, dari dibuat sampai diterima. Kamu membayar lewat Midtrans, tanpa biaya platform.

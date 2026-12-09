@@ -62,7 +62,7 @@ export default function WorkshopDetailView() {
 
   return (
     <div className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-6 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-16 pt-6 sm:px-10 lg:px-16">
         <div className="flex items-center justify-between gap-4 text-[13px]">
           <nav aria-label="Jalur halaman" className="min-w-0 truncate text-text-muted">
             <Link href="/workshop" className="hover:text-text">

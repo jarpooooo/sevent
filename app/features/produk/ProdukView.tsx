@@ -114,7 +114,7 @@ export default function ProdukView() {
 
   return (
     <section aria-label="Produk" className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-16 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-16 sm:px-10 lg:px-16">
         <div className="flex flex-col gap-8 pb-2 pt-8 lg:flex-row lg:items-end lg:justify-between lg:pt-11">
           <div className="flex flex-col gap-3.5">
             <h1 className="font-display text-[clamp(36px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Produk</h1>

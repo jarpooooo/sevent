@@ -102,7 +102,7 @@ export default function UmkmDemo() {
     <section
       id="demo-umkm"
       aria-label="Demo beli untuk UMKM"
-      className="mx-auto flex max-w-[1440px] flex-col gap-10 px-5 py-20 sm:px-10 md:py-[120px] lg:flex-row lg:gap-20"
+      className="mx-auto flex max-w-page flex-col gap-10 px-5 py-20 sm:px-10 md:py-[120px] lg:flex-row lg:gap-20"
     >
       <div className="w-full shrink-0 lg:w-[560px]">
         <h2 className="font-display text-[clamp(38px,5vw,56px)] leading-[1.04] tracking-[-0.03em]">

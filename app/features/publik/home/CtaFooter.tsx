@@ -28,7 +28,7 @@ export default function CtaFooter() {
 
       {/* Panel kaca: tinggi mengikuti konten; blur ringan hanya di desktop agar GPU ponsel tetap ringan */}
       <div className="relative flex flex-col bg-brand/92 md:bg-glass md:backdrop-blur-[6px]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col px-5 pb-7 pt-10 sm:px-10 md:pb-8 md:pt-12">
+        <div className="mx-auto flex w-full max-w-page flex-col px-5 pb-7 pt-10 sm:px-10 md:pb-8 md:pt-12">
           <div className="flex items-center">
             <KainaraWordmark variant="dark" className="h-[26px] w-auto" />
           </div>

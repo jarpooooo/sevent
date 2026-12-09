@@ -61,6 +61,24 @@
 
 :root {
   --nav-h: 72px;
+  /* lebar isi halaman: tetap 1440px sampai laptop, melebar di layar besar supaya sisi kiri-kanan tidak kosong */
+  --page-w: 1440px;
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --page-w: 1680px;
+  }
+}
+
+@media (min-width: 2400px) {
+  :root {
+    --page-w: 1920px;
+  }
+}
+
+@utility max-w-page {
+  max-width: var(--page-w);
 }
 
 html {

@@ -340,7 +340,7 @@ export default function CheckoutView() {
   if (slug && !lot && !ready) return <section aria-label="Checkout" className="min-h-svh pt-[72px]" />;
   return (
     <section aria-label="Checkout" className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-6 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-16 pt-6 sm:px-10 lg:px-16">
         <Link
           href={lot ? lotHref(lot.slug) : "/katalog"}
           className="inline-flex items-center gap-1.5 py-2 text-[13px] font-medium text-brand hover:text-brand-hover"

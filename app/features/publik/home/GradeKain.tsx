@@ -32,7 +32,7 @@ function specs(g: Grade): [string, string][] {
 
 export default function GradeKain() {
   return (
-    <section aria-labelledby="grade-kain" className="mx-auto max-w-[1440px] px-5 pb-20 pt-6 sm:px-10 md:pb-[120px] md:pt-10">
+    <section aria-labelledby="grade-kain" className="mx-auto max-w-page px-5 pb-20 pt-6 sm:px-10 md:pb-[120px] md:pt-10">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-end">
         <h2 id="grade-kain" className="font-display text-balance text-[clamp(34px,4.9vw,56px)] leading-[1.04] tracking-[-0.03em]">
           Arti setiap grade kain.

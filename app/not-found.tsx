@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <main className="flex min-h-svh flex-col items-start justify-center px-5 py-24 sm:px-10 lg:px-16">
-      <div className="mx-auto w-full max-w-[1440px]">
+      <div className="mx-auto w-full max-w-page">
         <p className="text-[14px] font-medium text-text-muted">Halaman tidak ditemukan</p>
         <h1 className="font-display mt-3 text-[clamp(44px,7vw,88px)] leading-[1.02] tracking-[-0.04em]">
           Lot ini tidak

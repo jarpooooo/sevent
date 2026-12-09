@@ -15,7 +15,7 @@ export default function LihatLot() {
   if (!lot) {
     return (
       <section className="pt-[72px]">
-        <div className="mx-auto flex min-h-[50svh] max-w-[1440px] flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
+        <div className="mx-auto flex min-h-[50svh] max-w-page flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
           {ready ? (
             <>
               <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Lot tidak ditemukan</h1>

@@ -197,7 +197,7 @@ export default function MasukView() {
 
       {/* Foto + mosaik */}
       <div className="relative hidden bg-inverse md:block">
-        <div className="sticky top-0 h-svh max-h-[900px] min-h-[560px] overflow-hidden">
+        <div className="sticky top-0 h-svh min-h-[560px] overflow-hidden">
           <Image src="/images/umkm.webp" alt="" fill sizes="(min-width: 768px) 50vw, 1px" className="object-cover" />
           <MosaicLoop cols={6} rows={8} seed={7} line={1} slow={1.2} keeps={KEEPS} className="absolute inset-0" />
           <p className="font-display absolute bottom-[14%] left-[60px] max-w-[480px] text-[clamp(26px,2.4vw,34px)] leading-[1.12] tracking-[-0.03em]">

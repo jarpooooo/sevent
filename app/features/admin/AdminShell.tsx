@@ -115,7 +115,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         </nav>
       </header>
 
-      <main className="min-w-0 px-5 pb-16 pt-8 sm:px-8 lg:px-10 lg:pt-10">{children}</main>
+      <main className="min-w-0 px-5 pb-16 pt-8 sm:px-8 lg:px-10 lg:pt-10"><div className="mx-auto w-full max-w-[1760px]">{children}</div></main>
     </div>
   );
 }

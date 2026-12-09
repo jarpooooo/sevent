@@ -34,7 +34,7 @@ export function LockTiles({ status }: { status: PengeluaranStatus }) {
   const reduce = useSafeReducedMotion();
   const at = LOCK_ORDER.findIndex((s) => s.k === status);
   return (
-    <ol aria-label="Tahap pengeluaran barang" className="grid grid-cols-5 gap-1.5">
+    <ol aria-label="Tahap pengeluaran barang" className="grid grid-cols-1 gap-1.5 sm:grid-cols-5 sm:gap-1">
       {LOCK_ORDER.map((s, i) => {
         const state = i < at ? "done" : i === at ? "now" : "next";
         const color =
@@ -47,13 +47,13 @@ export function LockTiles({ status }: { status: PengeluaranStatus }) {
           <motion.li
             key={s.k}
             aria-current={state === "now" ? "step" : undefined}
-            className="flex flex-col gap-1.5"
+            className="flex min-w-0 items-center gap-3 sm:flex-col sm:items-stretch sm:gap-1.5"
             initial={reduce ? false : { opacity: 0, scale: 0.6 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.45, ease: EASE, delay: reduce ? 0 : 0.1 + i * 0.07 }}
           >
-            <span aria-hidden="true" className={`block h-7 rounded-[2px] transition-colors duration-500 ${color}`} />
-            <span className={`text-[11px] leading-[14px] ${state === "next" ? "text-text-muted" : "font-medium"}`}>{s.t}</span>
+            <span aria-hidden="true" className={`block h-3 w-14 shrink-0 rounded-[2px] sm:h-7 sm:w-auto transition-colors duration-500 ${color}`} />
+            <span className={`min-w-0 text-[12px] leading-[14px] [overflow-wrap:anywhere] sm:text-[11px] ${state === "next" ? "text-text-muted" : "font-medium"}`}>{s.t}</span>
           </motion.li>
         );
       })}

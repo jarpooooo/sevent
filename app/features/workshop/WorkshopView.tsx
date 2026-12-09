@@ -44,7 +44,7 @@ export default function WorkshopView() {
 
   return (
     <section aria-label="Workshop" className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-16 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-16 sm:px-10 lg:px-16">
         <div className="flex flex-col gap-3.5 pb-2 pt-8 lg:pt-11">
           <p className="flex w-fit items-center gap-2 rounded-full bg-brand-soft py-[9px] pl-3 pr-3.5 text-[13px] font-medium text-brand">
             <Icon name="map-pin" size={13} />
