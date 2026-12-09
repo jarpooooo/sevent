@@ -7,6 +7,7 @@ import { panel } from "../../components/ui/styles";
 import { MiniBar, Row, StatusPill, Table } from "../../components/ui/table";
 import { isCourier, orderStatusLabel, SHIPPING_LABEL, stockLeft } from "../../lib/domain/commerce";
 import { num, rupiah } from "../../lib/format";
+import { isUnoptimizedImg, safeImg } from "../../lib/media";
 import PabrikPage from "../pabrik/PabrikPage";
 import { deleteProduct, packOrder, setProductStatus, shipOrder, useProductOrders, useProducts } from "../produk/store";
 import PayCountdown from "../bayar/PayCountdown";
@@ -89,7 +90,7 @@ export default function ProdukSayaView() {
                   <Row key={p.id} widths={W}>
                     <span className="flex min-w-0 items-center gap-4">
                       <span className="relative size-11 shrink-0 overflow-hidden rounded-[2px] bg-thumb-empty">
-                        <Image src={p.image} alt="" fill sizes="44px" className="object-cover" />
+                        <Image src={safeImg(p.image)} alt="" fill sizes="44px" unoptimized={isUnoptimizedImg(p.image)} className="object-cover" />
                       </span>
                       <span className="truncate font-medium">{p.name}</span>
                     </span>

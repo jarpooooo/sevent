@@ -1,35 +1,16 @@
 "use client";
 
 import { LazyMotion, MotionConfig } from "motion/react";
-import dynamic from "next/dynamic";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
-// Fitur animasi (layout, gesture) dan Lenis dimuat belakangan, bukan di bundle awal.
+// Fitur animasi (layout, gesture) dimuat belakangan agar bundle awal tetap ringan.
 const loadFeatures = () => import("./motionFeatures").then((m) => m.default);
-const SmoothScroll = dynamic(() => import("./SmoothScroll"), { ssr: false });
 
-/** Jalankan setelah browser menganggur supaya hidrasi dan paint awal tidak terganggu. */
-function useIdle() {
-  const [idle, setIdle] = useState(false);
-  useEffect(() => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
-    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setIdle(true)) : window.setTimeout(() => setIdle(true), 200);
-    return () => {
-      if (!w.requestIdleCallback) window.clearTimeout(id);
-    };
-  }, []);
-  return idle;
-}
-
-/** Satu pengaturan untuk semua animasi dan scroll: ikuti prefers-reduced-motion pengunjung. */
+/** Satu pengaturan untuk semua animasi: gunakan scroll bawaan perangkat dan ikuti prefers-reduced-motion. */
 export default function MotionProvider({ children }: { children: ReactNode }) {
-  const idle = useIdle();
   return (
     <LazyMotion features={loadFeatures} strict>
-      <MotionConfig reducedMotion="user">
-        {children}
-        {idle && <SmoothScroll />}
-      </MotionConfig>
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </LazyMotion>
   );
 }

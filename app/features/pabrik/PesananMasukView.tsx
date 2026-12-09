@@ -137,7 +137,7 @@ export default function PesananMasukView() {
           </div>
 
           <div aria-hidden="true" className="relative h-[110px] w-full shrink-0 overflow-hidden rounded-[2px] bg-inverse sm:h-[150px] lg:w-[600px]">
-            <Image src="/images/gudang.webp" alt="" fill priority sizes="(min-width: 1024px) 600px, 92vw" className="object-cover" style={{ objectPosition: "50% 55%" }} />
+            <Image src="/images/gudang.webp" alt="" fill loading="eager" sizes="(min-width: 1024px) 600px, 92vw" className="object-cover" style={{ objectPosition: "50% 55%" }} />
             <MosaicLoop cols={6} rows={2} seed={41} line={1} slow={1.1} className="absolute inset-0" />
           </div>
         </div>

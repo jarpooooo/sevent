@@ -5,9 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
-import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 import { panel } from "../../../components/ui/styles";
 import { num, rupiah, waktu } from "../../../lib/format";
+import { isUnoptimizedImg } from "../../../lib/media";
 import { etaOf } from "./eta";
 import { ORDER_STEPS, useOrder } from "./orders";
 import { PAY_NOTE } from "../../../lib/pay-note";
@@ -131,9 +131,8 @@ export default function BerhasilView() {
         </div>
 
         <div className="relative hidden aspect-[4/5] overflow-hidden rounded-[2px] bg-thumb-empty lg:block">
-          {o.photo && <Image src={o.photo} alt={o.alt ?? o.title} fill sizes="420px" className="object-cover" style={{ objectPosition: o.focus }} />}
+          {o.photo && <Image src={o.photo} alt={o.alt ?? o.title} fill sizes="420px" unoptimized={isUnoptimizedImg(o.photo)} className="object-cover" style={{ objectPosition: o.focus }} />}
           <MosaicCover cols={4} rows={5} hidden seed={13} trigger="mount" startDelay={0.2} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
-          <MosaicLoop cols={4} rows={5} seed={14} line={1} slow={1.3} className="absolute inset-0" />
         </div>
       </div>
     </section>

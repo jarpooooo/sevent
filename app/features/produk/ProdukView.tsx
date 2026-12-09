@@ -10,6 +10,7 @@ import { Icon } from "../../components/ui/icons";
 import { LoadMore, Pager, ROWS, useGridColumns, usePaged } from "../../components/ui/paging";
 import { cropStyle, type Product, type ProductOrder, stockLeft } from "../../lib/domain/commerce";
 import { num, rupiah } from "../../lib/format";
+import { isUnoptimizedImg, safeImg } from "../../lib/media";
 import { usePengguna } from "../auth/pengguna";
 import { EASE, VerifyBanner } from "../workshop/ui";
 import { Star } from "lucide-react";
@@ -34,6 +35,7 @@ export function ProductStock({ p, orders, className = "" }: { p: Product; orders
 /** Kartu produk, sepola dengan kartu lot dan workshop. */
 export function ProductCard({ p, orders, index = 0, aboveFold = false }: { p: Product; orders: ProductOrder[]; index?: number; aboveFold?: boolean }) {
   const rating = useRatingOf(p.id);
+  const src = safeImg(p.image);
   return (
     <Link href={`/produk/detail?id=${p.id}`} className="group relative flex h-full flex-col overflow-hidden rounded-[2px] border border-border bg-panel">
       <span
@@ -43,13 +45,13 @@ export function ProductCard({ p, orders, index = 0, aboveFold = false }: { p: Pr
       <div className="relative h-[200px] overflow-hidden rounded-[2px] bg-inverse">
         <div className="absolute inset-0" style={cropStyle(p.crop)}>
           <Image
-            src={p.image}
+            src={src}
             alt={p.name}
             fill
             loading={aboveFold ? "eager" : "lazy"}
             fetchPriority={aboveFold && index === 0 ? "high" : "auto"}
-            sizes="(min-width: 1280px) 22vw, (min-width: 640px) 46vw, 92vw"
-            unoptimized={p.image.startsWith("data:")}
+            sizes="(min-width: 1280px) 22vw, (min-width: 1024px) 30vw, (min-width: 640px) 46vw, 92vw"
+            unoptimized={isUnoptimizedImg(src)}
             className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
             style={{ objectPosition: `${p.crop?.x ?? 50}% ${p.crop?.y ?? 50}%` }}
           />
@@ -145,7 +147,7 @@ export default function ProdukView() {
               <AnimatePresence mode="popLayout" initial={false}>
                 {paged.slice.map((p, i) => (
                   <motion.li key={p.id} layout="position" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
-                    <ProductCard p={p} orders={orders} index={i} aboveFold={i < 2} />
+                    <ProductCard p={p} orders={orders} index={i} aboveFold={i < 4} />
                   </motion.li>
                 ))}
               </AnimatePresence>

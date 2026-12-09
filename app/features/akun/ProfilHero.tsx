@@ -4,7 +4,6 @@ import { LogOut } from "lucide-react";
 import { m as motion } from "motion/react";
 import Image from "next/image";
 import MosaicCover from "../../components/mosaic/MosaicCover";
-import MosaicLoop from "../../components/mosaic/MosaicLoop";
 import { useSafeReducedMotion } from "../../components/motion/useSafeReducedMotion";
 import UserAvatar from "../../components/ui/UserAvatar";
 import type { Account, Role } from "../auth/session";
@@ -134,9 +133,8 @@ export default function ProfilHero({
       </div>
 
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] bg-thumb-empty lg:aspect-auto lg:min-h-[300px]">
-        <Image src={photo.src} alt={photo.alt} fill sizes="(min-width:1024px) 420px, 100vw" priority className="object-cover" style={{ objectPosition: photo.pos }} />
-        <MosaicCover cols={7} rows={5} hidden seed={21} trigger="mount" startDelay={0.25} origin={{ x: 0.2, y: 0.8 }} className="absolute inset-0" />
-        <MosaicLoop cols={7} rows={5} seed={22} line={1} slow={1.4} className="absolute inset-0" />
+        <Image src={photo.src} alt={photo.alt} fill sizes="(min-width:1024px) 420px, 100vw" preload className="object-cover" style={{ objectPosition: photo.pos }} />
+        <MosaicCover cols={7} rows={5} hidden seed={21} trigger="mount" startDelay={0.2} origin={{ x: 0.2, y: 0.8 }} className="absolute inset-0" />
       </div>
     </header>
   );

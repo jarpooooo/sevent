@@ -1,9 +1,11 @@
 "use client";
 
 import { MailCheck } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useCloudUser, verifiedAtOf } from "./cloud-state";
-import KodeEmailForm from "./KodeEmailForm";
+
+const KodeEmailForm = dynamic(() => import("./KodeEmailForm"), { ssr: false });
 
 /**
  * Jendela kunci: selama email akun (Pengguna, UMKM, Pabrik) belum terverifikasi, seluruh situs tertutup oleh dialog ini.

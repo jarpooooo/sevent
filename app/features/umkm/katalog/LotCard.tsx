@@ -7,6 +7,7 @@ import MosaicCover from "../../../components/mosaic/MosaicCover";
 import { useAvailable } from "../pesanan/orders";
 import { lotHref } from "./lots-cloud";
 import { num, rupiah } from "../../../lib/format";
+import { isUnoptimizedImg, safeImg } from "../../../lib/media";
 import { GRADE_HELP, isMaterialConnect, type Lot } from "../../../lib/domain/types";
 
 /** Label jalur penyaluran singkat untuk baris meta kartu. */
@@ -90,6 +91,7 @@ function Origin({ lot }: { lot: Lot }) {
 
 /** Kartu lot (tampilan Kotak). Ubin "+" di pojok foto mengikuti motif mosaik dan menyala saat disorot. */
 export function LotCard({ lot, index = 0, aboveFold = false }: { lot: Lot; index?: number; aboveFold?: boolean }) {
+  const src = safeImg(lot.photo);
   return (
     <Link
       href={lotHref(lot.slug)}
@@ -101,13 +103,14 @@ export function LotCard({ lot, index = 0, aboveFold = false }: { lot: Lot; index
       />
       <div className="relative h-[190px] overflow-hidden rounded-[2px] bg-inverse">
         <Image
-          src={lot.photo}
+          src={src}
           alt={lot.alt}
           fill
-          sizes="(min-width: 1280px) 22vw, (min-width: 640px) 46vw, 92vw"
+          sizes="(min-width: 1280px) 22vw, (min-width: 1024px) 30vw, (min-width: 640px) 46vw, 92vw"
           // kartu di layar pertama: gambar pertama biasanya elemen LCP katalog
           loading={aboveFold ? "eager" : "lazy"}
           fetchPriority={aboveFold && index === 0 ? "high" : "auto"}
+          unoptimized={isUnoptimizedImg(src)}
           className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
           style={{ objectPosition: lot.focus }}
         />
@@ -152,7 +155,8 @@ export function LotCard({ lot, index = 0, aboveFold = false }: { lot: Lot; index
 }
 
 /** Baris lot (tampilan Daftar). */
-export function LotRow({ lot, index = 0 }: { lot: Lot; index?: number }) {
+export function LotRow({ lot, index = 0, aboveFold = false }: { lot: Lot; index?: number; aboveFold?: boolean }) {
+  const src = safeImg(lot.photo);
   return (
     <Link
       href={lotHref(lot.slug)}
@@ -164,10 +168,12 @@ export function LotRow({ lot, index = 0 }: { lot: Lot; index?: number }) {
       />
       <div className="relative h-[150px] w-full shrink-0 overflow-hidden rounded-[2px] bg-inverse sm:h-[96px] sm:w-[148px]">
         <Image
-          src={lot.photo}
+          src={src}
           alt={lot.alt}
           fill
+          loading={aboveFold ? "eager" : "lazy"}
           sizes="(min-width: 640px) 148px, 92vw"
+          unoptimized={isUnoptimizedImg(src)}
           className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
           style={{ objectPosition: lot.focus }}
         />

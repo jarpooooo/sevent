@@ -62,8 +62,7 @@ export default function MosaicLoop({
     <div
       ref={ref}
       aria-hidden="true"
-      className={`pointer-events-none ${className}`}
-      style={{ ["--tile-play" as string]: visible ? "running" : "paused" }}
+      className={`pointer-events-none ${visible ? "" : "mosaic-paused"} ${className}`}
     >
       <div
         className="absolute inset-0 grid"

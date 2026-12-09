@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "../../../../components/ui/icons";
 import MosaicCover from "../../../../components/mosaic/MosaicCover";
 import type { Lot } from "../../../../lib/domain/types";
+import { isUnoptimizedImg, safeImg } from "../../../../lib/media";
 import VideoPlayer from "../../../../components/ui/VideoPlayer";
 
 /* ───────── Galeri: hanya foto keseluruhan yang sudah ada, sisanya "Belum ada" seperti di Figma ───────── */
@@ -15,11 +16,11 @@ export default function Gallery({ lot }: { lot: Lot }) {
   const shots: (string | undefined)[] = [lot.photo, lot.gallery?.tekstur, lot.gallery?.skala, undefined, lot.gallery?.kode];
   const [pick, setPick] = useState(0);
   const [video, setVideo] = useState(false);
-  const main = shots[pick] ?? lot.photo;
+  const main = safeImg(shots[pick] ?? lot.photo);
   return (
     <div>
       {lot.video && video ? (
-        <VideoPlayer src={lot.video} label={`Video lot ${lot.code}`} className="aspect-[16/9] lg:aspect-auto lg:h-[414px]" />
+        <VideoPlayer src={lot.video} poster={safeImg(lot.photo)} label={`Video lot ${lot.code}`} className="aspect-[16/9] lg:aspect-auto lg:h-[414px]" />
       ) : (
       <div className="relative aspect-[16/9] overflow-hidden rounded-[2px] bg-inverse lg:aspect-auto lg:h-[414px]">
         <Image
@@ -27,8 +28,9 @@ export default function Gallery({ lot }: { lot: Lot }) {
           src={main}
           alt={lot.alt}
           fill
-          priority
+          preload
           sizes="(min-width: 1024px) 736px, 92vw"
+          unoptimized={isUnoptimizedImg(main)}
           className="object-cover"
           style={{ objectPosition: lot.focus }}
         />
@@ -63,10 +65,11 @@ export default function Gallery({ lot }: { lot: Lot }) {
                 className={`relative block h-[78px] w-full overflow-hidden rounded-[2px] border ${!video && pick === i ? "border-brand" : "border-line opacity-80 hover:opacity-100"}`}
               >
                 <Image
-                  src={shots[i]!}
+                  src={safeImg(shots[i])}
                   alt=""
                   fill
                   sizes="116px"
+                  unoptimized={isUnoptimizedImg(shots[i])}
                   className="object-cover"
                   style={{ objectPosition: i === 0 ? lot.focus : undefined }}
                 />
@@ -88,7 +91,7 @@ export default function Gallery({ lot }: { lot: Lot }) {
               onClick={() => setVideo(true)}
               className={`relative flex h-[78px] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-[2px] border bg-inverse text-[11px] text-on-dark ${video ? "border-brand" : "border-line opacity-90 hover:opacity-100"}`}
             >
-              <Image src={lot.photo} alt="" fill sizes="116px" className="object-cover opacity-40" style={{ objectPosition: lot.focus }} />
+              <Image src={safeImg(lot.photo)} alt="" fill sizes="116px" unoptimized={isUnoptimizedImg(lot.photo)} className="object-cover opacity-40" style={{ objectPosition: lot.focus }} />
               <span className="relative flex flex-col items-center gap-1">
                 <Icon name="play-circle" size={26} />
                 Putar

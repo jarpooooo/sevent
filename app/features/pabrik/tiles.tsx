@@ -13,6 +13,8 @@ import {
   type PengeluaranStatus,
 } from "../../lib/domain/types";
 
+import { isUnoptimizedImg, safeImg } from "../../lib/media";
+
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /** Urutan ubin Compliance Lock. "Ditahan" adalah cabang pengecualian di antara verifikasi dan terpenuhi. */
@@ -115,7 +117,7 @@ export function LotThumb({ lot, seed = 7 }: { lot?: Lot; seed?: number }) {
   if (!lot) return null;
   return (
     <div className="relative h-[84px] w-[112px] shrink-0 overflow-hidden rounded-[2px] bg-thumb-empty">
-      <Image src={lot.photo} alt={lot.alt} fill sizes="112px" className="object-cover" style={{ objectPosition: lot.focus }} />
+      <Image src={safeImg(lot.photo)} alt={lot.alt} fill sizes="112px" unoptimized={isUnoptimizedImg(lot.photo)} className="object-cover" style={{ objectPosition: lot.focus }} />
       <MosaicCover cols={4} rows={3} hidden seed={seed} trigger="inView" startDelay={0.1} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
     </div>
   );

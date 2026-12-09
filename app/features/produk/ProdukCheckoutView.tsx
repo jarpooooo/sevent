@@ -10,6 +10,7 @@ import { PageSkeleton } from "../../components/ui/Skeleton";
 import { inputBox, panel } from "../../components/ui/styles";
 import { isCourier, PRODUCT_BLOCK_LABEL, productBlock, SHIPPING_FEE, SHIPPING_LABEL, type ShippingKind } from "../../lib/domain/commerce";
 import { rupiah } from "../../lib/format";
+import { isUnoptimizedImg, safeImg } from "../../lib/media";
 import { useProfil } from "../akun/profil";
 import { usePengguna } from "../auth/pengguna";
 import { useSession } from "../auth/session";
@@ -77,7 +78,7 @@ export default function ProdukCheckoutView() {
               <h2 className={h2}>Produk yang dibeli</h2>
               <div className="mt-5 flex gap-4">
                 <div className="relative h-[84px] w-[112px] shrink-0 overflow-hidden rounded-[2px] bg-inverse">
-                  <Image src={p.image} alt={`Foto produk ${p.name}`} fill sizes="112px" unoptimized={p.image.startsWith("data:")} className="object-cover" />
+                  <Image src={safeImg(p.image)} alt={`Foto produk ${p.name}`} fill sizes="112px" unoptimized={isUnoptimizedImg(p.image)} className="object-cover" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[12px] text-text-muted">Oleh {p.seller}</p>

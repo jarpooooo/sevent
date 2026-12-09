@@ -27,7 +27,7 @@ function Counter({
   const text = useTransform(mv, (v) => format(Math.round(v)));
   useEffect(() => {
     if (value === null) return;
-    const c = animate(mv, value, { duration: reduce ? 0 : 0.6, ease: EASE });
+    const c = animate(mv, value, { duration: reduce ? 0 : 0.14, ease: EASE });
     return () => c.stop();
   }, [value, mv, reduce]);
   if (value === null) return <>{empty}</>;
@@ -158,7 +158,7 @@ export default function UmkmDemo() {
               animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.22, ease: EASE } }}
               exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }}
               style={{ transformOrigin: "50% 0%" }}
-              className="absolute left-0 top-[72px] z-10 w-full rounded-[2px] border border-border bg-card p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+              className="absolute left-0 top-[calc(100%+4px)] z-10 w-full rounded-[2px] border border-border bg-card p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
             >
               {matches.map((r, i) => (
                 <li key={r.name} role="option" aria-selected={false} aria-disabled={!r.open}>
@@ -215,8 +215,8 @@ export default function UmkmDemo() {
           <div className="relative mt-3">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 top-[9.25px] h-[1.5px] bg-inverse"
-              style={{ width: `${pct}%` }}
+              className="pointer-events-none absolute left-0 top-[9.25px] h-[1.5px] w-full origin-left bg-inverse"
+              style={{ transform: `scaleX(${pct / 100})` }}
             />
             <input
               id={`${listId}-kg`}
@@ -275,9 +275,8 @@ export default function UmkmDemo() {
           sizes="(min-width: 1024px) 700px, 100vw"
           className="object-cover"
         />
-        {/* Mosaik pelan yang berulang tanpa henti; frekuensi gerak dikurangi (slow) supaya tidak ramai */}
-        <MosaicLoop cols={7} rows={6} seed={31} slow={3} line={1} className="absolute inset-0 hidden sm:block" />
-        <MosaicLoop cols={4} rows={4} seed={32} slow={3} line={1} className="absolute inset-0 sm:hidden" />
+        {/* Satu grid mosaik ringan untuk seluruh ukuran layar */}
+        <MosaicLoop cols={5} rows={4} seed={31} slow={3} line={1} className="absolute inset-0" />
       </div>
     </section>
   );

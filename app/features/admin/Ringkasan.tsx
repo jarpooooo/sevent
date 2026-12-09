@@ -71,9 +71,10 @@ function StackBar({ label, href, items }: { label: string; href: string; items: 
             <motion.div
               key={s.v}
               className={s.bg}
-              initial={reduce ? false : { width: 0 }}
-              animate={{ width: `${(n / total) * 100}%` }}
-              transition={{ duration: 0.7, ease: EASE, delay: 0.2 + i * 0.08 }}
+              style={{ width: `${(n / total) * 100}%`, originX: 0 }}
+              initial={reduce ? false : { scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 0.55, ease: EASE, delay: reduce ? 0 : 0.15 + i * 0.06 }}
             />
           ) : null;
         })}
@@ -118,9 +119,10 @@ function PenggunaStackBar({ items }: { items: PenggunaStatus[] }) {
             <motion.div
               key={s.v}
               className={s.bg}
-              initial={reduce ? false : { width: 0 }}
-              animate={{ width: `${(n / total) * 100}%` }}
-              transition={{ duration: 0.7, ease: EASE, delay: 0.2 + i * 0.08 }}
+              style={{ width: `${(n / total) * 100}%`, originX: 0 }}
+              initial={reduce ? false : { scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 0.55, ease: EASE, delay: reduce ? 0 : 0.15 + i * 0.06 }}
             />
           ) : null;
         })}

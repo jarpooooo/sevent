@@ -21,6 +21,7 @@ const ALIAS: Record<string, string> = {
 export default function imageLoader({ src, width }: { src: string; width: number }) {
   const m = /^\/images\/([^/]+)\.webp$/.exec(src);
   if (!m) return src;
+  if (/\.w\d+$/.test(m[1]!)) return src;
   const name = ALIAS[m[1]!] ?? m[1]!;
   const w = WIDTHS.find((v) => v >= width);
   return `/images/${name}${w ? `.w${w}` : ""}.webp`;

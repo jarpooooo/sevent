@@ -129,8 +129,13 @@ function TileGrid({
       const prev = last.current[k];
       if (prev !== undefined && Math.abs(prev - v) < 0.004) continue;
       last.current[k] = v;
-      if (reduce) el.style.opacity = String(v);
-      else el.style.transform = t.axis === "y" ? `scaleY(${v})` : `scaleX(${v})`;
+      if (reduce) {
+        el.style.transform = "";
+        el.style.opacity = String(v);
+      } else {
+        el.style.opacity = "";
+        el.style.transform = t.axis === "y" ? `scaleY(${v})` : `scaleX(${v})`;
+      }
     }
   }, [meta, progress, total, reduce]);
 
@@ -170,6 +175,7 @@ function StoryItem({
   index,
   total,
   progress,
+  reduce,
   children,
   className = "",
   interactive = false,
@@ -177,6 +183,7 @@ function StoryItem({
   index: number;
   total: number;
   progress: MotionValue<number>;
+  reduce: boolean;
   children: React.ReactNode;
   className?: string;
   interactive?: boolean;
@@ -190,20 +197,17 @@ function StoryItem({
 
   const range = first ? [0, end - f, end] : last ? [start, start + f] : [start, start + f, end - f, end];
   const op = first ? [1, 1, 0] : last ? [0, 1] : [0, 1, 1, 0];
-  const y = first ? [0, 0, -30] : last ? [30, 0] : [30, 0, 0, -30];
-  const blur = (v: number) => `blur(${v}px)`;
-  const bl = first ? [0, 0, 6] : last ? [6, 0] : [6, 0, 0, 6];
+  const dy = reduce ? 0 : 22;
+  const y = first ? [0, 0, -dy] : last ? [dy, 0] : [dy, 0, 0, -dy];
 
   const opacity = useTransform(progress, range, op);
   const translateY = useTransform(progress, range, y);
-  const blurPx = useTransform(progress, range, bl);
-  const filter = useTransform(blurPx, (v) => (v < 0.05 ? "none" : blur(v)));
   const pointerEvents = useTransform(opacity, (o) => (interactive && o > 0.6 ? "auto" : "none"));
 
   return (
     <motion.div
       className={`absolute inset-0 flex items-center justify-center px-6 ${className}`}
-      style={{ opacity, y: translateY, filter, pointerEvents }}
+      style={{ opacity, y: translateY, pointerEvents }}
     >
       {children}
     </motion.div>
@@ -230,14 +234,14 @@ export default function StickyScrollStory({
 
   const { scrollYProgress } = useScroll({ target: wrapRef, offset: ["start start", "end end"] });
 
-  // Sapuan awal: 0 -> 1 sekali saat dimuat. Mulai 0 = semua tertutup = tampilan SSR.
+  // Sapuan awal: singkat & responsif (~1,15 detik), langsung penuh saat reduced-motion
   const intro = useMotionValue(0);
   useEffect(() => {
     if (reduce) {
       intro.set(1);
       return;
     }
-    const controls = animate(intro, 1, { duration: 2.4, ease: [0.45, 0, 0.2, 1], delay: 0.1 });
+    const controls = animate(intro, 1, { duration: 1.15, ease: [0.22, 1, 0.36, 1], delay: 0.04 });
     return () => controls.stop();
   }, [intro, reduce]);
 
@@ -246,7 +250,7 @@ export default function StickyScrollStory({
     setActive((prev) => (prev === idx ? prev : idx));
   });
 
-  const photoY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "-20%"]);
+  const photoY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "-16%"]);
   const lastStart = (total - 1) / total;
   const dotsOpacity = useTransform(scrollYProgress, [lastStart - 0.05, lastStart], [1, 0]);
 
@@ -256,12 +260,12 @@ export default function StickyScrollStory({
       ref={wrapRef}
       aria-label="Cerita Kainara"
       className="relative"
-      style={{ height: `${total * 70}svh` }}
+      style={{ height: `${total * 58}svh` }}
     >
       <div className="sticky top-0 h-svh overflow-clip bg-surface">
-        {/* Foto latar (parallax) */}
-        <motion.div className="absolute inset-x-0 top-0 h-[125%]" style={{ y: photoY, willChange: "transform" }}>
-          <Image src={image} alt="" fill priority sizes="100vw" className="object-cover" />
+        {/* Foto latar (parallax murni transform) */}
+        <motion.div className="absolute inset-x-0 top-0 h-[122%]" style={{ y: photoY }}>
+          <Image src={image} alt="" fill loading="eager" sizes="100vw" className="object-cover" />
         </motion.div>
 
         {/* Mosaik penutup */}
@@ -285,14 +289,14 @@ export default function StickyScrollStory({
 
         {/* Konten: intro, cerita, penutup */}
         <div className="absolute inset-x-0 bottom-0 top-[72px]">
-          <StoryItem index={0} total={total} progress={scrollYProgress}>
+          <StoryItem index={0} total={total} progress={scrollYProgress} reduce={reduce}>
             <h1 aria-label={introTitle} className="flex items-center justify-center">
               <KainaraHeroWordmark intro={intro} />
             </h1>
           </StoryItem>
 
           {texts.map((t, i) => (
-            <StoryItem key={t} index={i + 1} total={total} progress={scrollYProgress}>
+            <StoryItem key={t} index={i + 1} total={total} progress={scrollYProgress} reduce={reduce}>
               <p className="font-display max-w-[760px] text-center text-[clamp(26px,3.1vw,44px)] leading-[1.2] tracking-[-0.04em] text-text">
                 {t}
               </p>
@@ -303,6 +307,7 @@ export default function StickyScrollStory({
             index={total - 1}
             total={total}
             progress={scrollYProgress}
+            reduce={reduce}
             className="flex-col text-center"
             interactive
           >

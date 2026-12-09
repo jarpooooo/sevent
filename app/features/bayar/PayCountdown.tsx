@@ -68,6 +68,7 @@ export function useAutoExpire() {
   const orders = usePendingOrders();
   const tickets = usePendingTickets();
   useEffect(() => {
+    if (orders.length === 0 && tickets.length === 0) return;
     const run = () => {
       void expireOrders();
       void expireTickets();

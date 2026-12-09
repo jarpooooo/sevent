@@ -11,16 +11,18 @@ type Props = {
 
 /** Avatar akun: menampilkan foto Google bila tersedia, dengan fallback mulus ke inisial. */
 export default function UserAvatar({ photoURL, initials, sizeClass, textClass }: Props) {
-  const [failed, setFailed] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  if (photoURL && !failed) {
+  if (photoURL && failedUrl !== photoURL) {
     return (
       /* eslint-disable-next-line @next/next/no-img-element */
       <img
         src={photoURL}
         alt=""
+        loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
+        onError={() => setFailedUrl(photoURL)}
         className={`${sizeClass} shrink-0 rounded-full object-cover ring-1 ring-black/10`}
       />
     );

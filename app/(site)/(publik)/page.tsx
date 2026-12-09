@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import { pageMeta } from "../../lib/seo";
+import GradeKain from "../../features/publik/home/GradeKain";
 import MaterialStrip from "../../features/publik/home/MaterialStrip";
 import StickyScrollStory from "../../features/publik/home/StickyScrollStory";
 
-// Bagian di bawah layar pertama dipecah jadi chunk sendiri. HTML-nya tetap dirender server,
+// Bagian klien di bawah layar pertama dipecah jadi chunk sendiri. HTML-nya tetap dirender server,
 // tetapi hidrasinya berlangsung per bagian (bukan satu tugas panjang) dan bundle awal lebih kecil.
 const Pernyataan = dynamic(() => import("../../features/publik/home/Pernyataan"));
 const StageSteps = dynamic(() => import("../../features/publik/home/StageSteps"));
 const UmkmDemo = dynamic(() => import("../../features/publik/home/UmkmDemo"));
-const GradeKain = dynamic(() => import("../../features/publik/home/GradeKain"));
 const Faq = dynamic(() => import("../../features/publik/home/Faq"));
 
 const STORY = [

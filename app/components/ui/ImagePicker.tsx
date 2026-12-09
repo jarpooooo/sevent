@@ -3,7 +3,7 @@
 import { ImagePlus } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
-import { media } from "../../lib/media";
+import { isUnoptimizedImg, media } from "../../lib/media";
 import { type MediaFolder, uploadMediaImage } from "../../lib/supabase-storage";
 
 /** Foto contoh khusus produk olahan UMKM. */
@@ -60,16 +60,16 @@ export default function ImagePicker({
     <fieldset>
       <legend className="text-[14px] font-medium">{label}</legend>
       <div className="mt-2 flex flex-wrap items-center gap-2.5">
-        {[...presets, ...(presets.includes(value) ? [] : [value])].map((src, i) => (
+        {[...presets, ...(value && !presets.includes(value) ? [value] : [])].map((src, i) => (
           <button
-            key={i}
+            key={src || i}
             type="button"
             aria-pressed={value === src}
             aria-label={src.startsWith("data:") || src.startsWith("http") ? "Gambar unggahanmu" : `Gambar contoh ${i + 1}`}
             onClick={() => onChange(src)}
             className={`relative h-16 w-24 overflow-hidden rounded-[2px] ${value === src ? "outline outline-2 outline-offset-2 outline-brand" : "opacity-80 hover:opacity-100"}`}
           >
-            <Image src={src} alt="" fill sizes="96px" className="object-cover" />
+            <Image src={src} alt="" fill sizes="96px" unoptimized={isUnoptimizedImg(src)} className="object-cover" />
           </button>
         ))}
         <label className="inline-flex h-16 cursor-pointer items-center gap-1.5 rounded-[2px] border border-dashed border-border-strong px-4 text-[13px] font-medium text-brand hover:bg-brand-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand">

@@ -86,28 +86,69 @@ export async function uploadBuktiFile(file: Blob, ownerId: string, ext: string):
   }
 }
 
+const UNSUPPORTED_IMG_RE = /^image\/(heic|heif|svg\+xml)$/i;
+
+function decodeImageElement(file: File): Promise<{ width: number; height: number; draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void; close: () => void }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      resolve({
+        width: img.naturalWidth || img.width,
+        height: img.naturalHeight || img.height,
+        draw: (ctx, w, h) => ctx.drawImage(img, 0, 0, w, h),
+        close: () => URL.revokeObjectURL(url),
+      });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Gagal mendekode gambar."));
+    };
+    img.src = url;
+  });
+}
+
 /**
- * Perkecil foto sebelum diunggah: sisi terpanjang maksimal 1.600 px dan disimpan sebagai WebP. Foto dari ponsel yang
- * berukuran beberapa MB jadi sekitar 200 sampai 400 KB, sehingga kartu produk dan lot cepat dimuat. GIF tidak disentuh.
- * Bila peramban tidak bisa memprosesnya, berkas asli dipakai apa adanya.
+ * Perkecil foto sebelum diunggah: sisi terpanjang maksimal 1.600 px dan disimpan sebagai WebP (atau JPEG bila Safari
+ * tidak mendukung ekspor WebP di canvas). Foto ponsel beberapa MB jadi ~150-350 KB, sehingga kartu cepat dimuat.
  */
-export async function shrinkImage(file: File, maxEdge = 1600, quality = 0.85): Promise<File> {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== "function") return file;
+export async function shrinkImage(file: File, maxEdge = 1600, quality = 0.84): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  let source: { width: number; height: number; draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void; close: () => void } | null = null;
   try {
-    const bmp = await createImageBitmap(file);
-    const k = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
-    const w = Math.max(1, Math.round(bmp.width * k));
-    const h = Math.max(1, Math.round(bmp.height * k));
+    if (typeof createImageBitmap === "function") {
+      try {
+        const bmp = await createImageBitmap(file);
+        source = { width: bmp.width, height: bmp.height, draw: (ctx, w, h) => ctx.drawImage(bmp, 0, 0, w, h), close: () => bmp.close?.() };
+      } catch {
+        source = await decodeImageElement(file);
+      }
+    } else {
+      source = await decodeImageElement(file);
+    }
+
+    const k = Math.min(1, maxEdge / Math.max(source.width, source.height));
+    const w = Math.max(1, Math.round(source.width * k));
+    const h = Math.max(1, Math.round(source.height * k));
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
-    c.getContext("2d")?.drawImage(bmp, 0, 0, w, h);
-    bmp.close?.();
-    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/webp", quality));
+    const ctx = c.getContext("2d");
+    if (!ctx) return file;
+    source.draw(ctx, w, h);
+
+    // Safari lama bisa mengembalikan image/png saat diminta image/webp: jatuh ke JPEG yang pasti ringan
+    let blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/webp", quality));
+    if (!blob || blob.type !== "image/webp") {
+      blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", quality));
+    }
     if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+    const ext = blob.type === "image/webp" ? "webp" : "jpg";
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.${ext}`, { type: blob.type });
   } catch {
     return file;
+  } finally {
+    source?.close();
   }
 }
 
@@ -116,8 +157,8 @@ export async function uploadMediaImage(
   folder: MediaFolder,
   opts: { maxMb?: number; localFallback: "data-url" | "object-url"; maxLocalKb?: number },
 ): Promise<UploadOutcome> {
-  if (!file.type.startsWith("image/")) {
-    return { ok: false, error: "Berkas harus gambar (JPG, PNG, atau WebP)." };
+  if (!file.type.startsWith("image/") || UNSUPPORTED_IMG_RE.test(file.type) || /\.(heic|heif|svg)$/i.test(file.name)) {
+    return { ok: false, error: "Gunakan gambar JPG, PNG, atau WebP agar tampil di semua perangkat." };
   }
   const maxMb = opts.maxMb ?? 5;
   if (file.size > maxMb * 1024 * 1024) {
@@ -129,18 +170,18 @@ export async function uploadMediaImage(
   if (remote) return { ok: true, url: remote, via: "supabase" };
 
   if (opts.localFallback === "object-url") {
-    return { ok: true, url: URL.createObjectURL(file), via: "local" };
+    return { ok: true, url: URL.createObjectURL(small), via: "local" };
   }
 
   const maxLocalKb = opts.maxLocalKb ?? 900;
-  if (file.size > maxLocalKb * 1024) {
+  if (small.size > maxLocalKb * 1024) {
     return {
       ok: false,
       error: `Penyimpanan cloud belum siap dan ukuran lokal maksimal ${maxLocalKb} KB. Gunakan gambar lebih kecil.`,
     };
   }
   try {
-    return { ok: true, url: await readAsDataUrl(file), via: "local" };
+    return { ok: true, url: await readAsDataUrl(small), via: "local" };
   } catch {
     return { ok: false, error: "Gagal membaca berkas gambar." };
   }

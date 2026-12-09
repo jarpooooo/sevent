@@ -102,7 +102,7 @@ export default function WorkshopView() {
                     animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } }}
                     exit={{ opacity: 0, transition: { duration: 0.15 } }}
                   >
-                    <WorkshopCard w={w} tickets={tickets} index={i} today={today} aboveFold={i < 2} />
+                    <WorkshopCard w={w} tickets={tickets} index={i} today={today} aboveFold={i < 3} />
                   </motion.li>
                 ))}
               </AnimatePresence>

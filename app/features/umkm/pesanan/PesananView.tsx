@@ -11,6 +11,7 @@ import MosaicCover from "../../../components/mosaic/MosaicCover";
 import { lotHref, useLotBySlug } from "../katalog/lots-cloud";
 import { BUY_MODEL_LABEL } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
+import { isUnoptimizedImg } from "../../../lib/media";
 import { tone, when, type Row } from "./samples";
 import { advanceOrder, cancelLotOrder, COMPLAINT_HOURS, expireLotOrders, isCancelled, isOpenOrder, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
 import { ChipBar, TabBar } from "../../../components/ui/tabs";
@@ -62,6 +63,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
               alt={o.alt ?? lot?.alt ?? o.title}
               fill
               sizes="112px"
+              unoptimized={isUnoptimizedImg(photo)}
               className="object-cover"
               style={{ objectPosition: o.focus ?? lot?.focus }}
             />

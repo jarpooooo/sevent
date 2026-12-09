@@ -85,7 +85,7 @@ export default function Faq() {
                       }`}
                       initial={false}
                       animate={{ rotate: isOpen ? 180 : 0 }}
-                      transition={{ duration: 0.4, ease: EASE }}
+                      transition={{ duration: 0.25, ease: EASE }}
                     >
                       <Icon name={isOpen ? "minus" : "plus"} size={18} />
                     </motion.span>
@@ -100,7 +100,7 @@ export default function Faq() {
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.45, ease: EASE }}
+                      transition={{ duration: 0.25, ease: EASE }}
                       className="overflow-hidden"
                     >
                       <p className="max-w-[640px] pb-[26px] text-[clamp(16px,1.4vw,18px)] leading-7 text-text-muted">
@@ -124,8 +124,7 @@ export default function Faq() {
           sizes="(min-width: 1440px) 1360px, 100vw"
           className="object-cover"
         />
-        <MosaicLoop cols={12} rows={2} seed={21} line={1} className="absolute inset-0 hidden sm:block" />
-        <MosaicLoop cols={6} rows={2} seed={22} line={1} className="absolute inset-0 sm:hidden" />
+        <MosaicLoop cols={8} rows={2} seed={21} line={1} className="absolute inset-0" />
       </div>
     </section>
   );

@@ -6,15 +6,16 @@ import Link from "next/link";
 import { useState } from "react";
 import { KainaraWordmark } from "../../../components/brand/KainaraLogo";
 import { linksFor } from "../../../components/layout/nav-links";
+import { useSafeReducedMotion } from "../../../components/motion/useSafeReducedMotion";
 import { Icon } from "../../../components/ui/icons";
 import { useRole } from "../../auth/session";
-import { addMessage } from "../kontak/messages";
 
 const EASE = [0.2, 0, 0, 1] as const;
 
 export default function CtaFooter() {
   const [value, setValue] = useState("");
   const [sent, setSent] = useState(false);
+  const reduce = !!useSafeReducedMotion();
   const role = useRole();
   const links = linksFor(role);
 
@@ -25,8 +26,8 @@ export default function CtaFooter() {
     >
       <Image src="/images/stage-2.webp" alt="" fill sizes="100vw" className="object-cover" />
 
-      {/* Panel kaca: tinggi mengikuti konten (tidak pernah meluber) agar baris penutup tetap rapi di dalam panel */}
-      <div className="relative flex flex-col bg-glass backdrop-blur-[14px]">
+      {/* Panel kaca: tinggi mengikuti konten; blur ringan hanya di desktop agar GPU ponsel tetap ringan */}
+      <div className="relative flex flex-col bg-brand/92 md:bg-glass md:backdrop-blur-[6px]">
         <div className="mx-auto flex w-full max-w-[1440px] flex-col px-5 pb-7 pt-10 sm:px-10 md:pb-8 md:pt-12">
           <div className="flex items-center">
             <KainaraWordmark variant="dark" className="h-[26px] w-auto" />
@@ -37,10 +38,10 @@ export default function CtaFooter() {
               <span key={line} className="block overflow-hidden pb-[0.08em]">
                 <motion.span
                   className="block"
-                  initial={{ y: "105%" }}
-                  whileInView={{ y: "0%" }}
-                  viewport={{ once: true, margin: "0px 0px -20% 0px" }}
-                  transition={{ duration: 0.8, ease: EASE, delay: i * 0.1 }}
+                  initial={reduce ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: "some" }}
+                  transition={{ duration: 0.45, ease: EASE, delay: reduce ? 0 : i * 0.08 }}
                 >
                   {line}
                 </motion.span>
@@ -54,11 +55,12 @@ export default function CtaFooter() {
 
           <form
             className="mt-7 flex max-w-[460px] gap-2"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               const kontak = value.trim();
               if (kontak.length < 5) return;
-              // tersimpan di koleksi pesan dan tampil di kotak masuk Admin (Admin, Pesan)
+              // Muat cloud messages hanya saat form benar-benar dikirim
+              const { addMessage } = await import("../kontak/messages");
               addMessage({ peran: "kabar", nama: "Pengunjung footer", kontak, topik: "Kabar pembukaan wilayah", pesan: "Minta kabar pembukaan wilayah pilot." });
               setSent(true);
             }}

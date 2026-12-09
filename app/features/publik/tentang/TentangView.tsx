@@ -1,10 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { media } from "../../../lib/media";
+import { isUnoptimizedImg, media } from "../../../lib/media";
 import Link from "next/link";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
-import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 
 const PERAN = [
   {
@@ -53,12 +52,12 @@ export default function TentangView() {
                 src={media("lapangan/wawancara-tukik.webp")}
                 alt="Diskusi tim Kainara bersama Ibu Yenny Christin di ruang studio Rumah Tukik, Yogyakarta"
                 fill
-                priority
-                sizes="(min-width: 1024px) 58vw, 100vw"
+                preload
+                sizes="(min-width: 1024px) 780px, 100vw"
+                unoptimized={isUnoptimizedImg(media("lapangan/wawancara-tukik.webp"))}
                 className="object-cover"
               />
-              <MosaicCover cols={8} rows={6} hidden seed={31} trigger="mount" startDelay={0.25} origin={{ x: 0.3, y: 0.7 }} className="absolute inset-0" />
-              <MosaicLoop cols={6} rows={4} seed={32} line={1} slow={2.4} className="absolute inset-0" />
+              <MosaicCover cols={8} rows={6} hidden seed={31} trigger="mount" startDelay={0.2} origin={{ x: 0.3, y: 0.7 }} className="absolute inset-0" />
             </div>
             <figcaption className="mt-3 text-[13px] leading-5 text-text-muted">
               Percakapan bersama Ibu Yenny Christin (pendiri Rumah Tukik) di Yogyakarta, November 2026.
@@ -104,10 +103,11 @@ export default function TentangView() {
                 src={media("lapangan/validasi-aplikasi.webp")}
                 alt="Ibu Yenny Christin meninjau langsung tampilan prototipe Kainara di laptop bersama tim"
                 fill
-                sizes="(min-width: 1024px) 38vw, 100vw"
+                sizes="(min-width: 1024px) 540px, 100vw"
+                unoptimized={isUnoptimizedImg(media("lapangan/validasi-aplikasi.webp"))}
                 className="object-cover"
               />
-              <MosaicCover cols={6} rows={5} hidden seed={33} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
+              <MosaicCover cols={6} rows={5} hidden seed={33} trigger="inView" origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
             </div>
             <figcaption className="mt-3 text-[13px] leading-5 text-text-muted">
               Ibu Yenny meninjau langsung alur aplikasi Kainara di laptop untuk menyesuaikan kebutuhan UMKM.
@@ -136,10 +136,11 @@ export default function TentangView() {
                   src={media("lapangan/karya-perca.webp")}
                   alt="Keset tenun, cermin bingkai perca, bantal, dan kap lampu buatan studio Tukik Yogyakarta"
                   fill
-                  sizes="(min-width: 1024px) 58vw, 100vw"
+                  sizes="(min-width: 1024px) 780px, 100vw"
+                  unoptimized={isUnoptimizedImg(media("lapangan/karya-perca.webp"))}
                   className="object-cover"
                 />
-                <MosaicCover cols={8} rows={6} hidden seed={35} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
+                <MosaicCover cols={8} rows={6} hidden seed={35} trigger="inView" origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
               </div>
               <figcaption className="mt-3 text-[13px] leading-5 text-text-muted">
                 Keset tenun, cermin bingkai bola perca, bantal, dan kap lampu dari sisa kain di studio Tukik.
@@ -148,12 +149,13 @@ export default function TentangView() {
 
             <div className="flex flex-col gap-6 lg:col-span-5">
               <figure>
-                <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[2px] bg-inverse lg:h-[252px]">
+                <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[2px] bg-inverse lg:aspect-auto lg:h-[252px]">
                   <Image
                     src={media("lapangan/tas-kriya.webp")}
                     alt="Tas anyam beraplikasi bunga satin perca, pouch batik, dan lukisan patchwork dari limbah tekstil"
                     fill
-                    sizes="(min-width: 1024px) 38vw, 100vw"
+                    sizes="(min-width: 1024px) 540px, 100vw"
+                    unoptimized={isUnoptimizedImg(media("lapangan/tas-kriya.webp"))}
                     className="object-cover"
                   />
                 </div>
@@ -163,12 +165,13 @@ export default function TentangView() {
               </figure>
 
               <figure>
-                <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[2px] bg-inverse lg:h-[228px]">
+                <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[2px] bg-inverse lg:aspect-auto lg:h-[228px]">
                   <Image
                     src={media("lapangan/studio-tukik.webp")}
                     alt="Halaman Tukik Eco Learning Space Yogyakarta dengan deretan galon berisi tumpukan perca kain"
                     fill
-                    sizes="(min-width: 1024px) 38vw, 100vw"
+                    sizes="(min-width: 1024px) 540px, 100vw"
+                    unoptimized={isUnoptimizedImg(media("lapangan/studio-tukik.webp"))}
                     className="object-cover"
                   />
                 </div>
@@ -222,10 +225,11 @@ export default function TentangView() {
                 src={media("lapangan/tim-tukik.webp")}
                 alt="Tim Kainara berfoto bersama Ibu Yenny Christin di depan papan nama Tukik Yogyakarta"
                 fill
-                sizes="(min-width: 1024px) 36vw, 100vw"
+                sizes="(min-width: 1024px) 520px, 100vw"
+                unoptimized={isUnoptimizedImg(media("lapangan/tim-tukik.webp"))}
                 className="object-cover"
               />
-              <MosaicCover cols={6} rows={5} hidden seed={37} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
+              <MosaicCover cols={6} rows={5} hidden seed={37} trigger="inView" origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
             </div>
             <figcaption className="mt-3 text-[12px] leading-5 text-text-muted">
               Tim Kainara bersama Ibu Yenny Christin di depan Rumah Tukik, Yogyakarta. Seluruh foto ditampilkan atas

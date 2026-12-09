@@ -6,6 +6,7 @@ import MosaicCover from "../../components/mosaic/MosaicCover";
 import { Icon } from "../../components/ui/icons";
 import VideoPlayer from "../../components/ui/VideoPlayer";
 import type { Product } from "../../lib/domain/commerce";
+import { isUnoptimizedImg, safeImg } from "../../lib/media";
 
 /**
  * Galeri detail produk, sepola galeri lot: satu tampilan besar, lalu deretan foto kecil dengan nama di bawahnya
@@ -23,17 +24,18 @@ export default function ProdukGaleri({ p }: { p: Product }) {
   return (
     <div>
       {cur.video && p.video ? (
-        <VideoPlayer src={p.video} label={`Video produk ${p.name}`} className="aspect-[4/3]" />
+        <VideoPlayer src={p.video} poster={safeImg(p.image)} label={`Video produk ${p.name}`} className="aspect-[4/3]" />
       ) : (
         <div className="relative aspect-[4/3] overflow-hidden rounded-[2px] bg-inverse">
           <Image
             key={cur.key}
-            src={cur.src ?? p.image}
+            src={safeImg(cur.src ?? p.image)}
             alt={cur.key === "utama" ? `Foto produk ${p.name}` : `${cur.label}, ${p.name}`}
             fill
+            preload={cur.key === "utama"}
             loading="eager"
             sizes="(min-width: 1024px) 60vw, 100vw"
-            unoptimized={(cur.src ?? p.image).startsWith("data:")}
+            unoptimized={isUnoptimizedImg(cur.src ?? p.image)}
             className="object-cover"
           />
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ring-black/10" />
@@ -52,7 +54,7 @@ export default function ProdukGaleri({ p }: { p: Product }) {
                 onClick={() => setPick(i)}
                 className={`relative block h-[78px] w-full overflow-hidden rounded-[2px] border bg-inverse ${pick === i ? "border-brand" : "border-line opacity-80 hover:opacity-100"}`}
               >
-                <Image src={it.src ?? p.image} alt="" fill sizes="116px" unoptimized={(it.src ?? p.image).startsWith("data:")} className={`object-cover ${it.video ? "opacity-40" : ""}`} />
+                <Image src={safeImg(it.src ?? p.image)} alt="" fill sizes="116px" unoptimized={isUnoptimizedImg(it.src ?? p.image)} className={`object-cover ${it.video ? "opacity-40" : ""}`} />
                 {it.video && (
                   <span className="absolute inset-0 grid place-items-center text-on-dark">
                     <Icon name="play-circle" size={26} />

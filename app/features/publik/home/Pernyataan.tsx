@@ -45,12 +45,9 @@ function Word({
   children: string;
 }) {
   const a = (i / n) * 0.82;
-  const opacity = useTransform(progress, [a, a + 0.12], [0.2, 1]);
-  return (
-    <motion.span style={{ opacity }} className={reduce ? "" : "will-change-[opacity]"}>
-      {children}
-    </motion.span>
-  );
+  const opacity = useTransform(progress, [a, a + 0.12], [0.35, 1]);
+  if (reduce) return <span>{children}</span>;
+  return <motion.span style={{ opacity }}>{children}</motion.span>;
 }
 
 function Chip({
@@ -74,10 +71,12 @@ function Chip({
       className="relative inline-block h-[0.93em] w-[1.86em] shrink-0 overflow-hidden rounded-[2px]"
     >
       <Image src={src} alt="" fill sizes="120px" className="object-cover" />
-      <motion.span
-        className="absolute inset-0 bg-surface"
-        style={reduce ? { opacity: cover } : { scaleX: cover, transformOrigin: "100% 50%" }}
-      />
+      {!reduce && (
+        <motion.span
+          className="absolute inset-0 bg-surface"
+          style={{ scaleX: cover, transformOrigin: "100% 50%" }}
+        />
+      )}
     </span>
   );
 }

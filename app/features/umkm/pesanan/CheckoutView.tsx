@@ -11,6 +11,7 @@ import Counter from "../../../components/ui/Counter";
 import { quote, unitPriceOf } from "../../../lib/domain/pricing";
 import { isMaterialConnect, type Lot } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
+import { isUnoptimizedImg, safeImg } from "../../../lib/media";
 import { useProfil, phoneValid, type Profil } from "../../akun/profil";
 import { useAccount, useRole } from "../../auth/session";
 import { etaOf } from "./eta";
@@ -117,10 +118,11 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
           <div className="mt-5 flex gap-4">
             <div className="relative h-[84px] w-[112px] shrink-0 overflow-hidden rounded-[2px] bg-inverse">
               <Image
-                src={lot.photo}
+                src={safeImg(lot.photo)}
                 alt={lot.alt}
                 fill
                 sizes="112px"
+                unoptimized={isUnoptimizedImg(lot.photo)}
                 className="object-cover"
                 style={{ objectPosition: lot.focus }}
               />

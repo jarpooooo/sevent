@@ -31,16 +31,25 @@ export default function BerkasViewer({ berkas, onClose }: { berkas: Berkas; onCl
 
   // PDF: blob URL (data URL di iframe sering diblokir browser)
   const [pdfUrl, setPdfUrl] = useState("");
+  const [pdfErr, setPdfErr] = useState(false);
+  const [imgErr, setImgErr] = useState(false);
   useEffect(() => {
     if (!isPdf || !berkas.data) return;
     let url = "";
     let live = true;
     fetch(berkas.data)
-      .then((r) => r.blob())
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.blob();
+      })
       .then((b) => {
         if (!live) return;
         url = URL.createObjectURL(b);
         setPdfUrl(url);
+        setPdfErr(false);
+      })
+      .catch(() => {
+        if (live) setPdfErr(true);
       });
     return () => {
       live = false;
@@ -148,6 +157,17 @@ export default function BerkasViewer({ berkas, onClose }: { berkas: Berkas; onCl
             <Maximize2 aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
             Pas lebar
           </button>
+          {isPdf && (pdfUrl || berkas.data) && (
+            <a
+              href={pdfUrl || berkas.data}
+              target="_blank"
+              rel="noopener noreferrer"
+              download={berkas.name}
+              className="flex h-9 items-center rounded-[2px] border border-brand px-3 text-[13px] font-medium text-brand transition-colors hover:bg-brand-soft"
+            >
+              Buka / Unduh PDF
+            </a>
+          )}
           <span className="ml-auto hidden text-[12px] text-text-muted md:inline">
             {isPdf ? "Zoom mengikuti penampil PDF browser." : "Seret untuk menggeser. Tombol + dan - juga bisa dipakai."}
           </span>
@@ -166,15 +186,37 @@ export default function BerkasViewer({ berkas, onClose }: { berkas: Berkas; onCl
           style={{ touchAction: isPdf ? "auto" : "pan-x pan-y" }}
         >
           {isPdf ? (
-            pdfSrc ? (
+            pdfErr ? (
+              <div className="flex flex-col items-center gap-3 py-16 text-center text-[14px] text-text-muted">
+                <p>PDF belum bisa ditampilkan di dalam kotak ini.</p>
+                {berkas.data && (
+                  <a
+                    href={berkas.data}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-[2px] bg-brand px-4 py-2 text-[13px] font-medium text-on-dark hover:bg-brand-hover"
+                  >
+                    Buka PDF di tab baru
+                  </a>
+                )}
+              </div>
+            ) : pdfSrc ? (
               <iframe key={pdfSrc} title={berkas.name} src={pdfSrc} className="h-[70svh] w-full border border-line bg-card" />
             ) : (
               <p className="py-16 text-center text-[14px] text-text-muted">Membuka PDF...</p>
             )
+          ) : imgErr ? (
+            <p className="py-16 text-center text-[14px] text-text-muted">Gambar berkas belum bisa dimuat. Periksa koneksi lalu buka ulang.</p>
           ) : (
             <div style={{ width: `${zoom * 100}%` }} className="mx-auto">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`Isi berkas ${berkas.name}`} draggable={false} className="block h-auto w-full select-none border border-line bg-card" />
+              <img
+                src={src}
+                alt={`Isi berkas ${berkas.name}`}
+                draggable={false}
+                onError={() => setImgErr(true)}
+                className="block h-auto w-full select-none border border-line bg-card"
+              />
             </div>
           )}
         </div>

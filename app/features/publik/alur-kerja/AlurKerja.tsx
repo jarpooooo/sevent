@@ -134,7 +134,7 @@ type Seg = { a: Pt; b: Pt; d: string };
 /** Ukur kartu (offset* mengabaikan transform animasi) lalu buat kurva antar kartu. */
 function measure(list: HTMLElement): { segs: Seg[]; w: number; h: number } {
   const cards = Array.from(list.children) as HTMLElement[];
-  const desktop = list.clientWidth >= 640;
+  const desktop = window.matchMedia("(min-width: 640px)").matches;
   const segs: Seg[] = [];
   for (let i = 0; i < cards.length - 1; i++) {
     const c1 = cards[i];
@@ -234,12 +234,12 @@ function Thread({
   const reduce = !!useSafeReducedMotion();
 
   useEffect(() => {
+    const path = pathRef.current;
+    const g = arrowRef.current;
+    const len = path ? path.getTotalLength() : 0;
     const place = (v: number) => {
-      const path = pathRef.current;
-      const g = arrowRef.current;
-      if (!path || !g) return;
-      const len = path.getTotalLength();
-      const at = Math.min(v * len, len - 5); // berhenti tepat sebelum titik kartu tujuan
+      if (!path || !g || !len) return;
+      const at = Math.min(v * len, Math.max(0, len - 5)); // berhenti tepat sebelum titik kartu tujuan
       const t0 = path.getPointAtLength(Math.max(0, at - 1));
       const t1 = path.getPointAtLength(Math.min(len, at + 1));
       const tip = path.getPointAtLength(Math.max(0, at));
@@ -307,11 +307,13 @@ function DotWave() {
       getComputedStyle(c).getPropertyValue("--color-mark-muted").trim() ||
       "#b7c0b8";
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const GAP = 22;
+    const GAP = 28;
+    const FRAME_MS = 40; // ~25fps sudah sangat mulus untuk gelombang lambat dan hemat baterai
     let w = 0;
     let h = 0;
     let raf = 0;
-    let visible = true;
+    let lastDraw = 0;
+    let visible = false;
 
     const draw = (t: number) => {
       const s = t / 1000;
@@ -330,24 +332,33 @@ function DotWave() {
       ctx.fill();
     };
     const loop = (t: number) => {
-      draw(t);
+      if (t - lastDraw >= FRAME_MS) {
+        lastDraw = t;
+        draw(t);
+      }
       raf = requestAnimationFrame(loop);
     };
     const start = () => {
       cancelAnimationFrame(raf);
       if (reduce) draw(0);
-      else if (visible) raf = requestAnimationFrame(loop);
+      else if (visible && !document.hidden) raf = requestAnimationFrame(loop);
+    };
+
+    const onVis = () => {
+      if (document.hidden) cancelAnimationFrame(raf);
+      else start();
     };
 
     const ro = new ResizeObserver(() => {
       w = c.clientWidth;
       h = c.clientHeight;
-      c.width = w * dpr;
-      c.height = h * dpr;
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw(0);
       start();
     });
-    // Hemat baterai: berhenti menggambar saat kanvas di luar layar
+    // Hemat baterai: berhenti menggambar saat kanvas di luar layar atau tab tidak aktif
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
       if (visible) start();
@@ -355,9 +366,11 @@ function DotWave() {
     });
     ro.observe(c);
     io.observe(c);
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
       cancelAnimationFrame(raf);
     };
   }, [reduce]);
@@ -371,7 +384,7 @@ export default function AlurKerja() {
   const [{ active, from }, setStep] = useState<{
     active: number | null;
     from: number;
-  }>({ active: null, from: -1 });
+  }>({ active: 0, from: -1 });
   const setActive = (i: number | null) =>
     setStep((s) => ({ active: i, from: s.active ?? -1 }));
   const [intro, setIntro] = useState(true); // reveal awal hanya sekali; ganti tab tanpa jeda
@@ -411,7 +424,7 @@ export default function AlurKerja() {
             );
           }
         },
-        { rootMargin: "-45% 0px -50% 0px" },
+        { rootMargin: "-25% 0px -35% 0px" },
       );
       for (const c of Array.from(el.children)) io.observe(c);
     };
@@ -431,7 +444,7 @@ export default function AlurKerja() {
     if (r === role) return;
     setRole(r);
     setIntro(false);
-    setStep({ active: null, from: -1 });
+    setStep({ active: 0, from: -1 });
   };
 
   const reachedTo = active ?? -1;
@@ -620,6 +633,12 @@ export default function AlurKerja() {
                 onPointerEnter={(e) => e.pointerType === "mouse" && pick(i)}
                 onClick={() => pick(i)}
                 onFocus={() => active !== i && pick(i)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    pick(i);
+                  }
+                }}
                 variants={{
                   hidden: { opacity: 0, y: 18 },
                   show: {
@@ -693,7 +712,7 @@ export default function AlurKerja() {
             hidden: RISE.hidden,
             show: {
               ...RISE.show,
-              transition: { ...RISE.show.transition, delay: 0.85 },
+              transition: { ...RISE.show.transition, delay: 0.25 },
             },
           }}
         >

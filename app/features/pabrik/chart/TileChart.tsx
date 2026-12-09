@@ -112,10 +112,10 @@ export default function TileChart({
                   <motion.div
                     className="flex w-full max-w-[54px] flex-col gap-[2px]"
                     style={{ transformOrigin: "bottom" }}
-                    initial={reduce ? false : { scaleY: 0 }}
-                    whileInView={{ scaleY: 1 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: 0.65, ease: EASE, delay: i * 0.04 }}
+                    initial={reduce ? false : { scaleY: 0.08, opacity: 0 }}
+                    whileInView={{ scaleY: 1, opacity: 1 }}
+                    viewport={{ once: true, amount: "some" }}
+                    transition={{ duration: 0.45, ease: EASE, delay: reduce ? 0 : i * 0.03 }}
                   >
                     {c.tiles.map((t) => {
                       const h = Math.max(8, Math.round((t.value / Math.max(c.total, 1)) * innerH));

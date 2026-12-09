@@ -15,6 +15,7 @@ import { StatusPill } from "../../../components/ui/table";
 import { lotHref, useLotBySlug } from "../katalog/lots-cloud";
 import { BUY_MODEL_LABEL } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
+import { isUnoptimizedImg } from "../../../lib/media";
 import { advanceOrder, cancelLotOrder, COMPLAINT_HOURS, isCancelled, isOpenOrder, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
 import { tone, when } from "./samples";
 import { PAY_NOTE } from "../../../lib/pay-note";
@@ -111,10 +112,10 @@ export default function DetailPesananView() {
                       key={s.t}
                       aria-current={state === "now" ? "step" : undefined}
                       className="flex gap-4"
-                      initial={{ opacity: 0, y: reduce ? 0 : 10 }}
+                      initial={reduce ? false : { opacity: 0, y: 10 }}
                       whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.6 }}
-                      transition={{ duration: 0.5, ease: EASE, delay: i * 0.06 }}
+                      viewport={{ once: true, amount: "some" }}
+                      transition={{ duration: 0.35, ease: EASE, delay: reduce ? 0 : i * 0.05 }}
                     >
                       <div className="flex flex-col items-center">
                         <span
@@ -207,7 +208,7 @@ export default function DetailPesananView() {
               <div className="flex gap-3">
                 <div className="relative size-[54px] shrink-0 overflow-hidden rounded-[2px] bg-thumb-empty">
                   {photo && (
-                    <Image src={photo} alt={o.alt ?? lot?.alt ?? o.title} fill sizes="54px" className="object-cover" style={{ objectPosition: o.focus ?? lot?.focus }} />
+                    <Image src={photo} alt={o.alt ?? lot?.alt ?? o.title} fill sizes="54px" unoptimized={isUnoptimizedImg(photo)} className="object-cover" style={{ objectPosition: o.focus ?? lot?.focus }} />
                   )}
                   <MosaicCover cols={3} rows={3} hidden seed={5} trigger="inView" startDelay={0.1} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
                 </div>

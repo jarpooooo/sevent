@@ -135,7 +135,7 @@ export default function KatalogView() {
               src="/images/gudang.webp"
               alt=""
               fill
-              priority
+              loading="eager"
               sizes="(min-width: 1024px) 600px, 92vw"
               className="object-cover"
               style={{ objectPosition: "50% 55%" }}
@@ -300,7 +300,7 @@ export default function KatalogView() {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE } }}
                 >
-                  {view === "kotak" ? <LotCard lot={lot} index={i} aboveFold={i < 2} /> : <LotRow lot={lot} index={i} />}
+                  {view === "kotak" ? <LotCard lot={lot} index={i} aboveFold={i < 4} /> : <LotRow lot={lot} index={i} aboveFold={i < 2} />}
                 </motion.li>
               ))}
             </ul>
@@ -335,8 +335,7 @@ export default function KatalogView() {
             className="object-cover"
             style={{ objectPosition: "50% 60%" }}
           />
-          <MosaicLoop cols={14} rows={2} seed={41} line={1} slow={1.2} className="absolute inset-0 hidden sm:block" />
-          <MosaicLoop cols={6} rows={2} seed={42} line={1} slow={1.2} className="absolute inset-0 sm:hidden" />
+          <MosaicLoop cols={8} rows={2} seed={41} line={1} slow={1.2} className="absolute inset-0" />
         </div>
 
         <p className="pb-10 pt-6 text-[12px] text-text-muted">

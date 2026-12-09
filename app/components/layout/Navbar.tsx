@@ -1,97 +1,21 @@
 "use client";
 
 import { AnimatePresence, m as motion } from "motion/react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, LogOut, ShieldCheck, UserRound } from "lucide-react";
-import { useAkses } from "../../features/auth/akses";
-import { usePengguna } from "../../features/auth/pengguna";
+import { useState } from "react";
 import { HOME_OF, logout, ROLE_LABEL, useAccount, useRole } from "../../features/auth/session";
 import { linksFor } from "./nav-links";
 import { KainaraWordmark } from "../brand/KainaraLogo";
-import { AutoExpire } from "../../features/bayar/PayCountdown";
-import NotifMenu from "./NotifMenu";
-import UserAvatar from "../ui/UserAvatar";
+
+const AutoExpire = dynamic(() => import("../../features/bayar/PayCountdown").then((m) => m.AutoExpire), { ssr: false });
+const NotifMenu = dynamic(() => import("./NotifMenu"), { ssr: false });
+const AccountMenu = dynamic(() => import("./NavbarAccountControls").then((m) => m.AccountMenu), { ssr: false });
+const MobileAccountActions = dynamic(() => import("./NavbarAccountControls").then((m) => m.MobileAccountActions), { ssr: false });
 
 const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
-
 const EASE = [0.16, 1, 0.3, 1] as const;
-
-/** Menu akun: avatar dan nama membuka daftar kecil (profil, verifikasi, keluar), supaya sisi kanan navbar tetap ringkas. */
-function AccountMenu({ role, onSignOut }: { role: NonNullable<ReturnType<typeof useRole>>; onSignOut: () => void }) {
-  const account = useAccount();
-  const pengguna = usePengguna();
-  const akses = useAkses();
-  // terbuka hanya di halaman tempat ia dibuka, jadi pindah halaman menutupnya tanpa efek tambahan
-  const pathname = usePathname();
-  const [openAt, setOpenAt] = useState<string | null>(null);
-  const open = openAt === pathname;
-  const setOpen = (v: boolean | ((x: boolean) => boolean)) => setOpenAt((cur) => ((typeof v === "function" ? v(cur === pathname) : v) ? pathname : null));
-  const box = useRef<HTMLDivElement>(null);
-  const id = useId();
-
-  // tutup saat klik di luar, tekan Esc, atau pindah halaman
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpenAt(null);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpenAt(null);
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-
-  if (!account) return null;
-  const unverified = role === "pengguna" ? !!pengguna && !pengguna.verifiedAt : (role === "umkm" || role === "pabrik") && !!akses.tahan;
-  const status = role === "pengguna" ? (pengguna?.verifiedAt ? "Terverifikasi" : "Email belum terverifikasi") : akses.tahan === "email" ? "Email belum terverifikasi" : akses.tahan === "admin" ? "Menunggu verifikasi admin" : ROLE_LABEL[role];
-  const item = "flex w-full items-center gap-2.5 rounded-[2px] px-3 py-2.5 text-left text-[14px] font-medium transition-colors hover:bg-brand-soft";
-
-  return (
-    <div ref={box} className="relative hidden lg:block">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 transition-colors hover:bg-brand-soft"
-      >
-        <UserAvatar photoURL={account.photoURL} initials={account.initials} sizeClass="size-9" textClass="text-[13px]" />
-        <span className="max-w-[140px] truncate text-[13px] font-medium">{account.name}</span>
-        <ChevronDown aria-hidden="true" className={`size-4 text-text-muted transition-transform duration-200 ${open ? "rotate-180" : ""}`} strokeWidth={1.8} />
-      </button>
-      {open && (
-        <div id={id} role="menu" aria-label="Menu akun" className="absolute right-0 top-full z-50 mt-2 w-[260px] rounded-[2px] border border-line bg-surface p-2">
-          <div className="px-3 pb-2.5 pt-2">
-            <p className="truncate text-[14px] font-semibold">{account.name}</p>
-            <p className={`mt-0.5 text-[13px] ${unverified ? "font-medium text-text" : "text-text-muted"}`}>{status}</p>
-          </div>
-          <div className="border-t border-line pt-1.5">
-            <Link href="/profil" role="menuitem" className={item}>
-              <UserRound aria-hidden="true" className="size-4 text-brand" strokeWidth={1.8} />
-              Profil
-            </Link>
-            {unverified && (
-              <Link href="/verifikasi" role="menuitem" className={item}>
-                <ShieldCheck aria-hidden="true" className="size-4 text-brand" strokeWidth={1.8} />
-                Verifikasi akun
-              </Link>
-            )}
-            <button type="button" role="menuitem" onClick={onSignOut} className={item}>
-              <LogOut aria-hidden="true" className="size-4 text-brand" strokeWidth={1.8} />
-              Keluar
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -99,9 +23,6 @@ export default function Navbar() {
   const role = useRole();
   const links = linksFor(role);
   const account = useAccount();
-  const pengguna = usePengguna();
-  const akses = useAkses();
-  const unverified = role === "pengguna" ? !!pengguna && !pengguna.verifiedAt : (role === "umkm" || role === "pabrik") && !!akses.tahan;
   const router = useRouter();
   const signOut = () => {
     logout();
@@ -170,13 +91,13 @@ export default function Navbar() {
               className="absolute left-[13px] top-[21px] h-[2px] w-[18px] bg-card"
               initial={false}
               animate={{ y: open ? 0 : -5, rotate: open ? 45 : 0 }}
-              transition={{ duration: 0.3, ease: EASE }}
+              transition={{ duration: 0.25, ease: EASE }}
             />
             <motion.span
               className="absolute left-[13px] top-[21px] h-[2px] w-[18px] bg-card"
               initial={false}
               animate={{ y: open ? 0 : 5, rotate: open ? -45 : 0 }}
-              transition={{ duration: 0.3, ease: EASE }}
+              transition={{ duration: 0.25, ease: EASE }}
             />
           </button>
         </div>
@@ -189,8 +110,8 @@ export default function Navbar() {
             key="menu"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0, transition: { duration: 0.2 } }}
-            transition={{ duration: 0.35, ease: EASE }}
+            exit={{ height: 0, opacity: 0, transition: { duration: 0.18 } }}
+            transition={{ duration: 0.26, ease: EASE }}
             className="overflow-hidden border-t border-border bg-surface lg:hidden"
           >
             <div className="px-4 pb-5 pt-3">
@@ -200,7 +121,7 @@ export default function Navbar() {
                     key={l.href}
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, ease: EASE, delay: 0.08 + i * 0.05 }}
+                    transition={{ duration: 0.28, ease: EASE, delay: 0.04 + i * 0.04 }}
                   >
                     <Link
                       href={l.href}
@@ -212,27 +133,8 @@ export default function Navbar() {
                   </motion.li>
                 ))}
               </ul>
-              {account && (
-                <div className="flex flex-wrap gap-2 pt-4">
-                  {unverified && (
-                    <Link href="/verifikasi" onClick={() => setOpen(false)} className="rounded-[2px] bg-warn-soft px-4 py-2.5 text-[14px] font-medium">
-                      Verifikasi akun
-                    </Link>
-                  )}
-                  <Link href="/profil" onClick={() => setOpen(false)} className="rounded-[2px] bg-brand-soft px-4 py-2.5 text-[14px] font-medium text-brand">
-                    Profil
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpen(false);
-                      signOut();
-                    }}
-                    className="rounded-[2px] border border-border-strong px-4 py-2.5 text-[14px] font-medium"
-                  >
-                    Keluar
-                  </button>
-                </div>
+              {account && role && (
+                <MobileAccountActions role={role} onNavigate={() => setOpen(false)} onSignOut={signOut} />
               )}
             </div>
           </motion.div>

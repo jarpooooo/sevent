@@ -6,6 +6,7 @@ import Link from "next/link";
 import MosaicCover from "../../components/mosaic/MosaicCover";
 import { Icon } from "../../components/ui/icons";
 import { rupiah, waktu } from "../../lib/format";
+import { isUnoptimizedImg, safeImg } from "../../lib/media";
 import { seatsLeft, type Workshop, type WorkshopTicket } from "../../lib/domain/workshop";
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
@@ -79,6 +80,7 @@ export function WorkshopCard({
   aboveFold?: boolean;
 }) {
   const closed = w.status !== "buka" || w.date < today;
+  const src = safeImg(w.image);
   return (
     <Link
       href={`/workshop/detail?id=${w.id}`}
@@ -90,13 +92,13 @@ export function WorkshopCard({
       />
       <div className="relative h-[200px] overflow-hidden rounded-[2px] bg-inverse">
         <Image
-          src={w.image}
+          src={src}
           alt={w.title}
           fill
           loading={aboveFold ? "eager" : "lazy"}
           fetchPriority={aboveFold && index === 0 ? "high" : "auto"}
           sizes="(min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw"
-          unoptimized={w.image.startsWith("data:")}
+          unoptimized={isUnoptimizedImg(src)}
           className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
         />
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ring-black/10" />

@@ -332,6 +332,10 @@ const ownOrdersStores = new Map<string, ReturnType<typeof makeDataStore<ProductO
 export function useMyOrdersOf(productId: string): ProductOrder[] {
   let st = ownOrdersStores.get(productId);
   if (!st) {
+    if (ownOrdersStores.size >= 8) {
+      const oldest = ownOrdersStores.keys().next().value;
+      if (oldest !== undefined) ownOrdersStores.delete(oldest);
+    }
     st = makeDataStore<ProductOrder>({
       cloud: { collection: "product_orders", idField: "id", scope: (s) => (s?.uid && s.role === "pengguna" ? [["buyerId", "==", s.uid], ["productId", "==", productId]] : null) },
     });

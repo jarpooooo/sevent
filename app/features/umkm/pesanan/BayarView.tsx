@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
 import { panel } from "../../../components/ui/styles";
 import { num, rupiah } from "../../../lib/format";
+import { isUnoptimizedImg } from "../../../lib/media";
 import MidtransButton from "../../bayar/MidtransButton";
 import { isCancelled, ORDER_STEPS, useOrder } from "./orders";
 import { PAY_NOTE } from "../../../lib/pay-note";
@@ -115,7 +116,7 @@ export default function BayarView() {
               <h2 className="text-[18px] font-medium leading-[22px]">Ringkasan pesanan</h2>
               <div className="flex gap-3">
                 <div className="relative size-[54px] shrink-0 overflow-hidden rounded-[2px] bg-thumb-empty">
-                  {o.photo && <Image src={o.photo} alt={o.alt ?? o.title} fill sizes="54px" className="object-cover" style={{ objectPosition: o.focus }} />}
+                  {o.photo && <Image src={o.photo} alt={o.alt ?? o.title} fill sizes="54px" unoptimized={isUnoptimizedImg(o.photo)} className="object-cover" style={{ objectPosition: o.focus }} />}
                   <MosaicCover cols={3} rows={3} hidden seed={9} trigger="mount" startDelay={0.15} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
