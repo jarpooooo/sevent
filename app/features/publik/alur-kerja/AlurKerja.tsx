@@ -477,7 +477,7 @@ export default function AlurKerja() {
       ))}
 
       <motion.header
-        className="mx-auto max-w-[1040px] text-center"
+        className="mx-auto max-w-[1040px] text-center min-[1920px]:max-w-[1280px] min-[2400px]:max-w-[1440px]"
         initial="hidden"
         animate="show"
         variants={{ show: { transition: { staggerChildren: 0.08 } } }}
@@ -540,7 +540,7 @@ export default function AlurKerja() {
         id="alur-langkah"
         role="tabpanel"
         aria-labelledby={`tab-${role}`}
-        className="relative isolate mx-auto mt-10 max-w-[1040px] md:mt-12"
+        className="relative isolate mx-auto mt-10 max-w-[1040px] min-[1920px]:max-w-[1280px] min-[2400px]:max-w-[1440px] md:mt-12"
       >
         {/* Pola titik bergelombang; -z-10 di dalam `isolate` = selalu di bawah kartu, garis, dan tombol */}
         <motion.div

@@ -87,7 +87,7 @@ export default function ProfilView() {
 
   return (
     <section aria-label="Profil" className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-12 pt-9 sm:px-10 lg:px-16">
         <ProfilForm key={role} role={role} a={a} saved={saved} notif={<Notifikasi key={role} />} onLogout={onLogout} />
         <p className="pt-10 text-[12px] text-text-muted">
           {`Data profil tersimpan di akunmu (${ROLE_LABEL[role]}).`}

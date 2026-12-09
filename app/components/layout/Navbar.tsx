@@ -113,7 +113,7 @@ export default function Navbar() {
       {(role === "pengguna" || role === "umkm") && <AutoExpire />}
       <nav
         aria-label="Navigasi utama"
-        className="mx-auto grid h-[72px] max-w-[1440px] grid-cols-[1fr_auto] items-center px-4 md:px-10 lg:grid-cols-[1fr_auto_1fr]"
+        className="mx-auto grid h-[72px] max-w-page grid-cols-[1fr_auto] items-center px-4 md:px-10 lg:grid-cols-[1fr_auto_1fr]"
       >
         <Link href={role ? HOME_OF[role] : "/"} className="flex w-fit items-center py-1" aria-label={role ? `Kainara, ke halaman utama ${ROLE_LABEL[role]}` : "Kainara, ke beranda"}>
           <KainaraWordmark className="h-[26px] w-auto" />

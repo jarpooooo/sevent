@@ -49,7 +49,7 @@ export default function PembayaranView() {
 
   return (
     <section aria-label="Menunggu pembayaran" className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-16 pt-9 sm:px-10 lg:px-16">
         <nav aria-label="Jalur halaman" className="text-[12px] leading-[15px] text-text-muted">
           <Link href={kind === "workshop" ? "/workshop" : "/produk"} className="hover:text-text">
             {kind === "workshop" ? "Workshop" : "Produk"}

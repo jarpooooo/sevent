@@ -36,7 +36,7 @@ function Preview({ order, role, kind }: { order: Order; role: Role; kind: DocKin
 
   return (
     <section aria-label={`Pratinjau ${spec.title}`} className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-12 pt-9 sm:px-10 lg:px-16">
         <Link href={back.href} className="text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
           {back.label}
         </Link>
@@ -86,7 +86,7 @@ function Preview({ order, role, kind }: { order: Order; role: Role; kind: DocKin
 
 const Kosong = ({ t, d, href, cta }: { t: string; d: string; href: string; cta: string }) => (
   <section className="pt-[72px]">
-    <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
+    <div className="mx-auto flex max-w-page flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
       <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">{t}</h1>
       <p className="max-w-[520px] text-[15px] leading-[22px] text-text-muted">{d}</p>
       <Link href={href} className="rounded-[2px] bg-brand px-6 py-3.5 text-[14px] font-medium text-surface hover:bg-brand-hover">
@@ -136,7 +136,7 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
 
   return (
     <section aria-label={`Tinjauan ${spec.title}`} className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-12 pt-9 sm:px-10 lg:px-16">
         <Link href={back.href} className="text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
           {back.label}
         </Link>
@@ -202,7 +202,7 @@ function PratinjauPeserta({ id }: { id: string }) {
   const mine = tickets.filter((t) => t.workshopId === w.id);
   return (
     <section aria-label={`Tinjauan ${spec.title}`} className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-12 pt-9 sm:px-10 lg:px-16">
         <Link href={back} className="text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
           {admin ? "Kembali ke detail workshop" : "Kembali ke peserta workshop"}
         </Link>
@@ -251,7 +251,7 @@ function PratinjauOrder() {
   if (msg || !order || !kind) {
     return (
       <section className="pt-[72px]">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
+        <div className="mx-auto flex max-w-page flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
           <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">{msg?.t}</h1>
           <p className="max-w-[520px] text-[15px] leading-[22px] text-text-muted">{msg?.d}</p>
           <Link href="/" className="rounded-[2px] bg-brand px-6 py-3.5 text-[14px] font-medium text-surface hover:bg-brand-hover">

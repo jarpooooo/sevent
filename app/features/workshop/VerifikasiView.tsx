@@ -24,7 +24,7 @@ function VerifikasiCloud() {
 
   return (
     <section aria-label="Verifikasi akun" className="pt-[72px]">
-      <div className="mx-auto grid max-w-[1440px] items-start gap-10 px-5 pb-16 pt-9 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-16 lg:px-16">
+      <div className="mx-auto grid max-w-page items-start gap-10 px-5 pb-16 pt-9 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-16 lg:px-16">
         <div className="flex flex-col gap-4">
           <h1 className="font-display text-[clamp(34px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Verifikasi akun</h1>
           <p className="max-w-[460px] text-[16px] leading-6 text-text-muted">

@@ -27,7 +27,7 @@ export default function CtaFooter() {
 
       {/* Panel kaca: tinggi mengikuti konten (tidak pernah meluber) agar baris penutup tetap rapi di dalam panel */}
       <div className="relative flex flex-col bg-glass backdrop-blur-[14px]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col px-5 pb-7 pt-10 sm:px-10 md:pb-8 md:pt-12">
+        <div className="mx-auto flex w-full max-w-page flex-col px-5 pb-7 pt-10 sm:px-10 md:pb-8 md:pt-12">
           <div className="flex items-center">
             <KainaraWordmark variant="dark" className="h-[26px] w-auto" />
           </div>

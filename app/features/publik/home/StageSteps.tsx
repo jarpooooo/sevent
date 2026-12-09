@@ -126,7 +126,7 @@ function Layer({ s, reduce }: { s: Step; reduce: boolean }) {
           src={s.image}
           alt=""
           fill
-          sizes="(min-width: 1440px) 1360px, 100vw"
+          sizes="(min-width: 1920px) 1800px, (min-width: 1440px) 1360px, 100vw"
           className="object-cover"
         />
       </motion.div>
@@ -265,7 +265,7 @@ export default function StageSteps() {
     <section
       ref={wrapRef}
       aria-label="Alur Kainara dari pabrik sampai produk"
-      className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-16 md:gap-8 md:px-10 md:py-24"
+      className="mx-auto flex max-w-page flex-col gap-6 px-4 py-16 md:gap-8 md:px-10 md:py-24"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onFocus={() => setFocusIn(true)}
@@ -292,7 +292,7 @@ export default function StageSteps() {
                   src={st.image}
                   alt=""
                   fill
-                  sizes="(min-width: 1440px) 1360px, 100vw"
+                  sizes="(min-width: 1920px) 1800px, (min-width: 1440px) 1360px, 100vw"
                   loading="eager"
                   fetchPriority="low"
                 />

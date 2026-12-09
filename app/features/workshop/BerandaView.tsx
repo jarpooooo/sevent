@@ -33,7 +33,7 @@ export default function BerandaView() {
 
   return (
     <section aria-label="Beranda" className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-16 pt-9 sm:px-10 lg:px-16">
         <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_520px] lg:items-stretch lg:gap-14">
           <div className="flex min-w-0 flex-col justify-between gap-10">
             <div>

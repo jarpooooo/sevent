@@ -21,7 +21,7 @@ export default function PabrikPage({
 }) {
   return (
     <section aria-label={label} className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-10 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-10 pt-9 sm:px-10 lg:px-16">
         {nav}
         <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-2.5">

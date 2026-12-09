@@ -290,7 +290,7 @@ export default function TambahLotView() {
 
   return (
     <section aria-label="Tambah lot" className="pt-[72px] leading-[1.23]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-10 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-10 pt-9 sm:px-10 lg:px-16">
         {akses.ok === false && <AksesBanner tahan={akses.tahan} className="mb-6" />}
         {aksesNote && <p role="alert" className="mb-4 text-[13px] text-text-soft">{aksesNote}</p>}
         <motion.header
@@ -325,7 +325,7 @@ export default function TambahLotView() {
           initial="hidden"
           animate="show"
           variants={{ show: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } } }}
-          className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,800px)_minmax(0,480px)]"
+          className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]"
         >
           <div className="flex flex-col gap-6">
             {/* Data lot */}

@@ -67,7 +67,7 @@ export default function BerhasilBayarView() {
         )}
       </AnimatePresence>
 
-      <div className="mx-auto grid grid-cols-[minmax(0,1fr)] max-w-[1440px] items-start gap-10 px-5 pb-16 pt-9 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,720px)] lg:gap-16 lg:px-16">
+      <div className="mx-auto grid grid-cols-[minmax(0,1fr)] max-w-page items-start gap-10 px-5 pb-16 pt-9 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,720px)] lg:gap-16 lg:px-16">
         <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-28">
           <motion.span
             aria-hidden="true"

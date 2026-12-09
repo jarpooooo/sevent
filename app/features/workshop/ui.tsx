@@ -179,7 +179,7 @@ export function VerifyBanner({ className = "", untuk = "pengguna" }: { className
 export function Missing({ title, text, href, cta }: { title: string; text?: string; href: string; cta: string }) {
   return (
     <section className="pt-[72px]">
-      <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
+      <div className="mx-auto flex max-w-page flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
         <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">{title}</h1>
         {text && <p className="max-w-[520px] text-[15px] leading-[22px] text-text-muted">{text}</p>}
         <Link href={href} className="rounded-[2px] bg-brand px-6 py-3.5 text-[14px] font-medium text-surface hover:bg-brand-hover">

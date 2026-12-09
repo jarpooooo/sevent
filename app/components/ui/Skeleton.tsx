@@ -59,7 +59,7 @@ export function StatsSkeleton({ count = 4 }: { count?: number }) {
 export function PageSkeleton() {
   return (
     <Loading className="pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-10 pt-9 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-10 pt-9 sm:px-10 lg:px-16">
         <Bone className="h-11 w-64 max-w-full" />
         <Bone className="mt-3 h-4 w-[min(520px,100%)]" />
         <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">

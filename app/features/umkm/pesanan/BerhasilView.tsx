@@ -24,7 +24,7 @@ export default function BerhasilView() {
   if (!o) {
     return (
       <section className="pt-[72px]">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
+        <div className="mx-auto flex max-w-page flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
           <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Pesanan tidak ditemukan</h1>
           <Link href="/pesanan-saya" className="rounded-[2px] bg-brand px-6 py-3.5 text-[14px] font-medium text-surface hover:bg-brand-hover">
             Lihat pesanan saya
@@ -51,7 +51,7 @@ export default function BerhasilView() {
 
   return (
     <section aria-label="Pembayaran berhasil" className="pt-[72px]">
-      <div className="mx-auto grid max-w-[1440px] items-start gap-10 px-5 pb-16 pt-9 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:gap-16 lg:px-16">
+      <div className="mx-auto grid max-w-page items-start gap-10 px-5 pb-16 pt-9 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:gap-16 lg:px-16">
         <div className="flex min-w-0 flex-col gap-6">
           <motion.span
             aria-hidden="true"

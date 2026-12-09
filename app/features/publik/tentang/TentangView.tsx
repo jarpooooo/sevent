@@ -32,7 +32,7 @@ const PERAN = [
 export default function TentangView() {
   return (
     <article className="bg-surface pt-[72px]">
-      <div className="mx-auto max-w-[1440px] px-5 pb-20 pt-10 sm:px-10 md:pb-28 md:pt-14 lg:px-16">
+      <div className="mx-auto max-w-page px-5 pb-20 pt-10 sm:px-10 md:pb-28 md:pt-14 lg:px-16">
         {/* Pembuka editorial asimetris: judul lugas + foto wawancara penuh */}
         <header className="grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-12">
           <div className="lg:col-span-5">

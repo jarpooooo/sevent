@@ -44,7 +44,7 @@ export default function Faq() {
     <section
       id="faq"
       aria-label="Pertanyaan yang sering muncul"
-      className="mx-auto flex max-w-[1440px] flex-col gap-14 px-5 py-20 sm:px-10 md:gap-20 md:py-[120px]"
+      className="mx-auto flex max-w-page flex-col gap-14 px-5 py-20 sm:px-10 md:gap-20 md:py-[120px]"
     >
       <div className="flex flex-col gap-10 lg:flex-row lg:gap-20">
         <div className="shrink-0 lg:w-[420px]">
@@ -121,7 +121,7 @@ export default function Faq() {
           src="/images/gudang.webp"
           alt=""
           fill
-          sizes="(min-width: 1440px) 1360px, 100vw"
+          sizes="(min-width: 1920px) 1800px, (min-width: 1440px) 1360px, 100vw"
           className="object-cover"
         />
         <MosaicLoop cols={12} rows={2} seed={21} line={1} className="absolute inset-0 hidden sm:block" />
