@@ -2,7 +2,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { assessGrade } from "./grading.ts";
-import { LOTS } from "../data/seed/lots.ts";
 
 const CASES = [
   ["Offcut denim 60 × 60 cm, 97%, cacat di tepi", { shape: "potongan", pieceCm: [60, 60], usablePct: 97, defect: "tepi" }, "A"],
@@ -28,9 +27,3 @@ test("cacat lokal tidak boleh Grade A walau ukuran dan luas memenuhi", () => {
 });
 
 test("tanpa data sama sekali: Belum dinilai", () => assert.equal(assessGrade(undefined).result, "belum"));
-
-test("grade lot contoh A/B sesuai hasil pengukurannya", () => {
-  for (const l of LOTS.filter((l) => l.grade === "A" || l.grade === "B")) {
-    assert.equal(assessGrade(l.measure).result, l.grade, l.slug);
-  }
-});

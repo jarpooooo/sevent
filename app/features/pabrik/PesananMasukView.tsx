@@ -4,20 +4,21 @@ import { ClipboardCheck, Truck } from "lucide-react";
 import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDebounced } from "../../lib/useDebounced";
 import MosaicLoop from "../../components/mosaic/MosaicLoop";
 import { Icon } from "../../components/ui/icons";
 import { Row, StatusPill, Table } from "../../components/ui/table";
 import { type Grade, GRADE_HELP, PENGELUARAN_LABEL, type PengeluaranStatus } from "../../lib/domain/types";
-import { num, rupiah } from "../../lib/format";
+import { num, rupiah, waktu } from "../../lib/format";
 import { type Incoming, STATUS_LABEL, useIncoming } from "./incoming";
+import { expireLotOrders } from "../umkm/pesanan/orders";
 import { chipClass } from "../../components/ui/tabs";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-const W = "100px 140px minmax(0,1fr) 70px 90px 110px 170px 170px minmax(0,190px)";
+const W = "96px 148px minmax(110px,1fr) minmax(110px,1.2fr) 56px 86px 104px 172px 200px";
 
-const tone = (s: Incoming["status"]) => (s === 0 ? "wait" : s === 5 ? "idle" : "ok");
+const tone = (s: Incoming["status"], batal = false) => (batal ? "idle" : s === 0 ? "wait" : s === 5 ? "idle" : "ok");
 const lockTone = (l: PengeluaranStatus) => (l === "terpenuhi" ? "ok" : l === "draf" ? "idle" : "wait");
 
 type Tab = "semua" | "berbayar" | "free";
@@ -38,7 +39,7 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   berbayar: {
     place: "Grade A dan B, berbayar",
     title: "Pesanan berbayar",
-    text: "UMKM membayar lewat virtual account PJP. Setelah pembayaran masuk, siapkan barang, lalu tandai siap diambil atau dikirim. Potongan marketplace 2% diambil dari penjualan pabrik.",
+    text: "UMKM membayar lewat Midtrans. Setelah pembayaran masuk, siapkan barang, lalu tandai siap diambil atau dikirim. Potongan marketplace 2% diambil dari penjualan pabrik.",
   },
   free: {
     place: "Grade C, D, dan E, Perca gratis",
@@ -48,6 +49,7 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
 };
 
 function Action({ o }: { o: Incoming }) {
+  if (o.batal) return <span className="text-[13px] text-text-muted">Dibatalkan, stok kembali</span>;
   if (o.status === 5) return <span className="text-[13px] text-text-muted">{o.gratis ? "Selesai, tanpa potongan marketplace" : "Potongan marketplace 2% tercatat"}</span>;
   if (o.status === 4) return <span className="text-[13px] text-text-muted">Masa komplain 48 jam</span>;
   if (o.status === 3) {
@@ -57,7 +59,13 @@ function Action({ o }: { o: Incoming }) {
       </span>
     );
   }
-  if (o.status === 0) return <span className="text-[13px] text-text-muted">Menunggu pembayaran PJP</span>;
+  if (o.status === 0) {
+    return (
+      <Link href={`/pesanan-masuk/detail?id=${encodeURIComponent(o.id)}`} className="text-[13px] text-text-muted underline underline-offset-4 hover:text-text">
+        Menunggu pembayaran
+      </Link>
+    );
+  }
   if (!o.live) return null;
   return (
     <Link
@@ -78,11 +86,14 @@ const box = "border border-border bg-card/60";
  */
 export default function PesananMasukView() {
   const all = useIncoming();
+  // pesanan yang lewat batas bayar dibatalkan otomatis saat daftar ini terbuka
+  useEffect(() => {
+    void expireLotOrders();
+  }, [all]);
   const [tab, setTab] = useState<Tab>("semua");
   const [grade, setGrade] = useState<"semua" | Grade>("semua");
   const [query, setQuery] = useState("");
   const dq = useDebounced(query);
-  const live = all.filter((r) => r.live).length;
 
   const counts = useMemo(() => ({ semua: all.length, berbayar: all.filter((r) => !r.gratis).length, free: all.filter((r) => r.gratis).length }), [all]);
   const rows = useMemo(() => {
@@ -190,18 +201,24 @@ export default function PesananMasukView() {
         </div>
 
         <div className="mt-6 flex flex-col gap-6">
-          {live > 0 && (
-            <p className="rounded-[2px] bg-brand-soft px-4 py-3 text-[14px]">
-              {live} pesanan dari checkout demo masuk. Majukan statusnya di bawah, lalu masuk lagi sebagai UMKM untuk konfirmasi diterima.
-            </p>
-          )}
           {rows.length === 0 ? (
             <p className="rounded-[2px] border border-line bg-panel p-6 text-[15px] text-text-muted">Belum ada pesanan yang cocok. Ubah tab, grade, atau kata cari.</p>
           ) : (
-            <Table label="Tabel pesanan masuk" head={["Pesanan", "Pembeli", "Lot", "Grade", "Jumlah", "Total", "Status", "Pengeluaran", "Tindakan"]} widths={W}>
+            <Table label="Tabel pesanan masuk" head={["Pesanan", "Waktu pesan", "Pembeli", "Lot", "Grade", "Jumlah", "Total", "Status", "Tindakan"]} widths={W}>
               {rows.map((o) => (
                 <Row key={o.id} widths={W}>
-                  <span className="font-medium">{o.id}</span>
+                  {o.live ? (
+                    <Link
+                      href={`/pesanan-masuk/detail?id=${encodeURIComponent(o.id)}`}
+                      aria-label={`Buka detail pesanan ${o.id}`}
+                      className="w-fit font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
+                    >
+                      {o.id}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{o.id}</span>
+                  )}
+                  <span className="tabular-nums">{waktu(o.createdAt)}</span>
                   <span>{o.buyer}</span>
                   <span>{o.lot}</span>
                   <span>
@@ -211,10 +228,12 @@ export default function PesananMasukView() {
                     {num(o.qty)} {o.unit}
                   </span>
                   <span className="tabular-nums">{o.gratis ? "Free" : rupiah(o.total)}</span>
-                  <span>
-                    <StatusPill tone={tone(o.status)}>{STATUS_LABEL(o.status, o.pickup, o.gratis)}</StatusPill>
+                  <span className="flex flex-col items-start gap-1.5">
+                    <StatusPill tone={tone(o.status, o.batal)}>{STATUS_LABEL(o.status, o.pickup, o.gratis, o.batal)}</StatusPill>
+                    {!o.batal && o.status < 3 && o.lock && o.lock !== "terpenuhi" && o.lock !== "draf" && (
+                      <StatusPill tone={lockTone(o.lock)}>{PENGELUARAN_LABEL[o.lock]}</StatusPill>
+                    )}
                   </span>
-                  <span>{o.lock ? <StatusPill tone={lockTone(o.lock)}>{PENGELUARAN_LABEL[o.lock]}</StatusPill> : <span className="text-[13px] text-text-muted">-</span>}</span>
                   <span>
                     <Action o={o} />
                   </span>

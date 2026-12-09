@@ -15,7 +15,7 @@ import { useSession } from "../auth/session";
 import { useHydrated } from "../workshop/store";
 import { Missing, VerifyBanner } from "../workshop/ui";
 import { ProductCard, ProductStock } from "./ProdukView";
-import { useProductById, useProductOrders, useProducts } from "./store";
+import { NO_ORDERS, useProductById, useProducts } from "./store";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 
 const step = "grid size-11 place-items-center rounded-[2px] border border-border-strong transition-colors hover:bg-brand-soft disabled:opacity-40";
@@ -28,7 +28,7 @@ export default function ProdukDetailView() {
   const session = useSession();
   const me = usePengguna();
   const hydrated = useHydrated();
-  const orders = useProductOrders();
+  const orders = NO_ORDERS; // stok sudah ada di produk.held
   const allProducts = useProducts();
   const { product: p, pending } = useProductById(id);
   const [qty, setQty] = useState(1);

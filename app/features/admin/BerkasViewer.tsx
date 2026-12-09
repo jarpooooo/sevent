@@ -3,17 +3,17 @@
 import { Maximize2, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-/** Berkas yang dibuka di penampil. Tanpa `data`, berkasnya contoh demo yang tidak punya isi. */
+/** Berkas yang dibuka di penampil. Tanpa `data`, berkasnya belum diunggah pemilik akun. */
 export type Berkas = { name: string; sub?: string; type?: "image" | "pdf"; data?: string };
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 const tbtn =
   "grid h-9 min-w-9 place-items-center rounded-[2px] border border-border-strong px-2.5 text-[14px] font-medium transition-colors hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-40";
 
-/** Halaman pengganti untuk berkas contoh demo: jelas berlabel, tidak meniru dokumen asli. */
+/** Halaman pengganti untuk berkas yang belum diunggah: jelas berlabel, tidak meniru dokumen asli. */
 const placeholder = (name: string) => {
   const esc = name.replace(/[<>&"]/g, "");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200"><rect width="900" height="1200" fill="#f8f9f5"/><rect x="40" y="40" width="820" height="1120" fill="none" stroke="#bfc8c2" stroke-width="2" stroke-dasharray="14 10"/><text x="450" y="560" text-anchor="middle" font-family="sans-serif" font-size="40" fill="#1b2a24">Berkas contoh demo</text><text x="450" y="620" text-anchor="middle" font-family="sans-serif" font-size="28" fill="#5a6a62">${esc}</text><text x="450" y="690" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#5a6a62">Isi berkas tidak ada: akun ini data rekaan.</text><text x="450" y="730" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#5a6a62">Unggah bukti dari akun demo untuk melihat isi sungguhan.</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200"><rect width="900" height="1200" fill="#f8f9f5"/><rect x="40" y="40" width="820" height="1120" fill="none" stroke="#bfc8c2" stroke-width="2" stroke-dasharray="14 10"/><text x="450" y="560" text-anchor="middle" font-family="sans-serif" font-size="40" fill="#1b2a24">Berkas belum diunggah</text><text x="450" y="620" text-anchor="middle" font-family="sans-serif" font-size="28" fill="#5a6a62">${esc}</text><text x="450" y="690" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#5a6a62">Pemilik akun belum mengunggah berkas ini.</text><text x="450" y="730" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#5a6a62">Isinya tampil di sini setelah diunggah.</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 };
 

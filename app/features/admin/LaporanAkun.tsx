@@ -9,8 +9,7 @@ import { Select } from "../akun/FormParts";
 import DocxPreview from "../dokumen/DocxPreview";
 import { usePabrikAnalytics } from "../pabrik/chart/usePabrikAnalytics";
 import { useProductOrders } from "../produk/store";
-import { DEMO_OWNER, useHydrated, useTickets, useWorkshops } from "../workshop/store";
-import { contohLedger, contohSales } from "./contoh";
+import { useHydrated, useTickets, useWorkshops } from "../workshop/store";
 import { type Akun } from "./data";
 import type { ProductOrder } from "../../lib/domain/commerce";
 import type { WorkshopTicket } from "../../lib/domain/workshop";
@@ -21,7 +20,6 @@ const btn = "h-11 rounded-[2px] px-5 text-[14px] font-medium transition-colors";
 function Generator({
   filters,
   count,
-  sample,
   build,
   buildKey,
   fileBase,
@@ -29,7 +27,6 @@ function Generator({
 }: {
   filters: React.ReactNode;
   count: number;
-  sample: boolean;
   build: () => Promise<Blob>;
   buildKey: string;
   fileBase: string;
@@ -52,7 +49,6 @@ function Generator({
       </div>
       <p className="text-[13px] leading-5 text-text-muted">
         {count ? `${count} transaksi masuk laporan ini.` : "Belum ada transaksi pada pilihan ini; laporan tetap bisa dibuat sebagai catatan kosong."}
-        {sample ? " Data akun contoh demo dibangkitkan otomatis, bukan transaksi nyata." : ""}
       </p>
       {open && (
         <DocxPreview
@@ -79,7 +75,7 @@ export function LaporanUmkm({ akun }: { akun: Akun }) {
   const [bulan, setBulan] = useState("");
   const [now] = useState(() => new Date());
 
-  const sales: Sale[] = useMemo(() => (akun.sample ? contohSales(akun.id) : salesOf(DEMO_OWNER, workshops, tickets, orders)), [akun.sample, akun.id, workshops, tickets, orders]);
+  const sales: Sale[] = useMemo(() => salesOf(akun.id, workshops, tickets, orders), [akun.id, workshops, tickets, orders]);
   const months = useMemo(() => [...new Set(sales.map((s) => monthOf(s.paidAt)))].sort().reverse(), [sales]);
   const ctx = useMemo(
     () =>
@@ -99,7 +95,6 @@ export function LaporanUmkm({ akun }: { akun: Akun }) {
   return (
     <Generator
       label="laporan penghasilan"
-      sample={akun.sample}
       count={laporanRows(sales, sumber, bulan).length}
       build={() => renderTemplate(template, ctx)}
       buildKey={`${template}-${JSON.stringify(ctx)}`}
@@ -134,12 +129,11 @@ const KATEGORI = ["Sisa potongan", "Sisa gulungan", "Kain cacat"];
 /** Laporan pendapatan satu pabrik (template laporan-pendapatan-pabrik.docx, potongan marketplace 2%): akun demo dari buku besar penjualan, akun contoh dari data bangkitan. */
 export function LaporanPabrik({ akun }: { akun: Akun }) {
   const fid = useId();
-  const { records: ledger, connectKg, connectCount } = usePabrikAnalytics();
+  const { records, connectKg, connectCount } = usePabrikAnalytics(akun.id);
   const [kategori, setKategori] = useState("");
   const [bulan, setBulan] = useState("");
   const [now] = useState(() => new Date());
 
-  const records = useMemo(() => (akun.sample ? contohLedger(akun.id) : ledger), [akun.sample, akun.id, ledger]);
   const months = useMemo(() => [...new Set(pendapatanRows(records, "", "").map((r) => monthOf(r.paidAt ?? r.createdAt)))].sort().reverse(), [records]);
   const ctx = useMemo(
     () =>
@@ -150,7 +144,7 @@ export function LaporanPabrik({ akun }: { akun: Akun }) {
         ownerId: akun.id,
         pabrik: akun.p.business,
         penyetuju: { nama: akun.p.person, jabatan: akun.p.jabatan || "Penanggung jawab pabrik" },
-        connect: akun.sample ? { count: 0, kg: 0 } : { count: connectCount, kg: connectKg },
+        connect: { count: connectCount, kg: connectKg },
         now,
       }),
     [records, bulan, kategori, akun, connectCount, connectKg, now],
@@ -159,7 +153,6 @@ export function LaporanPabrik({ akun }: { akun: Akun }) {
   return (
     <Generator
       label="laporan pendapatan"
-      sample={akun.sample}
       count={pendapatanRows(records, bulan, kategori).length}
       build={() => renderTemplate(PENDAPATAN_PABRIK_TEMPLATE, ctx)}
       buildKey={`${PENDAPATAN_PABRIK_TEMPLATE}-${JSON.stringify(ctx)}`}
@@ -185,7 +178,7 @@ export function LaporanPabrik({ akun }: { akun: Akun }) {
 }
 
 /** Laporan belanja satu Pengguna (template laporan-belanja-pengguna.docx): tiket workshop dan produk yang sudah dibayar. Pembeli tidak dikenai biaya platform. */
-export function LaporanPengguna({ id, name, sample = false, tickets, orders, penyetuju = { nama: "Admin Kainara", jabatan: "Admin" } }: { id: string; name: string; sample?: boolean; tickets: WorkshopTicket[]; orders: ProductOrder[]; penyetuju?: { nama: string; jabatan: string } }) {
+export function LaporanPengguna({ id, name, tickets, orders, penyetuju = { nama: "Admin Kainara", jabatan: "Admin" } }: { id: string; name: string; sample?: boolean; tickets: WorkshopTicket[]; orders: ProductOrder[]; penyetuju?: { nama: string; jabatan: string } }) {
   const fid = useId();
   const workshops = useWorkshops();
   const [bulan, setBulan] = useState("");
@@ -234,7 +227,6 @@ export function LaporanPengguna({ id, name, sample = false, tickets, orders, pen
   return (
     <Generator
       label="laporan belanja"
-      sample={sample}
       count={laporanRows(sales, "semua", bulan).length}
       build={() => renderTemplate("laporan-belanja-pengguna.docx", ctx)}
       buildKey={`belanja-${JSON.stringify(ctx)}`}

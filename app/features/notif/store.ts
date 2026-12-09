@@ -7,24 +7,25 @@ import { makeDataStore } from "../../lib/cloud/store";
 /**
  * Notifikasi transaksi (mis. "Pembayaran berhasil"). Mode Firebase: koleksi `notifications`, tiap akun membaca yang
  * ditujukan kepadanya (`to` = uid). Notifikasi untuk semua Admin memakai `to: "admin"`, dibaca peran Admin saja.
- * Mode demo: localStorage. Kunci akun: uid, atau "umkm-demo" untuk UMKM demo lokal.
+ * Kunci akun: uid.
  */
 export type Notif = { id: string; to: string; t: string; d: string; href?: string; at: string; read?: boolean };
 
 const EMPTY: Notif[] = [];
 const main = makeDataStore<Notif>({
-  cloud: { collection: "notifications", idField: "id", scope: (s) => (s?.uid ? [["to", "==", s.uid]] : null) },
+  // 30 notifikasi terbaru saja (hemat kuota baca); yang lebih lama tidak ditampilkan di bel
+  cloud: { collection: "notifications", idField: "id", scope: (s) => (s?.uid ? [["to", "==", s.uid]] : null), page: () => ({ limit: 30, orderBy: ["at", "desc"] }) },
 });
 // Notifikasi untuk semua Admin ("admin"): store terpisah supaya query-nya sesuai aturan Firestore.
 const adminBox = makeDataStore<Notif>({
-  cloud: { collection: "notifications", idField: "id", scope: (s) => (s?.role === "admin" ? [["to", "==", "admin"]] : null) },
+  cloud: { collection: "notifications", idField: "id", scope: (s) => (s?.role === "admin" ? [["to", "==", "admin"]] : null), page: () => ({ limit: 30, orderBy: ["at", "desc"] }) },
 });
 // notifikasi lama dipangkas supaya penyimpanan tidak tumbuh tanpa batas
 const save = (st: typeof main, next: Notif[]) => st.write(next.slice(0, 100));
 const boxOf = (to: string) => (to === "admin" ? adminBox : main);
 
 export const accountKey = (s: SessionData | null | undefined) =>
-  !s ? null : s.uid ?? (s.role === "umkm" ? "umkm-demo" : s.role);
+  s?.uid ?? null;
 
 export function notify(to: string, t: string, d: string, href?: string) {
   if (!to) return;

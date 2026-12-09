@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { dokUrl } from "../dokumen/links";
 import { isVerified } from "../auth/pengguna";
 import { readSession } from "../auth/session";
 import { notify } from "../notif/store";
@@ -20,14 +19,11 @@ import {
   SHIPPING_FEE,
   SHIPPING_LABEL,
   type ShippingKind,
-  vaNumber,
 } from "../../lib/domain/commerce";
-import { rupiah } from "../../lib/format";
-import { CLOUD } from "../../lib/cloud/config";
 import { commitBatch, makeDataStore, plain } from "../../lib/cloud/store";
 
 /**
- * Produk UMKM dan pesanannya, disimpan di localStorage (demo, sama seperti workshop dan pesanan lot).
+ * Produk UMKM dan pesanannya, disimpan di Firestore (koleksi `products` dan `product_orders`).
  * Fungsi tulis membaca ulang sesi dan data tersimpan: hanya UMKM pemilik yang mengubah produk,
  * hanya Pengguna terverifikasi yang membeli, dan stok dicek lagi sebelum pesanan dibuat.
  */
@@ -94,6 +90,27 @@ export function useProductById(id: string | null | undefined): { product: Produc
   const fresh = live?.id === id ? live?.p : undefined;
   return { product: fresh ?? hit, pending: !!id && !hit && live?.id !== id };
 }
+// Hanya pesanan yang masih menunggu bayar milik sesi ini. Dipakai pembatalan otomatis di setiap halaman, supaya tidak
+// membaca seluruh riwayat pesanan (bisa ratusan untuk akun yang banyak transaksi).
+const poPending = makeDataStore<ProductOrder>({
+  cloud: {
+    collection: "product_orders",
+    idField: "id",
+    scope: (s) =>
+      !s?.uid ? null : s.role === "pengguna" ? [["buyerId", "==", s.uid], ["status", "==", "menunggu"]] : s.role === "umkm" ? [["sellerId", "==", s.uid], ["status", "==", "menunggu"]] : null,
+  },
+});
+/** Daftar pesanan kosong yang identitasnya tetap, untuk halaman yang tidak membutuhkan riwayat pesanan (stok sudah ada di produk.held). */
+export const NO_ORDERS: ProductOrder[] = EMPTY_PO;
+export const usePendingOrders = () => useSyncExternalStore(poPending.subscribe, poPending.read, () => EMPTY_PO);
+
+/** Baca satu dokumen produk dari Firestore (1 baca). */
+async function readProductDoc(id: string): Promise<Product | undefined> {
+  const [fs, { firestore }] = await Promise.all([import("firebase/firestore"), import("../../lib/firebase")]);
+  const snap = await fs.getDoc(fs.doc(firestore(), "products", id)).catch(() => null);
+  return snap?.exists() ? ({ ...(plain(snap.data()) as object), id } as Product) : undefined;
+}
+
 export const useProductOrders = () => useSyncExternalStore(po.subscribe, po.read, () => EMPTY_PO);
 
 export type ProductInput = Pick<Product, "name" | "description" | "image" | "price" | "stock" | "unit" | "status"> & Partial<Pick<Product, "pickup" | "specs" | "crop" | "video" | "gallery">>;
@@ -136,13 +153,13 @@ export function saveProduct(input: ProductInput, seller: string, id?: string): R
   if (id) {
     const old = list.find((p) => p.id === id);
     if (!old || old.ownerId !== owner) return { ok: false, error: "Produk ini bukan milikmu." };
-    const held = po.read().filter((o) => o.productId === id && o.status !== "dibatalkan").reduce((n, o) => n + o.qty, 0);
+    const held = old.held ?? 0; // jumlah yang sedang ditahan pesanan aktif
     if (input.stock < held) return { ok: false, error: `Stok tidak boleh di bawah ${held} yang sudah dipesan.` };
     const next = { ...old, ...input, specs: cleanSpecs(input.specs), gallery: cleanGallery(input.gallery), pickup: (input.pickup ?? "").trim(), seller };
     pr.write(list.map((p) => (p.id === id ? next : p)));
     return { ok: true, value: next };
   }
-  const p: Product = { ...input, specs: cleanSpecs(input.specs), gallery: cleanGallery(input.gallery), pickup: (input.pickup ?? "").trim(), id: `pr-${Date.now().toString(36)}`, ownerId: owner, seller, createdAt: new Date().toISOString(), ...(CLOUD ? { held: 0 } : {}) };
+  const p: Product = { ...input, specs: cleanSpecs(input.specs), gallery: cleanGallery(input.gallery), pickup: (input.pickup ?? "").trim(), id: `pr-${Date.now().toString(36)}`, ownerId: owner, seller, createdAt: new Date().toISOString(), held: 0 };
   pr.write([p, ...list]);
   return { ok: true, value: p };
 }
@@ -164,14 +181,9 @@ export function deleteProduct(id: string): Result<null> {
   if (!ownProduct(id)) return { ok: false, error: "Produk ini bukan milikmu." };
   const before = po.read();
   const next = before.map((o) => (o.productId === id && o.status === "menunggu" ? { ...o, status: "dibatalkan" as ProductOrderStatus } : o));
-  if (CLOUD) {
-    pr.local(pr.read().filter((x) => x.id !== id));
-    po.local(next);
-    commitBatch([...next.filter((o, i) => o !== before[i]).map(poToBatch), { col: "products", id, data: null }]);
-    return { ok: true, value: null };
-  }
-  pr.write(pr.read().filter((x) => x.id !== id));
-  po.write(next);
+  pr.local(pr.read().filter((x) => x.id !== id));
+  po.local(next);
+  commitBatch([...next.filter((o, i) => o !== before[i]).map(poToBatch), { col: "products", id, data: null }]);
   return { ok: true, value: null };
 }
 
@@ -182,10 +194,13 @@ const orderId = (taken: Set<string>) => {
   }
 };
 
-/** Buat pesanan produk "menunggu" dengan virtual account. Stok ditahan sampai dibayar atau dibatalkan. */
-export function createOrder(productId: string, qty: number, address: string, note: string, shipping: ShippingKind = "jne"): Result<ProductOrder> {
+/**
+ * Buat pesanan produk "menunggu" dengan virtual account. `produk` = dokumen terbaru dari halaman checkout (dibaca langsung,
+ * stok `held` terkini); bila tidak ada, dipakai dari daftar yang termuat.
+ */
+export function createOrder(productId: string, qty: number, address: string, note: string, shipping: ShippingKind = "jne", produk?: Product): Result<ProductOrder> {
   const s = readSession();
-  const p = pr.read().find((x) => x.id === productId);
+  const p = produk ?? pr.read().find((x) => x.id === productId);
   if (!p) return { ok: false, error: "Produk tidak ditemukan." };
   const orders = po.read();
   const user = s ? { role: s.role, verified: s.role === "pengguna" && isVerified(s.uid) } : null;
@@ -209,38 +224,18 @@ export function createOrder(productId: string, qty: number, address: string, not
     address: isCourier(shipping) ? address.trim() : "",
     note: note.trim().slice(0, 300),
     status: "menunggu",
-    va: vaNumber(),
     createdAt: new Date().toISOString(),
     shipping,
     ongkir,
     ...(shipping === "ambil" && p.pickup ? { pickup: p.pickup } : {}),
     expiresMs: Date.now() + PAY_WINDOW_MS,
   };
-  if (CLOUD) {
-    // pesanan dan penahan stok ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup
-    const np = { ...p, held: (p.held ?? 0) + qty };
-    po.local([o, ...orders]);
-    pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
-    commitBatch([poToBatch(o), prToBatch(np)]);
-  } else po.write([o, ...orders]);
+  // pesanan dan penahan stok ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup
+  const np = { ...p, held: (p.held ?? 0) + qty };
+  po.local([o, ...orders]);
+  pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
+  commitBatch([poToBatch(o), prToBatch(np)]);
   return { ok: true, value: o };
-}
-
-/** Simulasi notifikasi PJP: pesanan produk dibayar. Pembeli dan penjual menerima notifikasi. */
-export function payOrder(id: string): Result<ProductOrder> {
-  const s = readSession();
-  const o = po.read().find((x) => x.id === id);
-  if (!o || !s || o.buyerId !== s.uid) return { ok: false, error: "Pesanan tidak ditemukan." };
-  if (o.status !== "menunggu") return { ok: false, error: "Pesanan ini tidak menunggu pembayaran." };
-  if (isExpired(o)) {
-    expireOrders();
-    return { ok: false, error: "Waktu pembayaran 15 menit habis, pesanan dibatalkan. Buat pesanan baru." };
-  }
-  const next: ProductOrder = { ...o, status: "lunas", paidAt: new Date().toISOString() };
-  po.write(po.read().map((x) => (x.id === id ? next : x)));
-  notify(o.buyerId, "Pembayaran berhasil", `${rupiah(o.amount)} untuk ${o.title}. Penjual menyiapkan pesananmu.`, dokUrl("nota-produk", o.id));
-  notify(o.sellerId, "Pesanan produk dibayar", `${o.name} membayar ${rupiah(o.amount)} untuk ${o.qty} ${o.unit} ${o.title}.`, `/pendapatan/detail?jenis=produk&id=${o.id}`);
-  return { ok: true, value: next };
 }
 
 export function cancelOrder(id: string): Result<null> {
@@ -249,13 +244,20 @@ export function cancelOrder(id: string): Result<null> {
   if (!o || !s || o.buyerId !== s.uid) return { ok: false, error: "Pesanan tidak ditemukan." };
   if (o.status !== "menunggu") return { ok: false, error: "Pesanan yang sudah dibayar tidak bisa dibatalkan dari sini." };
   const cancelled: ProductOrder = { ...o, status: "dibatalkan" };
-  const p = pr.read().find((x) => x.id === o.productId);
-  if (CLOUD && p) {
+  // stok ditahan harus kembali dalam satu batch dengan pembatalan; bila produknya belum termuat di halaman ini, dibaca dulu (1 baca)
+  const batal = (p: Product) => {
     const np = { ...p, held: Math.max(0, (p.held ?? o.qty) - o.qty) };
     po.local(po.read().map((x) => (x.id === id ? cancelled : x)));
     pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
     commitBatch([poToBatch(cancelled), prToBatch(np)]);
-  } else po.write(po.read().map((x) => (x.id === id ? cancelled : x)));
+  };
+  const p = pr.read().find((x) => x.id === o.productId);
+  if (p) batal(p);
+  else
+    void readProductDoc(o.productId).then((doc) => {
+      if (doc) batal(doc);
+      else po.write(po.read().map((x) => (x.id === id ? cancelled : x)));
+    });
   notify(o.sellerId, "Pesanan dibatalkan pembeli", `${o.name} membatalkan pesanan ${o.title}. Stok kembali tersedia.`, "/produk-saya");
   return { ok: true, value: null };
 }
@@ -304,23 +306,36 @@ export function receiveOrder(id: string): Result<null> {
  * atau penjual produknya, saat halaman terbuka (tanpa server, jadi pembatalan terjadi saat ada yang membuka aplikasi).
  * Aturan Firestore menolak pembatalan sebelum batas waktu. Mengembalikan jumlah yang dibatalkan.
  */
-export function expireOrders(): number {
+export async function expireOrders(): Promise<number> {
   const s = readSession();
-  if (!s?.uid && CLOUD) return 0;
-  const owner = currentOwner();
-  const mine = po.read().filter((o) => isExpired(o) && (o.buyerId === s?.uid || o.sellerId === owner));
+  if (!s?.uid) return 0;
+  // hanya pesanan yang masih menunggu bayar milik sesi ini (bukan seluruh riwayat pesanan)
+  const mine = poPending.read().filter((o) => isExpired(o));
   for (const o of mine) {
+    poPending.local(poPending.read().filter((x) => x.id !== o.id)); // jangan diproses dua kali
+    // stok harus kembali dalam satu batch dengan pesanannya, jadi dokumen produk dibutuhkan (dari daftar, atau dibaca 1 kali)
+    const p = pr.read().find((x) => x.id === o.productId) ?? (await readProductDoc(o.productId));
+    if (!p) continue;
     const cancelled: ProductOrder = { ...o, status: "dibatalkan" };
-    const p = pr.read().find((x) => x.id === o.productId);
-    // mode Firebase: tunggu daftar produk termuat, karena stok harus kembali dalam satu batch dengan pesanannya
-    if (CLOUD && !p) continue;
-    if (CLOUD && p) {
-      const np = { ...p, held: Math.max(0, (p.held ?? o.qty) - o.qty) };
-      po.local(po.read().map((x) => (x.id === o.id ? cancelled : x)));
-      pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
-      commitBatch([poToBatch(cancelled), prToBatch(np)]);
-    } else po.write(po.read().map((x) => (x.id === o.id ? cancelled : x)));
+    const np = { ...p, held: Math.max(0, (p.held ?? o.qty) - o.qty) };
+    po.local(po.read().map((x) => (x.id === o.id ? cancelled : x)));
+    pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
+    commitBatch([poToBatch(cancelled), prToBatch(np)]);
     notify(o.buyerId, "Pesanan dibatalkan otomatis", `Pembayaran ${o.title} tidak masuk dalam 15 menit, jadi pesanan dibatalkan.`, "/pembelian");
   }
   return mine.length;
+}
+
+// Pesanan milik sesi ini untuk satu produk (mis. menentukan boleh menulis ulasan): satu query kecil per produk,
+// bukan seluruh riwayat pesanan.
+const ownOrdersStores = new Map<string, ReturnType<typeof makeDataStore<ProductOrder>>>();
+export function useMyOrdersOf(productId: string): ProductOrder[] {
+  let st = ownOrdersStores.get(productId);
+  if (!st) {
+    st = makeDataStore<ProductOrder>({
+      cloud: { collection: "product_orders", idField: "id", scope: (s) => (s?.uid && s.role === "pengguna" ? [["buyerId", "==", s.uid], ["productId", "==", productId]] : null) },
+    });
+    ownOrdersStores.set(productId, st);
+  }
+  return useSyncExternalStore(st.subscribe, st.read, () => EMPTY_PO);
 }

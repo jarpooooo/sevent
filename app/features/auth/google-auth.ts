@@ -1,7 +1,6 @@
 import {
   getRedirectResult,
   GoogleAuthProvider,
-  onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -99,22 +98,6 @@ export async function completeGoogleRedirect(): Promise<GoogleLogin | null> {
   window.sessionStorage.removeItem(PENDING_ROLE_KEY);
   const chosen = parseGoogleRole(saved, "umkm");
   return hydrateProfile(cred.user, chosen);
-}
-
-/** Sinkronkan sesi Firebase Auth dengan sesi lokal ketika halaman dimuat ulang atau pindah tab. */
-export function subscribeGoogleAuth(
-  fallbackRole: Role,
-  onUser: (profile: GoogleLogin) => void,
-  onSignedOut: () => void,
-): () => void {
-  return onAuthStateChanged(firebaseAuth(), async (user) => {
-    if (!user) {
-      onSignedOut();
-      return;
-    }
-    const profile = await hydrateProfile(user, fallbackRole);
-    onUser(profile);
-  });
 }
 
 export async function signOutFirebase() {

@@ -14,11 +14,11 @@ import { num, rupiah } from "../../../lib/format";
 import { useProfil, phoneValid, type Profil } from "../../akun/profil";
 import { useAccount, useRole } from "../../auth/session";
 import { etaOf } from "./eta";
-import { CLOUD } from "../../../lib/cloud/config";
 import { lotHref, useLotBySlug, useLotsReady } from "../katalog/lots-cloud";
 import { addOrder, type Pickup, useAvailable } from "./orders";
 import { useAkses } from "../../auth/akses";
 import { AksesBanner } from "../../workshop/ui";
+import { PAY_NOTE } from "../../../lib/pay-note";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const card = `${panel} p-6 sm:p-7`;
@@ -311,14 +311,14 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
           <Icon name="arrow-up-right" size={16} />
         </motion.button>
 
-        <p className="mt-4 text-[12px] leading-[1.45] text-text-muted">{eta.note} Angka hari adalah contoh demo.</p>
+        <p className="mt-4 text-[12px] leading-[1.45] text-text-muted">{eta.note} Angka hari adalah perkiraan.</p>
         <p className="mt-3 text-[13px] leading-[1.45] text-text-soft">
           {gratis
             ? "Perca gratis (Grade C sampai E) tidak perlu dibayar. Pesananmu langsung dikonfirmasi dan pabrik menyiapkannya."
-            : "Kamu membayar ke virtual account lewat PJP di langkah berikutnya. Dana ditahan sampai barang diterima, lalu diteruskan ke pabrik."}
+            : "Kamu membayar lewat Midtrans di langkah berikutnya: virtual account bank, QRIS, atau e-wallet."}
         </p>
         <p className="mt-3 text-[12px] leading-[1.45] text-text-muted">
-          {gratis ? "Tanpa potongan marketplace." : "Potongan marketplace 2% diambil dari penjualan pabrik, bukan darimu. Pembayaran adalah simulasi: tidak ada uang yang bergerak."}
+          {gratis ? "Tanpa potongan marketplace." : `Potongan marketplace 2% diambil dari penjualan pabrik, bukan darimu. ${PAY_NOTE}`}
         </p>
       </aside>
     </form>
@@ -326,7 +326,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
 }
 
 /** Lot dan jumlah dibaca dari query string di klien supaya halaman checkout bisa di-export secara statis. */
-export default function CheckoutView({ lots }: { lots: Lot[] }) {
+export default function CheckoutView() {
   const params = useSearchParams();
   const role = useRole();
   const saved = useProfil(role ?? "umkm");
@@ -334,8 +334,8 @@ export default function CheckoutView({ lots }: { lots: Lot[] }) {
   const qty = Number(params.get("qty")) || 0;
   const ready = useLotsReady();
   const lotLive = useLotBySlug(slug);
-  const lot = slug ? (CLOUD ? lotLive : lots.find((l) => l.slug === slug)) : undefined;
-  if (CLOUD && slug && !lot && !ready) return <section aria-label="Checkout" className="min-h-svh pt-[72px]" />;
+  const lot = slug ? lotLive : undefined;
+  if (slug && !lot && !ready) return <section aria-label="Checkout" className="min-h-svh pt-[72px]" />;
   return (
     <section aria-label="Checkout" className="pt-[72px]">
       <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-6 sm:px-10 lg:px-16">

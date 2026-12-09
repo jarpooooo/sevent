@@ -1,13 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CLOUD } from "../../../lib/cloud/config";
 import { makeDataStore } from "../../../lib/cloud/store";
-import { readSession } from "../../auth/session";
 
 /**
  * Permintaan penerimaan Perca gratis (Grade C & D, gratis Rp0, tanpa pembayaran, diantar pabrik).
- * Disimpan di localStorage browser untuk demo; akan disambungkan ke halaman Perca gratision pabrik di Tahap 2.
+ * Disimpan di Firestore (koleksi `connect_requests`).
  */
 export type ConnectRequestStatus = "menunggu" | "disetujui" | "selesai";
 
@@ -31,7 +29,7 @@ export type ConnectRequest = {
 };
 
 const EMPTY: ConnectRequest[] = [];
-const { read, write, subscribe } = makeDataStore<ConnectRequest>({
+const { read, subscribe } = makeDataStore<ConnectRequest>({
   cloud: {
     collection: "connect_requests",
     idField: "id",
@@ -40,21 +38,3 @@ const { read, write, subscribe } = makeDataStore<ConnectRequest>({
 });
 
 export const useConnectRequests = () => useSyncExternalStore(subscribe, read, () => EMPTY);
-
-export function addConnectRequest(
-  req: Omit<ConnectRequest, "id" | "status" | "createdAt">,
-): ConnectRequest {
-  const item: ConnectRequest = {
-    ...req,
-    id: `MC-${Date.now().toString(36).toUpperCase().slice(-6)}`,
-    status: "menunggu",
-    createdAt: new Date().toISOString(),
-    ...(CLOUD && readSession()?.uid ? { requesterId: readSession()!.uid! } : {}),
-  };
-  write([item, ...read()]);
-  return item;
-}
-
-export function cancelConnectRequest(id: string) {
-  write(read().filter((r) => r.id !== id));
-}

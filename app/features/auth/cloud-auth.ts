@@ -10,7 +10,6 @@ import {
   type User,
 } from "firebase/auth";
 import { deleteField, doc, getDoc, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
-import { CLOUD } from "../../lib/cloud/config";
 import { plain } from "../../lib/cloud/store";
 import { firebaseAuth, firestore } from "../../lib/firebase";
 import { type CloudUserDoc, cloudState, setCloudState } from "./cloud-state";
@@ -25,14 +24,14 @@ let unsubDoc: (() => void) | undefined;
 
 /** Selaraskan sesi lokal dengan Firebase Auth dan dokumen `users/{uid}`. Aman dipanggil berulang. */
 export function startCloudAuth() {
-  if (!CLOUD || started) return;
+  if (started) return;
   started = true;
   onAuthStateChanged(firebaseAuth(), (u) => {
     unsubDoc?.();
     unsubDoc = undefined;
     if (!u) {
       setCloudState(null);
-      if (readSession() && readSession()?.provider !== "demo") logout();
+      if (readSession()) logout();
       return;
     }
     const prev = cloudState();
@@ -105,7 +104,7 @@ export async function cloudLogin(email: string, password: string): Promise<Cloud
 }
 
 export async function cloudSignOut() {
-  if (!CLOUD || !firebaseAuth().currentUser) return;
+  if (!firebaseAuth().currentUser) return;
   await signOut(firebaseAuth());
 }
 

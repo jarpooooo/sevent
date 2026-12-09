@@ -7,14 +7,14 @@ import { panel } from "../../components/ui/styles";
 import { Row, StatusPill, Table } from "../../components/ui/table";
 import { billableRecords } from "../../lib/domain/pabrik-analytics";
 import { MARKETPLACE_CUT_RATE, factoryNet, marketplaceCut } from "../../lib/domain/pricing";
-import { num, rupiah } from "../../lib/format";
+import { num, rupiah, waktu } from "../../lib/format";
 import PabrikPage from "./PabrikPage";
 import TileChart, { ChartLegend } from "./chart/TileChart";
 import { usePabrikAnalytics } from "./chart/usePabrikAnalytics";
 
 const W = "110px minmax(0,1.4fr) 150px 100px 130px 160px 150px 160px";
 const PCT = `${Math.round(MARKETPLACE_CUT_RATE * 100)}%`;
-const when = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const when = waktu;
 
 /** 98 ubin untuk pabrik + 2 ubin untuk marketplace = 100 ubin, mewakili satu penjualan. */
 function Ubin() {
@@ -66,7 +66,7 @@ export default function PendapatanPabrikView() {
   ];
 
   const stats: { k: string; v: number; hint: string }[] = [
-    { k: "Penjualan terbayar", v: total, hint: `Dari ${num(rows.length)} pesanan Grade A dan B${realPaidCount ? `, ${realPaidCount} nyata` : ", contoh demo"}` },
+    { k: "Penjualan terbayar", v: total, hint: `Dari ${num(rows.length)} pesanan Grade A dan B${realPaidCount ? `, ${realPaidCount} nyata` : ""}` },
     { k: `Potongan marketplace ${PCT}`, v: cut, hint: "Dipotong dari setiap penjualan" },
     { k: "Diterima pabrik", v: total - cut, hint: "Penjualan dikurangi potongan marketplace" },
     { k: "Menunggu konfirmasi", v: pendingValue, hint: `${num(pending.length)} pesanan belum dikonfirmasi UMKM` },
@@ -78,7 +78,7 @@ export default function PendapatanPabrikView() {
       label="Pendapatan pabrik"
       title="Pendapatan pabrik"
       desc={`Penjualan lot Grade A dan B dari UMKM. Setiap penjualan dipotong ${PCT} untuk marketplace; sisanya diterima pabrik setelah barang diterima. Perca gratis (Grade C, D, dan E) tidak dibayar dan tidak dipotong.`}
-      note="Ringkasan, grafik, dan tabel dihitung dari buku besar penjualan (siap disambungkan ke API atau Firestore). Pesanan nyata yang dibayar otomatis masuk ke sini; sisanya contoh demo."
+      note="Ringkasan, grafik, dan tabel dihitung dari pesanan lot yang dibayar. Pesanan yang dibayar otomatis masuk ke sini."
     >
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
@@ -199,7 +199,7 @@ export default function PendapatanPabrikView() {
           <Table label="Rincian penjualan dan potongan marketplace" head={["Pesanan", "Lot", "Kategori", "Berat", "Nilai", `Potongan ${PCT}`, "Diterima pabrik", "Status"]} widths={W}>
             {rows.map((r) => {
               const wait = r.status >= 1 && r.status < 4;
-              const href = r.sample ? "/pesanan-masuk" : `/pesanan-masuk/detail?id=${encodeURIComponent(r.id)}`;
+              const href = `/pesanan-masuk/detail?id=${encodeURIComponent(r.id)}`;
               return (
                 <Row key={r.id} widths={W}>
                   <Link href={href} className="font-medium text-brand underline-offset-4 hover:underline">
@@ -209,7 +209,6 @@ export default function PendapatanPabrikView() {
                     <span className="font-medium">{r.title}</span>
                     <span className="text-[12px] text-text-muted">
                       {r.buyerName ?? "UMKM"}, {when(r.paidAt ?? r.createdAt)}
-                      {r.sample ? ", contoh demo" : ""}
                     </span>
                   </span>
                   <span className="text-[13px] text-text-muted">{r.category}</span>

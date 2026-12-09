@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { panel } from "./styles";
 
 /**
- * Kerangka pemuatan untuk isi yang baru ada setelah hidrasi (data di localStorage, sesi, peran).
+ * Kerangka pemuatan untuk isi yang baru ada setelah hidrasi (data Firestore, sesi, peran).
  * Ukurannya meniru isi aslinya supaya tata letak tidak bergeser saat data tiba (CLS 0,083 -> 0).
  * Sengaja diam tanpa animate-pulse: denyutnya menunda konten asli sekitar 150 ms di HP lambat (diukur, CPU 4x).
  */

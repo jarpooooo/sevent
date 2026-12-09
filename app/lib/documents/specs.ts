@@ -1,5 +1,5 @@
 /** Tiga dokumen administrasi yang dihasilkan dari satu sumber data transaksi. Template ada di public/templates. */
-export type DocKind = "invoice" | "laporan" | "rekon" | "nota-produk" | "nota-workshop" | "tiket-workshop" | "invoice-usaha-produk" | "invoice-usaha-workshop" | "daftar-peserta" | "invoice-pembelian-produk" | "invoice-pembelian-workshop";
+export type DocKind = "invoice" | "surat-jalan" | "laporan" | "rekon" | "nota-produk" | "nota-workshop" | "tiket-workshop" | "invoice-usaha-produk" | "invoice-usaha-workshop" | "daftar-peserta" | "invoice-pembelian-produk" | "invoice-pembelian-workshop";
 
 /** "order" = dokumen pesanan lot (pabrik, EXIM, admin). "pembelian" = nota dan tiket untuk Pengguna yang membeli produk atau workshop UMKM. "usaha" = invoice penjualan dan daftar peserta untuk UMKM penjual. */
 export type DocScope = "order" | "pembelian" | "usaha";
@@ -29,6 +29,15 @@ export const DOC_SPECS: Record<DocKind, DocSpec> = {
     desc: "Siapa membeli apa, berapa jumlahnya, dan berapa tagihannya.",
     scope: "order",
     roles: ["umkm", "pabrik", "admin"],
+  },
+  "surat-jalan": {
+    kind: "surat-jalan",
+    title: "Surat jalan",
+    template: "surat-jalan.docx",
+    prefix: "surat-jalan",
+    desc: "Pengiriman material dari pabrik ke penerima: barang, pengangkutan, dan serah terima.",
+    scope: "order",
+    roles: ["pabrik", "admin"],
   },
   laporan: {
     kind: "laporan",
@@ -122,7 +131,7 @@ export const DOC_SPECS: Record<DocKind, DocSpec> = {
   },
 };
 
-export const DOC_ORDER: DocKind[] = ["invoice", "laporan", "rekon", "nota-produk", "invoice-pembelian-produk", "nota-workshop", "invoice-pembelian-workshop", "tiket-workshop", "invoice-usaha-produk", "invoice-usaha-workshop", "daftar-peserta"];
+export const DOC_ORDER: DocKind[] = ["invoice", "surat-jalan", "laporan", "rekon", "nota-produk", "invoice-pembelian-produk", "nota-workshop", "invoice-pembelian-workshop", "tiket-workshop", "invoice-usaha-produk", "invoice-usaha-workshop", "daftar-peserta"];
 
 /** Dokumen yang boleh dilihat peran tertentu, per jenis (pesanan lot atau pembelian Pengguna). */
 export const docsFor = (role: string, scope: DocScope = "order"): DocKind[] =>

@@ -4,6 +4,8 @@ import MotionProvider from "./components/motion/MotionProvider";
 import AuthSync from "./features/auth/AuthSync";
 import EmailGate from "./features/auth/EmailGate";
 import QuotaNotice from "./components/layout/QuotaNotice";
+import ImageGuard from "./components/layout/ImageGuard";
+import { preconnect } from "react-dom";
 import "./globals.css";
 import { OG_IMAGE, SITE } from "./lib/seo";
 
@@ -51,6 +53,9 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // sambungan ke Supabase (foto unggahan dan fungsi) dibuka lebih awal, sebelum gambar pertama diminta
+  const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "").replace(/\/(rest|storage)\/v1$/, "");
+  if (supabase) preconnect(supabase, { crossOrigin: "anonymous" });
   return (
     <html lang="id" className={`${archivo.variable} ${inter.variable}`}>
       <body>
@@ -59,6 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AuthSync />
           <EmailGate />
           <QuotaNotice />
+          <ImageGuard />
           {children}
         </MotionProvider>
       </body>

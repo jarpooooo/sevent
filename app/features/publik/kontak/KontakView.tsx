@@ -452,7 +452,6 @@ export default function KontakView() {
           </div>
         </div>
 
-        <p className="mt-12 text-[12px] text-text-muted">Email dan nomor WhatsApp di halaman ini adalah contoh demo untuk mock up.</p>
       </div>
     </section>
   );

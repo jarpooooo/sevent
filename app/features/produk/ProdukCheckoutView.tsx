@@ -15,7 +15,7 @@ import { usePengguna } from "../auth/pengguna";
 import { useSession } from "../auth/session";
 import { useHydrated } from "../workshop/store";
 import { Missing, VerifyBanner } from "../workshop/ui";
-import { createOrder, useProductById, useProductOrders } from "./store";
+import { createOrder, NO_ORDERS, useProductById } from "./store";
 
 const card = `${panel} p-6 sm:p-7`;
 const h2 = "font-display text-[22px] leading-tight tracking-[-0.02em]";
@@ -30,7 +30,7 @@ export default function ProdukCheckoutView() {
   const session = useSession();
   const me = usePengguna();
   const hydrated = useHydrated();
-  const orders = useProductOrders();
+  const orders = NO_ORDERS; // stok sudah ada di produk.held
   const { product: p, pending } = useProductById(id);
   const profil = useProfil("pengguna");
   const [shipping, setShipping] = useState<ShippingKind>("jne");
@@ -57,7 +57,7 @@ export default function ProdukCheckoutView() {
       if (fieldBlock) document.getElementById(`${fid}-addr`)?.focus();
       return;
     }
-    const r = createOrder(p.id, qty, address, note, shipping);
+    const r = createOrder(p.id, qty, address, note, shipping, p);
     if (!r.ok) return setErr(r.error);
     router.push(`/pembayaran?jenis=produk&id=${r.value.id}`);
   };
@@ -179,7 +179,7 @@ export default function ProdukCheckoutView() {
             <p role="alert" className="mt-3 min-h-4 text-[13px] leading-4 text-text-soft">
               {(tried && fieldBlock ? PRODUCT_BLOCK_LABEL.alamat + "." : "") || err}
             </p>
-            <p className="mt-3 text-[13px] leading-[1.45] text-text-soft">Kamu membayar ke virtual account di langkah berikutnya. Batas bayar 15 menit sejak pesanan dibuat.</p>
+            <p className="mt-3 text-[13px] leading-[1.45] text-text-soft">Kamu membayar lewat Midtrans di langkah berikutnya (virtual account, QRIS, atau e-wallet). Batas bayar 15 menit sejak pesanan dibuat.</p>
           </aside>
         </form>
       </div>

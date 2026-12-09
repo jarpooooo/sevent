@@ -17,6 +17,7 @@ import { useHydrated } from "../workshop/store";
 import { Missing } from "../workshop/ui";
 import { useOwnerId } from "./useUsaha";
 import { PageSkeleton } from "../../components/ui/Skeleton";
+import { PAY_NOTE } from "../../lib/pay-note";
 
 /** Detail satu transaksi untuk UMKM: rincian omzet, komisi 5%, pendapatan bersih, dan invoice yang bisa dicetak. */
 export default function PendapatanDetailView() {
@@ -38,7 +39,7 @@ export default function PendapatanDetailView() {
       label="Detail pendapatan"
       title={p.title}
       desc={`${SALE_KIND_LABEL[kind]}, dibayar ${p.buyer.name}. Invoice di bawah adalah bukti pembayaran pembeli kepada usahamu.`}
-      note="Pembayaran adalah simulasi demo. Komisi 5% dipotong dari omzet, bukan dibebankan ke pembeli."
+      note={`${PAY_NOTE} Komisi 5% dipotong dari omzet, bukan dibebankan ke pembeli.`}
       action={
         <Link href={`/pendapatan?sumber=${kind}`} className="flex items-center gap-1.5 self-start text-[14px] font-medium text-brand hover:text-brand-hover sm:self-auto">
           <Icon name="arrow-left" size={14} />

@@ -176,7 +176,7 @@ export default function TileChart({
                   </span>
                   <span className="text-[11px] text-on-dark-muted">
                     #{tile.id} · {tile.pending ? "Menunggu konfirmasi UMKM" : "Terkonfirmasi"}
-                    {tile.sample ? " (demo)" : " · klik untuk detail"}
+                    {" · klik untuk detail"}
                   </span>
                 </div>
               )}

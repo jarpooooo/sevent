@@ -23,10 +23,6 @@ export function kanalErrors(k: Kanal, connect = false): Partial<Record<"harga", 
   return e;
 }
 
-/** Teks ringkas untuk daftar lot dan pratinjau. */
-export const kanalLabel = (connect = false) => (connect ? "Perca gratis" : "Bahan pilihan");
-export const kanalHarga = (k: Kanal, connect = false) => (connect ? "Gratis (Rp0)" : `${k.harga} / kg`);
-
 /**
  * Pengaturan harga dan jalur distribusi:
  * - Grade A & B masuk ke Bahan pilihan (berbayar, potongan marketplace 2% dari penjualan pabrik).
@@ -51,7 +47,7 @@ export default function KanalJual({
       <div className="flex flex-col gap-1">
         <h2 className="text-[18px] font-medium">Harga dan jalur distribusi</h2>
         <p className="text-[13px] text-text-muted">
-          Jalur distribusi ditentukan otomatis dari kategori dan grade lot. Angka contoh demo.
+          Jalur distribusi ditentukan otomatis dari kategori dan grade lot.
         </p>
       </div>
 

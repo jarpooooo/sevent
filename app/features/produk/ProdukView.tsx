@@ -14,7 +14,8 @@ import { usePengguna } from "../auth/pengguna";
 import { EASE, VerifyBanner } from "../workshop/ui";
 import { Star } from "lucide-react";
 import { useRatingOf } from "./reviews";
-import { useProductOrders, useProducts, useProductsMore } from "./store";
+import { NO_ORDERS, useProducts, useProductsMore } from "./store";
+import { PAY_NOTE } from "../../lib/pay-note";
 
 /** Bar stok produk, sama seperti bar stok lot dan kursi workshop. */
 export function ProductStock({ p, orders, className = "" }: { p: Product; orders: ProductOrder[]; className?: string }) {
@@ -96,7 +97,7 @@ const box = "border border-border bg-card/60";
 export default function ProdukView() {
   const products = useProducts();
   const { more, hasMore } = useProductsMore();
-  const orders = useProductOrders();
+  const orders = NO_ORDERS; // stok sudah ada di produk.held, jadi riwayat pesanan tidak perlu dibaca
   const me = usePengguna();
   const [q, setQ] = useState("");
   const dq = useDebounced(q);
@@ -116,7 +117,7 @@ export default function ProdukView() {
           <div className="flex flex-col gap-3.5">
             <h1 className="font-display text-[clamp(36px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Produk</h1>
             <p className="max-w-[620px] text-[16px] leading-6 text-text-muted">
-              Tas, pouch, dan kerajinan dari sisa kain, dibuat UMKM penjahit di Kainara. Bayar ke virtual account, nota terbit begitu pembayaran diterima.
+              Tas, pouch, dan kerajinan dari sisa kain, dibuat UMKM penjahit di Kainara. Bayar lewat Midtrans, nota terbit begitu pembayaran diterima.
             </p>
           </div>
           <label className={`${box} flex h-11 min-w-0 items-center gap-2.5 rounded-[2px] px-4 focus-within:border-brand lg:min-w-[420px]`}>
@@ -161,7 +162,7 @@ export default function ProdukView() {
           <Pager {...paged} noun="produk" />
           <LoadMore hasMore={hasMore} onMore={more} noun="produk" />
         </div>
-        <p className="pt-12 text-[12px] text-text-muted">Pembayaran adalah simulasi: tidak ada uang yang bergerak.</p>
+        <p className="pt-12 text-[12px] text-text-muted">{PAY_NOTE}</p>
       </div>
     </section>
   );

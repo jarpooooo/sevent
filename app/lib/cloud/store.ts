@@ -1,13 +1,11 @@
 "use client";
 
 import { readSession, type SessionData, subscribeSession } from "../../features/auth/session";
-import { CLOUD } from "./config";
 
 /**
  * Penyimpanan daftar yang berpindah mengikuti mode backend, dengan antarmuka yang sama seperti `makeStore`
  * ({ read, write, subscribe }) sehingga hook dan fungsi pemakainya tidak berubah.
- *  - Mode demo: localStorage (makeStore), memakai `local.seed`. Modul Firebase tidak ikut dimuat.
- *  - Mode Firebase: koleksi Firestore, tanpa data contoh. `read()` memberi salinan terakhir dari snapshot;
+ *  - Koleksi Firestore, tanpa data contoh. `read()` memberi salinan terakhir dari snapshot;
  *    `write(next)` membandingkan dengan daftar sekarang lalu hanya menulis dokumen yang berubah atau dihapus.
  *
  * `scope` menentukan apa yang boleh dibaca sesi sekarang. Aturan Firestore tidak menyaring hasil query, jadi
@@ -54,6 +52,19 @@ const fail = (what: string, e: unknown) => {
 
 /** Firebase dimuat malas, hanya saat ada yang membaca atau menulis. */
 const fb = () => Promise.all([import("firebase/firestore"), import("../firebase")]);
+
+/**
+ * Urutan tampil: yang terbaru di atas. Firestore mengembalikan dokumen menurut id (abjad), jadi daftar yang punya
+ * `createdAt` (atau `at` untuk notifikasi) diurutkan di sini, di satu tempat. Daftar tanpa cap waktu dibiarkan.
+ */
+function newestFirst<T>(list: T[]): T[] {
+  const stamp = (x: T) => {
+    const r = x as { createdAt?: unknown; at?: unknown };
+    return typeof r.createdAt === "string" ? r.createdAt : typeof r.at === "string" ? r.at : "";
+  };
+  if (list.length < 2 || list.some((x) => !stamp(x))) return list;
+  return [...list].sort((a, b) => stamp(b).localeCompare(stamp(a)));
+}
 
 export function makeDataStore<T>(o: Opts<T>) {
   const EMPTY: T[] = [];
@@ -103,13 +114,18 @@ export function makeDataStore<T>(o: Opts<T>) {
       unsub = fs.onSnapshot(
         q,
         (snap) => {
-          base = snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T);
-          if (!extra.length) {
+          base = newestFirst(snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T));
+          if (extra.length) {
+            // halaman berikutnya sudah dimuat: dokumen baru di atas mendorong dokumen paling bawah keluar dari jendela listener.
+            // Simpan yang terdorong keluar (sebagai bagian "extra") supaya tidak hilang dari daftar sampai dimuat ulang.
+            const have = new Set(base.map(idOf));
+            extra = list.filter((x) => !have.has(idOf(x)));
+            list = [...base, ...extra];
+          } else {
             cursor = snap.docs[snap.docs.length - 1];
             lastFull = !!pageSize && snap.docs.length >= pageSize;
+            list = base;
           }
-          const have = new Set(base.map(idOf));
-          list = extra.length ? [...base, ...extra.filter((x) => !have.has(idOf(x)))] : base;
           loaded = true;
           emit();
         },
@@ -151,7 +167,7 @@ export function makeDataStore<T>(o: Opts<T>) {
         );
         const snap = await fs.getDocs(q);
         if (my !== gen) return;
-        const got = snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T);
+        const got = newestFirst(snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T));
         const have = new Set(list.map(idOf));
         extra = [...extra, ...got.filter((x) => !have.has(idOf(x)))];
         if (snap.docs.length) cursor = snap.docs[snap.docs.length - 1];
@@ -168,7 +184,7 @@ export function makeDataStore<T>(o: Opts<T>) {
   const hasMore = () => !!pageSize && lastFull;
 
   // Listener bertahan sebentar setelah pemakai terakhir lepas: pindah halaman tidak membaca ulang koleksi yang sama.
-  const KEEP_MS = 5 * 60 * 1000;
+  const KEEP_MS = 15 * 60 * 1000;
   let attached = false;
   let idle: ReturnType<typeof setTimeout> | undefined;
   const teardown = () => {
@@ -197,7 +213,15 @@ export function makeDataStore<T>(o: Opts<T>) {
       attach();
       stopSession = subscribeSession(() => {
         const s = readSession();
-        if (`${s?.uid ?? ""}|${s?.role ?? ""}` !== sessKey) attach();
+        if (`${s?.uid ?? ""}|${s?.role ?? ""}` === sessKey) return;
+        if (subs.size === 0) {
+          // sesi berganti selagi tidak ada yang memakai penyimpanan ini: buang saja (tanpa baca), data akun lama ikut hilang
+          if (idle) clearTimeout(idle);
+          idle = undefined;
+          teardown();
+          return;
+        }
+        attach();
       });
     }
     return () => {
@@ -251,7 +275,7 @@ export function makeDataStore<T>(o: Opts<T>) {
  */
 export type BatchOp = { col: string; id: string; data: Record<string, unknown> | null };
 export function commitBatch(ops: BatchOp[]) {
-  if (!CLOUD || !ops.length) return;
+  if (!ops.length) return;
   void fb().then(([fs, { firestore }]) => {
     const db = firestore();
     const b = fs.writeBatch(db);

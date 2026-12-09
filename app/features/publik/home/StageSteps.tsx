@@ -75,7 +75,7 @@ const STEPS: Step[] = [
     cards: [
       {
         title: "Kelas mengolah limbah.",
-        body: "Peserta umum mendaftar workshop offline, membayar lewat virtual account, dan langsung mendapat tiket digital.",
+        body: "Peserta umum mendaftar workshop offline, membayar lewat Midtrans (virtual account, QRIS, e-wallet), dan langsung mendapat tiket digital.",
         label: "Jadwal, tiket, dan peserta",
       },
     ],

@@ -4,7 +4,7 @@ import { DetailPengguna } from "../../../../features/admin/Details";
 
 export const metadata: Metadata = {
   title: "Detail pengguna | Admin Kainara",
-  description: "Detail akun Pengguna dan riwayat transaksi di dashboard admin Kainara. Demo, data contoh.",
+  description: "Detail akun Pengguna dan riwayat transaksi di dashboard admin Kainara.",
 };
 
 export default function Page() {

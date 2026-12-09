@@ -10,7 +10,7 @@ import { REPLY_MAX, REVIEW_MAX, type ProductReview, ratingSummary, type ReviewRe
 import { LoadMore } from "../../components/ui/paging";
 import { useSession } from "../auth/session";
 import { fmtStamp } from "../workshop/ui";
-import { useProductOrders } from "./store";
+import { useMyOrdersOf } from "./store";
 import { addReply, addReview, useProductReviews, useRatingOf } from "./reviews";
 
 const PAGE = 5;
@@ -104,7 +104,7 @@ export function ReviewCard({ r, replies, caption }: { r: ProductReview; replies:
  */
 export default function ProdukUlasan({ p }: { p: Product }) {
   const session = useSession();
-  const orders = useProductOrders();
+  const orders = useMyOrdersOf(p.id);
   const { items: list, hasMore, more } = useProductReviews(p.id);
   const agg = useRatingOf(p.id);
   const [shown, setShown] = useState(PAGE);

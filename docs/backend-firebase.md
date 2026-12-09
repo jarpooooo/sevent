@@ -58,3 +58,16 @@ Akun UMKM lama yang belum terverifikasi terkunci sampai verifikasi kode (atau di
 - **Email** (Pengguna, UMKM, Pabrik; admin tidak): kode 6 digit atau akun Google. Selama belum, seluruh situs tertutup jendela kunci (`EmailGate`, tidak bisa ditutup) dan rules menolak semua penulisan transaksi (`verified()`).
 - **Admin** (UMKM dan Pabrik saja; Pengguna tidak): `profiles/{uid}.approvedAt` diberi admin dari panel. Tanpanya UMKM tidak bisa membuat workshop, produk, pesanan lot, atau permintaan Connect, dan Pabrik tidak bisa menambah lot (`approved()`). Mengubah data verifikasi di profil mencabut persetujuan sampai admin menyetujui lagi.
 - Akun demo dan uji (`kainara.*.(demo|t1)@example.com`) sudah ditandai dua-duanya.
+
+## Pembayaran Midtrans (Snap)
+
+Fungsi: `supabase/functions/midtrans`. Klien (`app/lib/midtrans.ts`) hanya membuka Snap; jumlah dan status diatur server.
+
+1. `create`: server membaca tagihan dari Firestore (tiket workshop, pesanan produk, pesanan lot), memastikan pemanggil adalah pembelinya, lalu membuat transaksi Snap. `order_id` = `jenis.id.waktu`.
+2. Notifikasi Midtrans: tanda tangan SHA512 diperiksa, status dikonfirmasi ulang ke API Midtrans, jumlahnya dicocokkan dengan dokumen, baru status ditulis lunas lewat service account dan notifikasi dikirim.
+3. `sync`: dipanggil klien setelah Snap ditutup, supaya status berubah walau webhook belum sampai.
+
+Secret (Supabase): `MIDTRANS_SERVER_KEY`, `MIDTRANS_PRODUCTION` (`true` untuk produksi). `FIREBASE_*` sudah ada dari verify-email.
+Env klien: `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`, `NEXT_PUBLIC_MIDTRANS_PRODUCTION`.
+Deploy: `supabase functions deploy midtrans --no-verify-jwt`.
+URL notifikasi di dashboard Midtrans (Settings > Payment > Notification URL): `https://<project-ref>.supabase.co/functions/v1/midtrans`.

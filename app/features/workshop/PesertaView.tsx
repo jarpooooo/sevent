@@ -14,7 +14,7 @@ import Counter from "../../components/ui/Counter";
 import { umkmCommission } from "../../lib/domain/commerce";
 import { dokUrl } from "../dokumen/links";
 import { useMessages } from "../publik/kontak/messages";
-import { confirmAttendance, DEMO_OWNER, useHydrated, useTickets, useWorkshops } from "./store";
+import { confirmAttendance, useHydrated, useTickets, useWorkshops } from "./store";
 import { fmtDate, fmtStamp, fmtTime, Missing } from "./ui";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 
@@ -35,7 +35,7 @@ export default function PesertaView() {
   const [err, setErr] = useState("");
 
   if (!hydrated || s === undefined) return <PageSkeleton />;
-  if (!w || w.ownerId !== (s?.uid ?? DEMO_OWNER)) {
+  if (!w || w.ownerId !== (s?.uid ?? "")) {
     return <Missing title="Workshop tidak ditemukan" text="Workshop ini sudah dihapus atau bukan milikmu." href="/kelola-workshop" cta="Ke daftar workshop" />;
   }
 
@@ -72,7 +72,7 @@ export default function PesertaView() {
       label="Peserta workshop"
       title={w.title}
       desc={`${fmtDate(w.date)}, ${fmtTime(w)}. ${w.venue}, ${w.address}`}
-      note="Peserta dan tiket tersimpan di browser ini (demo). Pemasukan dari pembayaran simulasi."
+      note="Peserta dan tiket tersimpan di akunmu. Pemasukan dari pembayaran simulasi."
       action={
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 self-start sm:self-auto">
           <Link href="/kelola-workshop" className="flex items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover">

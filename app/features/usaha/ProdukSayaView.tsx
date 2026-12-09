@@ -19,6 +19,7 @@ import { useOwnerId } from "./useUsaha";
 import { TableSkeleton } from "../../components/ui/Skeleton";
 import { LoadMore } from "../../components/ui/paging";
 import { TabBar } from "../../components/ui/tabs";
+import { PAY_NOTE } from "../../lib/pay-note";
 
 const W = "minmax(0,1fr) 120px 170px 100px 100px 240px";
 const HEAD = ["Produk", "Harga", "Stok", "Terjual", "Status", ""];
@@ -45,8 +46,8 @@ export default function ProdukSayaView() {
     <PabrikPage
       label="Produk"
       title="Produk"
-      desc="Jual produk olahan sisa kain ke Pengguna Kainara. Pembeli membayar ke virtual account; invoice dan pendapatan tercatat otomatis."
-      note="Produk dan pesanan tersimpan di browser ini (demo). Pembayaran adalah simulasi."
+      desc="Jual produk olahan sisa kain ke Pengguna Kainara. Pembeli membayar lewat Midtrans; invoice dan pendapatan tercatat otomatis."
+      note={`Produk dan pesanan tersimpan di akunmu. ${PAY_NOTE}`}
       action={
         <Link
           href="/produk-saya/form"

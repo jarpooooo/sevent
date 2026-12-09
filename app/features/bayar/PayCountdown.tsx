@@ -2,8 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { PAY_WINDOW_MS } from "../../lib/domain/commerce";
-import { expireOrders, useProductOrders } from "../produk/store";
-import { expireTickets, useTickets } from "../workshop/store";
+import { expireOrders, usePendingOrders } from "../produk/store";
+import { expireTickets, usePendingTickets } from "../workshop/store";
 
 /* ---- jam bersama: satu interval untuk semua penghitung di halaman ---- */
 let now = 0;
@@ -64,12 +64,13 @@ export default function PayCountdown({ expiresMs, kecil = false }: { expiresMs: 
  * UMKM penjualnya. Berjalan saat data termuat dan tiap 20 detik. Tanpa server, inilah pengganti pembatalan otomatis.
  */
 export function useAutoExpire() {
-  const orders = useProductOrders();
-  const tickets = useTickets();
+  // hanya yang menunggu bayar (bukan seluruh riwayat): murah dibaca di setiap halaman
+  const orders = usePendingOrders();
+  const tickets = usePendingTickets();
   useEffect(() => {
     const run = () => {
-      expireOrders();
-      expireTickets();
+      void expireOrders();
+      void expireTickets();
     };
     run();
     const id = setInterval(run, 20_000);

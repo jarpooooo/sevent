@@ -1,3 +1,4 @@
+import { PAY_NOTE } from "../pay-note";
 import { monthOf, type Sale, SALE_KIND_LABEL, type SaleKind, summarize, UMKM_COMMISSION_RATE } from "../domain/commerce";
 import { num } from "../format";
 
@@ -106,7 +107,7 @@ export function penghasilanContext(i: PenghasilanInput): Record<string, unknown>
       omzet: num(r.amount),
     })),
     catatan_kosong: rows.length ? "" : "Tidak ada transaksi pada sumber dan periode ini.",
-    catatan_demo: "Data demo: transaksi tersimpan di browser ini dan pembayaran adalah simulasi, tidak ada uang yang bergerak.",
+    catatan_demo: PAY_NOTE,
 
     ttd_penyiap_nama: "Sistem Kainara",
     ttd_setuju_nama: i.penyetuju.nama,

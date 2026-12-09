@@ -7,14 +7,14 @@ import { useSearchParams } from "next/navigation";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 import { panel } from "../../../components/ui/styles";
-import { num, rupiah } from "../../../lib/format";
+import { num, rupiah, waktu } from "../../../lib/format";
 import { etaOf } from "./eta";
 import { ORDER_STEPS, useOrder } from "./orders";
+import { PAY_NOTE } from "../../../lib/pay-note";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-const stamp = (iso?: string) =>
-  iso ? new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "-";
+const stamp = (iso?: string) => waktu(iso);
 
 /** Pembayaran berhasil: bukti transfer sudah masuk, pabrik menyiapkan lot. */
 export default function BerhasilView() {
@@ -46,7 +46,7 @@ export default function BerhasilView() {
     [eta.label, eta.range],
     ...(o.price === 0
       ? ([["Biaya", "Gratis (Perca gratis), tanpa pembayaran"], ["Waktu konfirmasi", stamp(o.paidAt)]] as [string, string][])
-      : ([["Metode bayar", "Virtual account lewat PJP (simulasi)"], ["Nomor virtual account", o.va ?? "-"], ["Waktu bayar", stamp(o.paidAt)]] as [string, string][])),
+      : ([["Metode bayar", o.payMethod ?? "-"], ["Referensi pembayaran", o.payRef ?? "-"], ["Waktu bayar", stamp(o.paidAt)]] as [string, string][])),
   ];
 
   return (
@@ -70,8 +70,8 @@ export default function BerhasilView() {
               {o.price === 0
                 ? "Material ini gratis, jadi tidak ada pembayaran dan tidak ada potongan marketplace. Pabrik sekarang menyiapkan dan mengantar lotmu."
                 : paid
-                ? `${rupiah(total)} sudah masuk. PJP menahan dana sampai barang diterima, lalu meneruskannya ke pabrik. Pabrik sekarang menyiapkan lotmu.`
-                : "Pesanan sudah dibuat, tetapi pembayaran ke virtual account belum masuk."}
+                ? `${rupiah(total)} sudah diterima. Pabrik sekarang menyiapkan lotmu.`
+                : "Pesanan sudah dibuat, tetapi pembayarannya belum masuk."}
             </p>
           </div>
 
@@ -83,7 +83,7 @@ export default function BerhasilView() {
               </div>
             ))}
           </dl>
-          <p className="-mt-3 max-w-[560px] text-[12px] leading-[15px] text-text-muted">{eta.note} Angka hari adalah contoh demo.</p>
+          <p className="-mt-3 max-w-[560px] text-[12px] leading-[15px] text-text-muted">{eta.note} Angka hari adalah perkiraan.</p>
 
           <div className="flex flex-col gap-3">
             <h2 className="text-[18px] font-medium leading-[22px]">Selanjutnya</h2>
@@ -127,7 +127,7 @@ export default function BerhasilView() {
               Lanjut belanja
             </Link>
           </div>
-          <p className="text-[12px] leading-[15px] text-text-muted">Waktu, nomor pesanan, dan angka adalah contoh demo untuk mock up.</p>
+          <p className="text-[12px] leading-[15px] text-text-muted">{PAY_NOTE}</p>
         </div>
 
         <div className="relative hidden aspect-[4/5] overflow-hidden rounded-[2px] bg-thumb-empty lg:block">

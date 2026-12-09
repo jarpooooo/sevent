@@ -11,13 +11,13 @@ import type { Order, Role } from "../../lib/domain/types";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 import { usePengguna } from "../auth/pengguna";
 import { useRole, useSession } from "../auth/session";
-import { DEMO_OWNER, useHydrated, useTickets, useWorkshops } from "../workshop/store";
+import { useHydrated, useTickets, useWorkshops } from "../workshop/store";
 import { dokUrl } from "./links";
 import { usePembelianDok } from "./pembelian";
 import { useOrder } from "../umkm/pesanan/orders";
-import { SAMPLES } from "../umkm/pesanan/samples";
 import { pendingCount, useDocInput } from "./DokumenMenu";
 import DocxPreview from "./DocxPreview";
+import { PAY_NOTE } from "../../lib/pay-note";
 
 /** Halaman asal sesuai peran, supaya tombol kembali selalu ke konteks yang benar. */
 function backOf(role: Role, id: string): { href: string; label: string } {
@@ -109,7 +109,7 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
   const sesi = useSession();
   // Boleh dibuka: pembelinya, Admin (dari detail Pengguna), dan UMKM penyelenggara (dari daftar peserta workshopnya)
   const admin = role === "admin";
-  const penjual = role === "umkm" && !!dok && dok.sellerId === (sesi?.uid ?? DEMO_OWNER);
+  const penjual = role === "umkm" && !!dok && dok.sellerId === (sesi?.uid ?? "");
   const back = admin && dok
     ? { href: `/admin/pengguna/detail?id=${encodeURIComponent(dok.buyerId)}`, label: "Kembali ke detail Pengguna" }
     : penjual && dok?.workshopId
@@ -121,7 +121,7 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
     return <Kosong t="Dokumen tidak ditemukan" d="Nota dan tiket hanya bisa dibuka oleh pembelinya atau penyelenggara workshop, di browser tempat pembelian dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
   }
   if (dok.waiting) {
-    return <Kosong t="Dokumen belum terbit" d="Nota dan tiket terbit setelah pembayaran ke virtual account diterima." href={`/pembayaran?jenis=${sale === "workshop" ? "tiket" : "produk"}&id=${id}`} cta="Bayar sekarang" />;
+    return <Kosong t="Dokumen belum terbit" d="Nota dan tiket terbit setelah pembayaran diterima." href={`/pembayaran?jenis=${sale === "workshop" ? "tiket" : "produk"}&id=${id}`} cta="Bayar sekarang" />;
   }
   if (dok.cancelled) {
     return <Kosong t="Pembelian dibatalkan" d="Pembelian yang dibatalkan tidak punya nota atau tiket." href="/pembelian" cta="Ke Pembelian saya" />;
@@ -176,7 +176,7 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
               : kind === "invoice-pembelian-produk" || kind === "invoice-pembelian-workshop"
                 ? "Invoice ini rincian pembelianmu dari UMKM lewat Kainara. Kamu tidak membayar biaya platform; komisinya ditanggung UMKM."
                 : "Nota ini bukti pembayaranmu kepada UMKM lewat Kainara. Komisi platform dipotong dari pendapatan UMKM, bukan dibebankan ke pembeli."}{" "}
-            Pembayaran adalah simulasi.
+            {PAY_NOTE}
           </p>
         </DocxPreview>
       </div>
@@ -195,7 +195,7 @@ function PratinjauPeserta({ id }: { id: string }) {
   const admin = role === "admin";
   const back = admin ? `/admin/workshop/detail?id=${encodeURIComponent(id)}` : `/kelola-workshop/peserta?id=${encodeURIComponent(id)}`;
   if (!hydrated || s === undefined || role === undefined) return <PageSkeleton />;
-  if (!w || (!admin && w.ownerId !== (s?.uid ?? DEMO_OWNER))) {
+  if (!w || (!admin && w.ownerId !== (s?.uid ?? ""))) {
     return <Kosong t="Dokumen tidak ditemukan" d="Daftar peserta hanya bisa dibuka UMKM pemilik workshop, di browser tempat workshop dibuat." href="/kelola-workshop" cta="Ke daftar workshop" />;
   }
   const spec = DOC_SPECS["daftar-peserta"];
@@ -223,7 +223,7 @@ function PratinjauPeserta({ id }: { id: string }) {
           )}
         >
           <p className={`${panel} mt-6 px-4 py-3 text-[13px] leading-5`}>
-            Daftar ini memuat peserta yang memakai kuota. Peserta yang membatalkan tidak ikut dicetak. Data tersimpan di browser ini (demo).
+            Daftar ini memuat peserta yang memakai kuota. Peserta yang membatalkan tidak ikut dicetak.
           </p>
         </DocxPreview>
       </div>
@@ -236,8 +236,7 @@ function PratinjauOrder() {
   const id = params.get("id");
   const jenis = params.get("jenis");
   const role = useRole();
-  // pesanan contoh (tampil saat belum ada pesanan) tidak tersimpan; cari juga di sana seperti detail pesanan UMKM
-  const order = useOrder(id) ?? SAMPLES.find((r) => r.o.id === id)?.o;
+  const order = useOrder(id);
 
   if (role === undefined) return null;
   if (!role) return null; // dijaga RoleGuard

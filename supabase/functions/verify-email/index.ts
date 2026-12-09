@@ -57,7 +57,10 @@ async function firebaseUser(req: Request) {
 }
 
 /** Token akses Google untuk menulis Firestore dengan service account (melewati rules, hanya dari fungsi ini). */
+// token Google berlaku 1 jam: pakai ulang selama instance fungsi masih hangat (hemat satu putaran jaringan dan tanda tangan RSA)
+let cachedToken: { value: string; until: number } | null = null;
 async function googleAccessToken() {
+  if (cachedToken && cachedToken.until > Date.now()) return cachedToken.value;
   const sa = JSON.parse(Deno.env.get("FIREBASE_SERVICE_ACCOUNT") ?? "{}");
   const key = await importPKCS8(String(sa.private_key), "RS256");
   const assertion = await new SignJWT({ scope: "https://www.googleapis.com/auth/datastore" })
@@ -75,7 +78,8 @@ async function googleAccessToken() {
   });
   const j = await r.json();
   if (!r.ok) throw new Error("token google gagal");
-  return String(j.access_token);
+  cachedToken = { value: String(j.access_token), until: Date.now() + Math.max(60, Number(j.expires_in ?? 3600) - 300) * 1000 };
+  return cachedToken.value;
 }
 
 async function markVerified(uid: string) {

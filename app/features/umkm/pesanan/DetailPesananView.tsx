@@ -1,6 +1,7 @@
 "use client";
 
 import DokumenMenu from "../../dokumen/DokumenMenu";
+import { lockOf } from "../../../lib/domain/lock";
 import { PENGELUARAN_LABEL } from "../../../lib/domain/types";
 import { etaOf } from "./eta";
 import { m as motion } from "motion/react";
@@ -14,9 +15,9 @@ import { StatusPill } from "../../../components/ui/table";
 import { lotHref, useLotBySlug } from "../katalog/lots-cloud";
 import { BUY_MODEL_LABEL } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
-import { advanceOrder, COMPLAINT_HOURS, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
-import { CLOUD } from "../../../lib/cloud/config";
-import { SAMPLES, tone, when } from "./samples";
+import { advanceOrder, cancelLotOrder, COMPLAINT_HOURS, isCancelled, isOpenOrder, MAX_STATUS, ORDER_STEPS, useOrders } from "./orders";
+import { tone, when } from "./samples";
+import { PAY_NOTE } from "../../../lib/pay-note";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -52,8 +53,7 @@ export default function DetailPesananView() {
   const reduce = !!useSafeReducedMotion();
 
   const real = orders.find((o) => o.id === id);
-  const sample = !real && !CLOUD ? SAMPLES.find((r) => r.o.id === id) : undefined;
-  const o = real ?? sample?.o;
+  const o = real;
   const lot = useLotBySlug(o?.slug);
 
   if (!o) {
@@ -62,7 +62,7 @@ export default function DetailPesananView() {
         <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
           <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Pesanan tidak ditemukan</h1>
           <p className="max-w-[520px] text-[15px] leading-[22px] text-text-muted">
-            Nomor pesanan ini tidak ada di browser ini. Pesanan demo hanya tersimpan di perangkat tempat kamu membuatnya.
+            Nomor pesanan ini tidak ditemukan di akunmu.
           </p>
           <Link href="/pesanan-saya" className="rounded-[2px] bg-brand px-6 py-3.5 text-[14px] font-medium text-surface hover:bg-brand-hover">
             Kembali ke pesanan saya
@@ -76,10 +76,11 @@ export default function DetailPesananView() {
   const total = o.qty * o.price;
   const place = [o.origin, o.province].filter(Boolean).join(", ");
   const photo = o.photo ?? lot?.photo;
-  const demo = !!sample;
   const kirim = o.pickup === "kirim";
   const eta = etaOf(new Date(o.paidAt ?? o.createdAt), o.pickup);
   // Jendela komplain: 8 ubin x 6 jam. Hanya berjalan setelah barang diterima (status 4).
+  const batal = isCancelled(o);
+  const menunggu = isOpenOrder(o);
   const windowDone = o.status === 4 ? 5 : o.status === 5 ? 8 : 0;
 
   return (
@@ -90,13 +91,18 @@ export default function DetailPesananView() {
         </nav>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Pesanan #{o.id}</h1>
-          <StatusPill tone={tone(o.status)}>{steps[o.status].t}</StatusPill>
+          <StatusPill tone={tone(o.status, batal)}>{batal ? "Dibatalkan" : steps[o.status].t}</StatusPill>
         </div>
 
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_444px]">
           <div className="flex min-w-0 flex-col gap-5">
             <Card title="Perjalanan pesanan">
-              <ol className="flex flex-col">
+              {batal && (
+                <p className="text-[14px] leading-[20px] text-text-muted">
+                  Pesanan dibatalkan {o.cancelledBy === "pabrik" ? "oleh pabrik" : o.cancelledBy === "otomatis" ? "otomatis karena batas bayar terlewat" : "oleh UMKM"}. Stok sudah dikembalikan dan tidak ada yang perlu dibayar.
+                </p>
+              )}
+              <ol hidden={batal} className="flex flex-col">
                 {steps.map((s, i) => {
                   const state = i < o.status ? "done" : i === o.status ? "now" : "next";
                   const last = i === steps.length - 1;
@@ -137,8 +143,8 @@ export default function DetailPesananView() {
                   <Row k="Tujuan" v={o.address ?? "-"} />
                   {o.buyer && <Row k="Penerima" v={`${o.buyer.person}, ${o.buyer.phone}`} />}
                   <Row k="Konfirmasi diterima" v="Oleh kamu setelah barang tiba" />
-                  {!demo && o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]} />}
-                  {o.status < 4 && <Row k={eta.label} v={`${eta.range} (contoh demo)`} />}
+                  {o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[lockOf(o)]} />}
+                  {o.status < 4 && <Row k={eta.label} v={eta.range} />}
                 </dl>
               </Card>
             ) : (
@@ -148,8 +154,8 @@ export default function DetailPesananView() {
                   <Row k="Jadwal" v="Disepakati dengan pabrik setelah barang siap" />
                   {o.buyer && <Row k="Penerima" v={`${o.buyer.person}, ${o.buyer.phone}`} />}
                   <Row k="Konfirmasi diterima" v="Oleh kamu, saat barang diambil dan dicek" />
-                  {!demo && o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]} />}
-                  {o.status < 3 && <Row k={eta.label} v={`${eta.range} (contoh demo)`} />}
+                  {o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[lockOf(o)]} />}
+                  {o.status < 3 && <Row k={eta.label} v={eta.range} />}
                   <Row k="Dokumen" v="Tunjukkan nomor pesanan dan identitas penerima" />
                 </dl>
               </Card>
@@ -172,7 +178,7 @@ export default function DetailPesananView() {
                 {o.status < 4
                   ? "Jendela mulai setelah kamu konfirmasi barang diterima. 1 ubin = 6 jam."
                   : o.status === 4
-                    ? "Sisa 18 jam dari 48 jam, contoh demo. 1 ubin = 6 jam."
+                    ? "Masa komplain 48 jam setelah barang diterima. 1 ubin = 6 jam."
                     : "Jendela komplain sudah ditutup. 1 ubin = 6 jam."}
               </p>
               <ul className="flex flex-col">
@@ -228,14 +234,14 @@ export default function DetailPesananView() {
                 <p className="font-display text-[28px] leading-8 tabular-nums tracking-[-0.02em] text-brand">{rupiah(total)}</p>
               </div>
               <p className="text-[12px] leading-[15px] text-text-muted">
-                Dipesan {when(o.createdAt)}. Dibayar lewat virtual account PJP.{demo && " Contoh demo."}
+                Dipesan {when(o.createdAt)}. Dibayar lewat Midtrans.
               </p>
             </section>
 
             <DokumenMenu order={o} role="umkm" />
 
             <div className="flex flex-col gap-2.5">
-              {o.status === 3 && !demo && (
+              {o.status === 3 && (
                 <button
                   type="button"
                   onClick={() => advanceOrder(o.id)}
@@ -244,23 +250,29 @@ export default function DetailPesananView() {
                   Konfirmasi barang diterima
                 </button>
               )}
-              {o.status < 3 && !demo && (
-                <button
-                  type="button"
-                  onClick={() => advanceOrder(o.id)}
-                  className="h-11 rounded-[2px] border border-brand text-[14px] font-medium text-brand transition-colors hover:bg-brand-soft"
-                >
-                  Simulasikan tahap berikutnya
-                </button>
-              )}
-              {o.status === 4 && !demo && (
-                <button
-                  type="button"
-                  onClick={() => advanceOrder(o.id)}
-                  className="h-11 rounded-[2px] border border-brand text-[14px] font-medium text-brand transition-colors hover:bg-brand-soft"
-                >
-                  Simulasikan masa komplain selesai
-                </button>
+              {menunggu && (
+                <>
+                  <Link
+                    href={`/pesanan-saya/bayar?id=${encodeURIComponent(o.id)}`}
+                    className="flex h-11 items-center justify-center rounded-[2px] bg-brand text-[14px] font-medium text-surface transition-colors hover:bg-brand-hover"
+                  >
+                    Bayar sekarang
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Batalkan pesanan ${o.title}? Stok dikembalikan dan pesanan tidak bisa dibayar lagi.`)) void cancelLotOrder(o.id, "umkm");
+                    }}
+                    className="h-11 rounded-[2px] border border-border-strong text-[14px] font-medium transition-colors hover:bg-card"
+                  >
+                    Batalkan pesanan
+                  </button>
+                  {o.expiresMs && (
+                    <p className="text-[12px] leading-[15px] text-text-muted">
+                      Bayar sebelum {new Date(o.expiresMs).toLocaleString("id-ID", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
+                    </p>
+                  )}
+                </>
               )}
               {o.status >= 3 && o.status < MAX_STATUS && (
                 <Link
@@ -279,16 +291,15 @@ export default function DetailPesananView() {
                 </Link>
               )}
             </div>
-            <p className="text-[12px] leading-[15px] text-text-muted">
+            <p hidden={batal || menunggu} className="text-[12px] leading-[15px] text-text-muted">
               {kirim
                 ? `Konfirmasi setelah pabrik mengantar barang dan kamu cek isinya. Komplain bisa diajukan dalam ${COMPLAINT_HOURS} jam.`
                 : `Konfirmasi hanya setelah barang kamu ambil dan cek isinya. Komplain bisa diajukan dalam ${COMPLAINT_HOURS} jam.`}
-              {demo && " Tombol simulasi hanya muncul di pesanan yang kamu buat sendiri."}
             </p>
           </aside>
         </div>
 
-        <p className="mt-10 text-[12px] text-text-muted">Nomor pesanan, jadwal, dan angka adalah contoh demo untuk mock up.</p>
+        <p className="mt-10 text-[12px] text-text-muted">{PAY_NOTE}</p>
       </div>
     </section>
   );

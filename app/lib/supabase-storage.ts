@@ -51,6 +51,8 @@ async function trySupabaseUpload(file: File, folder: MediaFolder): Promise<strin
         apikey: SUPABASE_KEY,
         Authorization: `Bearer ${SUPABASE_KEY}`,
         "Content-Type": file.type || "application/octet-stream",
+        // nama berkas unik (waktu + acak), jadi aman di-cache setahun di browser dan CDN
+        "cache-control": "max-age=31536000",
       },
       body: file,
     });

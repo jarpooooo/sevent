@@ -7,15 +7,15 @@ import { useDebounced } from "../../../lib/useDebounced";
 import { Icon } from "../../../components/ui/icons";
 import { Pager, ROWS, useGridColumns, usePaged } from "../../../components/ui/paging";
 import { LotCard, LotRow } from "./LotCard";
-import { CLOUD } from "../../../lib/cloud/config";
 import { useLotList } from "./lots-cloud";
 import { filterLots } from "../../../lib/domain/lots";
 import {
-  CATEGORIES, type Category, type Grade, GRADE_HELP, isMaterialConnect, type Lot,
+  CATEGORIES, type Category, type Grade, GRADE_HELP, isMaterialConnect,
   type Material, MATERIALS,
 } from "../../../lib/domain/types";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 import { chipClass } from "../../../components/ui/tabs";
+import { PAY_NOTE } from "../../../lib/pay-note";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -41,9 +41,8 @@ const gradesOf = (t: Tab) => (t === "connect" ? (["C", "D", "E"] as Grade[]) : (
 
 const box = "border border-border bg-card/60";
 
-export default function KatalogView({ lots: seedLots }: { lots: Lot[] }) {
-  const cloudLots = useLotList();
-  const lots = CLOUD ? cloudLots : seedLots;
+export default function KatalogView() {
+  const lots = useLotList();
   const [tab, setTab] = useState<Tab>("tetap");
   const [query, setQuery] = useState("");
   const dq = useDebounced(query);
@@ -341,7 +340,7 @@ export default function KatalogView({ lots: seedLots }: { lots: Lot[] }) {
         </div>
 
         <p className="pb-10 pt-6 text-[12px] text-text-muted">
-          Data demo untuk mock up. Harga, stok, MOQ, dan lokasi akan diganti data lot nyata.
+          Harga, stok, dan jumlah minimal ditetapkan pabrik. {PAY_NOTE}
         </p>
       </div>
     </section>

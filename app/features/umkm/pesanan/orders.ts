@@ -3,28 +3,29 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Pesanan demo, disimpan di localStorage browser (bukan server). Tidak ada uang yang bergerak.
- * UMKM membayar ke virtual account PJP. Di produksi, PJP mengabari server lewat webhook; di demo, tombol
- * simulasi meniru webhook itu. Dana ditahan PJP sampai barang diterima. Potongan marketplace 2% diambil dari penjualan pabrik. Enam status mengikuti keputusan produk.
+ * Pesanan lot UMKM ke pabrik, disimpan di Firestore (koleksi `orders`). UMKM membayar lewat Midtrans; server menandai lunas
+ * setelah Midtrans mengonfirmasi (Edge Function `midtrans`). Potongan marketplace 2% diambil dari penjualan pabrik.
+ * Enam status mengikuti keputusan produk.
  */
 import type { Courier, Order, OrderStatus, Pickup } from "../../../lib/domain/types";
-import { CLOUD } from "../../../lib/cloud/config";
 import { commitBatch, makeDataStore } from "../../../lib/cloud/store";
 import { readSession } from "../../auth/session";
-import { holdLot } from "../katalog/lots-cloud";
+import { holdLot, releaseHold } from "../katalog/lots-cloud";
 import { notify } from "../../notif/store";
 import { rupiah } from "../../../lib/format";
 
 export type { Courier, Order, OrderStatus, Pickup };
 
 export const MAX_STATUS: OrderStatus = 5;
+/** Batas bayar pesanan lot berbayar. */
+export const LOT_PAY_HOURS = 24;
 /** Masa komplain setelah barang diterima. */
 export const COMPLAINT_HOURS = 48;
 
 /** `gratis` = pesanan lot Grade C sampai E (Rp0): tanpa pembayaran, tanpa potongan marketplace, diantar pabrik. */
 export const ORDER_STEPS = (pickup: Pickup, gratis = false) => [
   { t: "Pesanan dibuat", d: gratis ? "Tanpa pembayaran, material gratis (Rp0)." : "Bayar ke virtual account." },
-  { t: gratis ? "Pesanan dikonfirmasi" : "Pembayaran berhasil", d: gratis ? "Pesanan masuk ke pabrik." : "PJP mengabari bahwa pembayaran masuk." },
+  { t: gratis ? "Pesanan dikonfirmasi" : "Pembayaran berhasil", d: gratis ? "Pesanan masuk ke pabrik." : "Midtrans mengabari bahwa pembayaran masuk." },
   { t: "Barang dipersiapkan", d: "Pabrik menyiapkan lot." },
   {
     t: pickup === "ambil" ? "Siap diambil" : "Diantar pabrik",
@@ -57,31 +58,65 @@ export function addOrder(o: Omit<Order, "id" | "status" | "createdAt">): Order {
     ...o,
     id: `KN-${Date.now().toString(36).toUpperCase().slice(-6)}`,
     // lot gratis (Grade C sampai E) tidak punya virtual account dan langsung dikonfirmasi
-    va: gratis ? undefined : `8077${Array.from({ length: 12 }, () => Math.floor(Math.random() * 10)).join("")}`,
     status: gratis ? 1 : 0,
     paidAt: gratis ? now : undefined,
-    statusPengeluaran: "draf",
+    expiresMs: gratis ? undefined : Date.now() + LOT_PAY_HOURS * 3600_000,
+    // lot hanya bisa dipesan setelah EXIM meloloskannya, jadi pesanan tidak menunggu pemeriksaan EXIM lagi
+    statusPengeluaran: "terpenuhi",
     createdAt: now,
   };
-  if (CLOUD) {
-    // pesanan dan penahan stok lot ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup
-    const buyerId = readSession()?.uid;
-    const withBuyer: Order = { ...order, ...(buyerId ? { buyerId } : {}) };
-    const hold = holdLot(order.slug, order.qty);
-    local([withBuyer, ...read()]);
-    const { id, ...rest } = withBuyer;
-    commitBatch([{ col: "orders", id, data: rest as Record<string, unknown> }, ...(hold ? [hold] : [])]);
-    kabari(withBuyer);
-    return withBuyer;
-  }
-  write([order, ...read()]);
-  kabari(order);
-  return order;
+  // pesanan dan penahan stok lot ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup
+  const buyerId = readSession()?.uid;
+  const withBuyer: Order = { ...order, ...(buyerId ? { buyerId } : {}) };
+  const hold = holdLot(order.slug, order.qty);
+  local([withBuyer, ...read()]);
+  const { id, ...rest } = withBuyer;
+  commitBatch([{ col: "orders", id, data: rest as Record<string, unknown> }, ...(hold ? [hold] : [])]);
+  kabari(withBuyer);
+  return withBuyer;
 }
 
-/** Kunci akun pabrik dan UMKM pada sebuah pesanan (mode demo memakai kunci peran). */
-const pabrikOf = (o: Order) => o.sellerId || "pabrik";
-const umkmOf = (o: Order) => o.buyerId || "umkm-demo";
+/** Pesanan lot yang dibatalkan sebelum dibayar. Status numerik tetap 0, jadi semua hitungan "sudah dibayar" tidak berubah. */
+export const isCancelled = (o: Pick<Order, "cancelledAt">) => !!o.cancelledAt;
+/** Pesanan lot yang masih menunggu bayar dan belum dibatalkan. */
+export const isOpenOrder = (o: Pick<Order, "status" | "cancelledAt">) => o.status === 0 && !o.cancelledAt;
+
+/**
+ * Batalkan pesanan lot yang belum dibayar (oleh UMKM pembeli, pabrik penjual, atau otomatis saat lewat batas).
+ * Pesanan dan pengembalian stok lot ditulis dalam satu batch.
+ */
+export async function cancelLotOrder(id: string, by: "umkm" | "pabrik" | "otomatis"): Promise<{ ok: boolean; error?: string }> {
+  const o = read().find((x) => x.id === id);
+  if (!o) return { ok: false, error: "Pesanan tidak ditemukan." };
+  if (!isOpenOrder(o)) return { ok: false, error: "Hanya pesanan yang belum dibayar yang bisa dibatalkan." };
+  const hold = await releaseHold(o.slug, o.qty);
+  if (!hold) return { ok: false, error: "Lot tidak ditemukan, coba lagi nanti." };
+  const cancelled: Order = { ...o, cancelledAt: new Date().toISOString(), cancelledBy: by };
+  local(read().map((x) => (x.id === id ? cancelled : x)));
+  const { id: _omit, ...rest } = cancelled;
+  void _omit;
+  commitBatch([{ col: "orders", id, data: rest as Record<string, unknown> }, hold]);
+  if (by === "pabrik") notify(umkmOf(o), `Pesanan ${o.id} dibatalkan`, `Pabrik membatalkan pesanan ${o.title}. Stok dikembalikan dan tidak ada yang perlu dibayar.`, `/pesanan-saya/detail?id=${o.id}`);
+  else if (by === "umkm") notify(pabrikOf(o), `Pesanan ${o.id} dibatalkan`, `${o.buyer?.business || o.buyer?.person || "UMKM"} membatalkan pesanan ${o.title}. Stok kembali tersedia.`, `/pesanan-masuk/detail?id=${o.id}`);
+  else notify(umkmOf(o), `Pesanan ${o.id} dibatalkan otomatis`, `Pembayaran ${o.title} tidak masuk dalam ${LOT_PAY_HOURS} jam, jadi pesanan dibatalkan.`, `/pesanan-saya/detail?id=${o.id}`);
+  return { ok: true };
+}
+
+/** Pesanan lot yang masih menunggu bayar untuk satu lot (dari daftar yang sudah dimuat). */
+export const openOrdersOfLot = (slug: string) => read().filter((o) => o.slug === slug && isOpenOrder(o));
+
+/** Batalkan otomatis pesanan lot yang lewat batas bayar. Dipanggil dari halaman yang sudah memuat pesanan, tanpa baca tambahan. */
+export async function expireLotOrders(): Promise<number> {
+  const s = readSession();
+  if (!s?.uid || (s.role !== "umkm" && s.role !== "pabrik")) return 0;
+  const due = read().filter((o) => isOpenOrder(o) && o.expiresMs && o.expiresMs < Date.now());
+  for (const o of due) await cancelLotOrder(o.id, "otomatis");
+  return due.length;
+}
+
+/** Kunci akun pabrik dan UMKM pada sebuah pesanan. */
+const pabrikOf = (o: Order) => o.sellerId ?? "";
+const umkmOf = (o: Order) => o.buyerId ?? "";
 
 /** Pesanan baru: kabari pabrik penjual. Lot gratis langsung dikonfirmasi, lot berbayar menunggu pembayaran. */
 function kabari(o: Order) {
@@ -89,28 +124,9 @@ function kabari(o: Order) {
   notify(pabrikOf(o), "Pesanan baru masuk", `${o.buyer?.business || o.buyer?.person || "UMKM"} memesan ${o.qty} ${o.unit} ${o.title}${gratis ? " (gratis)" : `, ${rupiah(o.qty * o.price)}, menunggu pembayaran`}.`, `/pesanan-masuk/detail?id=${o.id}`);
 }
 
-/** Simulasi webhook PJP: pembayaran ke virtual account diterima, status naik ke Pembayaran berhasil. */
-export function confirmPayment(id: string) {
-  const o = read().find((x) => x.id === id);
-  write(
-    read().map((x) =>
-      x.id === id && x.status === 0 ? { ...x, status: 1 as OrderStatus, paidAt: new Date().toISOString() } : x,
-    ),
-  );
-  if (o && o.status === 0) {
-    notify(umkmOf(o), "Pembayaran berhasil", `${rupiah(o.qty * o.price)} untuk ${o.title}. Pabrik menyiapkan lotmu.`, `/pesanan-saya/detail?id=${o.id}`);
-    notify(pabrikOf(o), "Pembayaran pesanan masuk", `${o.buyer?.business || o.buyer?.person || "UMKM"} membayar pesanan ${o.id}. Siapkan lotnya.`, `/pesanan-masuk/detail?id=${o.id}`);
-  }
-}
-
-/** Jumlah yang sudah dipesan (dicadangkan) untuk satu lot, dari semua pesanan di browser ini. */
-export const reservedOf = (orders: Order[], slug: string) =>
-  orders.filter((o) => o.slug === slug).reduce((n, o) => n + o.qty, 0);
-
-/** Stok tersedia = stok lot dikurangi pesanan. Stok fisik di gudang baru berkurang saat barang keluar. */
+/** Stok tersedia = stok lot dikurangi jumlah yang ditahan pesanan aktif (`held`). Tidak membaca daftar pesanan. */
 export function useAvailable(lot: { slug: string; stock: number; held?: number }) {
-  const orders = useOrders();
-  return Math.max(0, lot.stock - (CLOUD ? (lot.held ?? 0) : reservedOf(orders, lot.slug)));
+  return Math.max(0, lot.stock - (lot.held ?? 0));
 }
 
 export const useOrder = (id: string | null) => useOrders().find((o) => o.id === id);
@@ -140,8 +156,4 @@ export function advanceOrder(id: string) {
       return next === 4 ? { ...o, status: next, receivedBy: receiverOf(), receivedAt: new Date().toISOString() } : { ...o, status: next };
     }),
   );
-}
-
-export function clearOrders() {
-  write([]);
 }

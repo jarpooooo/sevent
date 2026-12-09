@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { CLOUD } from "../../lib/cloud/config";
 import { useLotList } from "../umkm/katalog/lots-cloud";
 import type { Grade, PengeluaranStatus } from "../../lib/domain/types";
+import { lockOf } from "../../lib/domain/lock";
 import { useProfil } from "../akun/profil";
+import { useSellerSnapshot } from "./lotdoc";
 import { readSession } from "../auth/session";
 import { type Order, patchOrder, useOrders } from "../umkm/pesanan/orders";
 
@@ -26,49 +27,19 @@ export type Incoming = {
   gratis: boolean;
   pickup: "ambil" | "kirim";
   status: Order["status"];
+  createdAt: string;
+  /** true = dibatalkan sebelum dibayar (status tetap 0) */
+  batal: boolean;
   /** true = berasal dari checkout di browser ini, status bisa dimajukan pabrik */
   live: boolean;
   /** status pengeluaran barang (Compliance Lock); hanya untuk pesanan live */
   lock?: PengeluaranStatus;
 };
 
-const SEED: Incoming[] = [
-  {
-    id: "KN-0192",
-    buyer: "Sari Jahit, Bantul",
-    lot: "Offcut denim polos",
-    unit: "kg",
-    qty: 25,
-    total: 100000,
-    grade: "B",
-    gratis: false,
-    pickup: "ambil",
-    status: 3,
-    live: false,
-  },
-  {
-    id: "KN-0187",
-    buyer: "Kriya B, Sleman",
-    lot: "Offcut denim polos",
-    unit: "kg",
-    qty: 100,
-    total: 1000000,
-    grade: "B",
-    gratis: false,
-    pickup: "kirim",
-    status: 5,
-    live: false,
-  },
-  // contoh pesanan gratis (Perca gratis, Grade C sampai E)
-  { id: "KN-0231", buyer: "Rumah Perca, Kulon Progo", lot: "Perca rayon polos", unit: "kg", qty: 50, total: 0, grade: "C", gratis: true, pickup: "kirim", status: 3, live: false },
-  { id: "KN-0226", buyer: "Kriya B, Sleman", lot: "Perca poliester warna", unit: "kg", qty: 30, total: 0, grade: "D", gratis: true, pickup: "ambil", status: 5, live: false },
-  { id: "KN-0221", buyer: "Batik Gunungkidul", lot: "Serpihan perca mikro dan majun", unit: "kg", qty: 40, total: 0, grade: "E", gratis: true, pickup: "kirim", status: 4, live: false },
-];
-
 const fromOrder = (o: Order, lots: { slug: string; grade: Grade }[]): Incoming => ({
   id: o.id,
   slug: o.slug,
-  buyer: o.buyer ? (o.buyer.business || o.buyer.person) : "Sari Jahit, Bantul",
+  buyer: o.buyer ? (o.buyer.business || o.buyer.person) : "UMKM",
   lot: o.title,
   unit: o.unit,
   qty: o.qty,
@@ -77,29 +48,31 @@ const fromOrder = (o: Order, lots: { slug: string; grade: Grade }[]): Incoming =
   gratis: o.price === 0,
   pickup: o.pickup,
   status: o.status,
+  createdAt: o.createdAt,
+  batal: !!o.cancelledAt,
   live: true,
-  lock: o.statusPengeluaran ?? "draf",
+  lock: lockOf(o),
 });
 
 export function useIncoming(): Incoming[] {
   const orders = useOrders();
   const lots = useLotList();
   const profil = useProfil("pabrik");
-  // mode Firebase: pabrik menyalin profilnya ke tiap pesanannya (sekali), supaya UMKM dan Admin bisa membuat dokumen
+  useSellerSnapshot(profil ?? null);
+  // pabrik menyalin profilnya ke tiap pesanannya (sekali), supaya UMKM dan Admin bisa membuat dokumen
   // tanpa membaca profil pabrik. Berkas bukti usaha tidak ikut disalin.
   useEffect(() => {
     const uid = readSession()?.uid;
-    if (!CLOUD || !profil || !uid) return;
+    if (!profil || !uid) return;
     const { docs, ...tanpaBerkas } = profil;
     void docs;
     orders.filter((o) => o.sellerId === uid && !o.sellerProfil).forEach((o) => patchOrder(o.id, { sellerProfil: { ...tanpaBerkas, docs: [] } }));
   }, [orders, profil]);
-  // mode Firebase: hanya pesanan nyata, tanpa dua baris contoh
-  return useMemo(() => [...orders.map((o) => fromOrder(o, lots)), ...(CLOUD ? [] : SEED)], [orders, lots]);
+  return useMemo(() => orders.map((o) => fromOrder(o, lots)), [orders, lots]);
 }
 
-export const STATUS_LABEL = (s: Incoming["status"], pickup: Incoming["pickup"], gratis = false) =>
-  [
+export const STATUS_LABEL = (s: Incoming["status"], pickup: Incoming["pickup"], gratis = false, batal = false) =>
+  batal ? "Dibatalkan" : [
     "Pesanan dibuat",
     gratis ? "Pesanan dikonfirmasi" : "Pembayaran berhasil",
     "Barang dipersiapkan",

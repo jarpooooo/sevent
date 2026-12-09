@@ -58,8 +58,6 @@ export type PabrikLedgerRecord = {
   createdAt: string;
   paidAt?: string;
   buyerName?: string;
-  /** true jika data contoh demo; false jika pesanan transaksi nyata */
-  sample?: boolean;
 };
 
 export type HistogramTile = {
@@ -72,7 +70,6 @@ export type HistogramTile = {
   pending: boolean;
   /** tautan detail pesanan untuk transaksi nyata */
   href: string;
-  sample?: boolean;
 };
 
 export type HistogramBucket = {
@@ -114,11 +111,10 @@ const toSeriesKey = (category: Category): PabrikSeriesKey =>
       ? "Kain cacat"
       : "Sisa potongan";
 
-/** Konversi Order (dari localStorage / Firestore) ke PabrikLedgerRecord. Perca gratis dipaksa Rp0. */
+/** Konversi Order (dari Firestore) ke PabrikLedgerRecord. Perca gratis dipaksa Rp0. */
 export function orderToLedgerRecord(
   o: Order,
   lot?: Pick<Lot, "category" | "grade">,
-  sample = false,
 ): PabrikLedgerRecord {
   const category = lot?.category ?? o.category ?? "Sisa potongan";
   const grade = lot?.grade;
@@ -138,7 +134,6 @@ export function orderToLedgerRecord(
     createdAt: o.createdAt,
     paidAt: o.paidAt,
     buyerName: o.buyer?.business || o.buyer?.person,
-    sample,
   };
 }
 
@@ -203,8 +198,7 @@ function makeTile(r: PabrikLedgerRecord): HistogramTile {
     kg: r.qty,
     value: r.total,
     pending,
-    href: r.sample ? "/pesanan-masuk" : `/pesanan-masuk/detail?id=${encodeURIComponent(r.id)}`,
-    sample: r.sample,
+    href: `/pesanan-masuk/detail?id=${encodeURIComponent(r.id)}`,
   };
 }
 

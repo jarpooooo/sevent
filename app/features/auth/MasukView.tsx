@@ -189,7 +189,7 @@ export default function MasukView() {
     <main className="relative grid min-h-[calc(100svh-120px)] md:grid-cols-2">
       <Link
         href="/"
-        className="absolute left-10 top-[30px] z-10 hidden items-center md:flex"
+        className="fixed left-10 top-[30px] z-20 hidden items-center md:flex"
         aria-label="Kainara, ke beranda"
       >
         <KainaraWordmark className="h-[26px] w-auto" />
@@ -210,14 +210,14 @@ export default function MasukView() {
       <div className="relative flex flex-col px-5 sm:px-10 md:items-center">
         <Link
           href="/"
-          className="absolute left-5 top-8 flex items-center sm:left-10 md:hidden"
+          className="fixed left-0 top-0 z-20 flex h-[72px] items-center bg-surface pl-5 pr-4 sm:pl-10 md:hidden"
           aria-label="Kainara, ke beranda"
         >
           <KainaraWordmark className="h-[24px] w-auto" />
         </Link>
         <Link
           href="/"
-          className="absolute right-5 top-9 flex items-center gap-2 text-[15px] font-medium text-text-muted transition-colors hover:text-text sm:right-10 md:top-10"
+          className="fixed right-0 top-0 z-20 flex h-[72px] items-center gap-2 bg-surface pl-4 pr-5 text-[15px] font-medium text-text-muted transition-colors hover:text-text sm:pr-10"
         >
           <Icon name="arrow-left" size={16} />
           Kembali ke beranda
@@ -239,7 +239,7 @@ export default function MasukView() {
           <div
             role="tablist"
             aria-label="Masuk atau daftar"
-            className="flex w-fit gap-1 rounded-[2px] bg-brand-soft p-1"
+            className="flex w-fit gap-1 rounded-[2px] bg-brand-soft p-1 max-md:order-[-2]"
           >
             {(["masuk", "daftar"] as Tab[]).map((t) => (
               <button
@@ -267,7 +267,7 @@ export default function MasukView() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={tab}
-              className="flex flex-col gap-2"
+              className="flex flex-col gap-2 max-md:order-[-2]"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE } }}
               exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }}
@@ -359,7 +359,7 @@ export default function MasukView() {
                 )}
               </form>
               {tab === "masuk" && (
-                <div className="flex flex-col gap-3 rounded-[2px] border border-border bg-panel p-4">
+                <div className="flex flex-col gap-3 rounded-[2px] border border-border bg-panel p-4 max-md:order-[-1]">
                   <div>
                     <p className="text-[14px] font-medium">Belum punya akun? Coba akun demo</p>
                     <p className="mt-0.5 text-[12px] leading-[1.45] text-text-muted">Satu klik, langsung masuk dan lihat isi tiap peran.</p>

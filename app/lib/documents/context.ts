@@ -1,8 +1,11 @@
 import type { DokRef, FiskalKey, FiskalRow, Lot, LotCustoms, Order, PengeluaranStatus } from "../domain/types";
+import { lockOf } from "../domain/lock";
 import { PENGELUARAN_LABEL } from "../domain/types";
 import { UMKM_COMMISSION_RATE, umkmCommission } from "../domain/commerce";
 import { TICKET_STATUS_LABEL, type Workshop, type WorkshopTicket } from "../domain/workshop";
-import { num, rupiah } from "../format";
+import { num, rupiah, waktu } from "../format";
+import { dataSuratJalan, nomorKirim, nomorSuratJalan } from "./suratjalan";
+import { PAY_NOTE } from "../pay-note";
 import type { DocKind } from "./specs";
 
 /**
@@ -125,9 +128,9 @@ export function invoiceContext(i: DocInput) {
     nomor_invoice: invoiceNo(o),
     tanggal_invoice: tanggal(o.createdAt),
     nomor_pesanan: o.id,
-    referensi_pembayaran: o.va
-      ? `Virtual account ${o.va}${o.paidAt ? `, dibayar ${tanggal(o.paidAt)}` : ", belum dibayar"}`
-      : P("referensi PJP"),
+    referensi_pembayaran: o.payMethod
+      ? `${o.payMethod}${o.payRef ? `, ${o.payRef}` : ""}${o.paidAt ? `, dibayar ${tanggal(o.paidAt)}` : ""}`
+      : o.cancelledAt ? "Dibatalkan, tidak dibayar" : o.status === 0 ? "Menunggu pembayaran" : P("referensi pembayaran"),
 
     penjual_nama: filled(s.business) || P("nama pabrik"),
     penjual_alamat: joinAlamat(s) || P("alamat pabrik"),
@@ -159,12 +162,12 @@ export function invoiceContext(i: DocInput) {
     // pajak yang belum dipastikan tidak boleh ditulis nihil
     ppn: BELUM,
     total_tagihan: `${num(subtotal(o))} (belum termasuk pajak yang belum diverifikasi)`,
-    status_bayar: dibayar ? "Lunas, pembayaran dikonfirmasi PJP" : "Menunggu pembayaran",
+    status_bayar: dibayar ? "Lunas, pembayaran dikonfirmasi Midtrans" : "Menunggu pembayaran",
 
     metode_distribusi: kirim ? "Diantar pabrik, gratis" : "Ambil sendiri di pabrik",
     nomor_resi: filled(o.resi) || P(kirim ? "nomor surat jalan, diisi pabrik saat mengantar" : "kode pickup, diisi pabrik saat siap diambil"),
     alamat_kirim: kirim ? filled(o.address) || P("alamat kirim") : "Diambil di lokasi pabrik",
-    metode_bayar: "Virtual account lewat PJP",
+    metode_bayar: o.payMethod ?? "Belum dibayar",
     ref_faktur_pajak: filled(o.refFakturPajak) || BELUM,
     ref_dokumen_pabean: dokText(o.dokPengeluaran) || BELUM,
 
@@ -214,7 +217,7 @@ export function laporanContext(i: DocInput) {
     persetujuan_pengeluaran: filled(o.persetujuanPengeluaran) || P("referensi persetujuan pengeluaran, diisi EXIM"),
     // lembar rekonsiliasi Kainara untuk pesanan ini; EXIM boleh menggantinya dengan referensi lain
     ref_laporan_fiskal: filled(o.refLaporanFiskal) || `${laporanNo(o)} (lembar rekonsiliasi fiskal dan stok)`,
-    ...checkbox(o.statusPengeluaran),
+    ...checkbox(lockOf(o)),
 
     ttd_penyiap_nama: filled(s.person) || P("nama penyiap"),
     ttd_exim_nama: filled(i.exim?.person) || P("nama EXIM"),
@@ -247,10 +250,10 @@ export function rekonContext(i: DocInput) {
   const ppnDom = row("ppnDom");
   const catatan =
     selisih === null
-      ? `Status pengeluaran: ${PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]}. Stok fisik belum diisi pabrik; selisih belum bisa dihitung. Angka stok adalah contoh demo.`
+      ? `Status pengeluaran: ${PENGELUARAN_LABEL[lockOf(o)]}. Stok fisik belum diisi pabrik; selisih belum bisa dihitung.`
       : selisih === 0
-        ? `Status pengeluaran: ${PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]}. Stok fisik sesuai catatan sistem. Angka stok adalah contoh demo.`
-        : `Status pengeluaran: ${PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]}. Ada selisih ${num(selisih)} ${o.unit} antara stok fisik dan catatan sistem; perlu penjelasan sebelum pengeluaran.`;
+        ? `Status pengeluaran: ${PENGELUARAN_LABEL[lockOf(o)]}. Stok fisik sesuai catatan sistem.`
+        : `Status pengeluaran: ${PENGELUARAN_LABEL[lockOf(o)]}. Ada selisih ${num(selisih)} ${o.unit} antara stok fisik dan catatan sistem; perlu penjelasan sebelum pengeluaran.`;
   return {
     nomor_laporan: laporanNo(o),
     periode: bulan(o.createdAt),
@@ -311,8 +314,75 @@ export function rekonContext(i: DocInput) {
   };
 }
 
+/** Konteks surat jalan. Data pengangkutan yang tidak ada di sistem diturunkan dari nomor pesanan (lihat suratjalan.ts). */
+export function suratJalanContext(i: DocInput) {
+  const { order: o, seller: s, lot, customs: c } = i;
+  const b = buyerOf(i);
+  const kirim = o.pickup === "kirim";
+  const isKb = s.pabrik?.kawasanBerikat ?? Boolean(filled(s.pabrik?.nomorIzinKB));
+  const d = dataSuratJalan(o, { lot, provinsi: filled(s.provinsi) || lot?.province, penerima: b.person || b.nama });
+  const jenisKemasan = filled(c.kemasanJenis) || d.kemasanBawaan.jenis;
+  const jumlahKemasan = filled(c.kemasanJumlah) || String(d.kemasanBawaan.jumlah);
+  const beratKotor = filled(c.beratKotor) ? Number(c.beratKotor.replace(",", ".")) : d.beratKotorBawaan;
+  const kemasan = `${jumlahKemasan} ${jenisKemasan}`;
+  const tglMuat = new Date(d.muat);
+  return {
+    nomor_surat_jalan: nomorSuratJalan(o),
+    tanggal_kirim: tanggal(d.muat),
+    nomor_pesanan: o.id,
+    nomor_invoice: invoiceNo(o),
+
+    pengirim_nama: filled(s.business) || P("nama pabrik"),
+    pengirim_alamat: joinAlamat(s) || P("alamat pabrik"),
+    pengirim_nib: filled(s.nib) || P("NIB pabrik"),
+    pengirim_status_kb: isKb ? "Kawasan Berikat" : "Bukan Kawasan Berikat",
+    pengirim_kontak: kontak(s) || P("kontak pabrik"),
+    penerima_nama: b.nama || b.person || P("nama usaha penerima"),
+    penerima_alamat: kirim ? filled(o.address) || b.alamatUsaha || P("alamat penerima") : "Diambil sendiri di lokasi pabrik",
+    penerima_pic: b.person || b.nama || P("nama penerima"),
+    penerima_nib: b.nib || "Tidak diisi",
+    penerima_kontak: kontak({ phone: b.phone, email: b.email }) || P("kontak penerima"),
+
+    items: [
+      {
+        no: "1",
+        uraian: lot?.title ?? o.title,
+        kode_lot: o.code,
+        material: lot?.material ?? "-",
+        grade: lot?.grade ?? "-",
+        jumlah: num(o.qty),
+        satuan: o.unit,
+        kemasan,
+        berat_kg: num(beratKotor),
+      },
+    ],
+    total_kemasan: kemasan,
+    total_berat_kg: num(beratKotor),
+
+    metode_distribusi: kirim ? "Diantar pabrik, gratis" : "Ambil sendiri di pabrik",
+    ekspedisi_nama: kirim ? d.armadaNama(filled(s.business)) : "Diambil penerima",
+    nomor_resi: filled(o.resi) || nomorKirim(o),
+    jenis_kendaraan: d.kendaraan.jenis,
+    nomor_polisi: d.kendaraan.pelat,
+    pengemudi_nama: d.kendaraan.pengemudi,
+    waktu_muat: waktu(d.muat),
+    perkiraan_tiba: kirim ? waktu(d.tiba) : "Sesuai jadwal pengambilan penerima",
+    penanggung_ongkir: kirim ? "Ditanggung pabrik, gratis untuk penerima" : "Tidak ada ongkos kirim (ambil sendiri)",
+    catatan_kirim: `Barang dikemas dalam ${jenisKemasan}. Mohon periksa jumlah dan kondisi saat serah terima.`,
+
+    status_compliance: PENGELUARAN_LABEL[lockOf(o)],
+    // nama dan tanggal pemeriksaan hanya tampil bila EXIM sudah menyatakan persyaratan terpenuhi
+    exim_nama: lockOf(o) === "terpenuhi" ? filled(i.exim?.person) || d.eximNamaBawaan : "Belum diperiksa EXIM",
+    ref_dokumen_pabean: dokText(o.dokPengeluaran) || BELUM,
+    tanggal_periksa_exim: lockOf(o) === "terpenuhi" ? tanggal(new Date(tglMuat.getTime() - 24 * 3600 * 1000)) : "Belum diperiksa EXIM",
+
+    ttd_pengirim_nama: filled(s.person) || P("nama penanda tangan pabrik"),
+    ttd_pengirim_jabatan: filled(s.jabatan) || P("jabatan penanda tangan"),
+  };
+}
+
 export function buildContext(kind: DocKind, i: DocInput): Record<string, unknown> {
-  return kind === "invoice" ? invoiceContext(i) : kind === "laporan" ? laporanContext(i) : rekonContext(i);
+  return kind === "invoice" ? invoiceContext(i) : kind === "surat-jalan" ? suratJalanContext(i) : kind === "laporan" ? laporanContext(i) : rekonContext(i);
 }
 
 /** Nama berkas unduhan, mis. invoice-KN-ABC123.docx */
@@ -334,7 +404,9 @@ export type PembelianInput = {
   pembeli: { nama: string; email: string; alamat?: string };
   items: { uraian: string; qty: number; satuan: string; harga: number; nilai: number }[];
   total: number;
-  va?: string;
+  /** cara bayar dan referensi dari Midtrans */
+  metode?: string;
+  ref?: string;
   createdAt: string;
   paidAt?: string;
   statusLabel: string;
@@ -347,7 +419,8 @@ export type PembelianInput = {
 const stamp = (iso?: string) =>
   iso ? new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 const ymd = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const DEMO_NOTE = "Data contoh demo: bukan transaksi sungguhan dan tidak ada uang yang bergerak.";
+// catatan kaki dokumen: penanda mode uji Midtrans (sandbox) atau keterangan produksi
+const DEMO_NOTE = PAY_NOTE;
 
 function notaBase(i: PembelianInput) {
   return {
@@ -368,7 +441,9 @@ function notaBase(i: PembelianInput) {
     total_bayar: num(i.total),
     waktu_pesan: stamp(i.createdAt),
     waktu_bayar: i.paidAt ? stamp(i.paidAt) : "Belum dibayar",
-    nomor_va: filled(i.va) || "-",
+    // pembayaran lewat Midtrans: cara bayar sungguhan; nomor VA contoh hanya untuk simulasi
+    metode_bayar: filled(i.metode) || "Belum dibayar",
+    nomor_va: filled(i.ref) || (i.paidAt ? "-" : "Belum dibayar"),
     status_label: i.statusLabel,
     catatan_pembeli: filled(i.catatan) || "-",
     catatan_demo: DEMO_NOTE,

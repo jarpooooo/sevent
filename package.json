@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build && node scripts/fix-export-segments.mjs",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --experimental-strip-types --test app/lib/domain/*.test.mjs"
   },
   "dependencies": {
     "docx-preview": "^0.4.1",

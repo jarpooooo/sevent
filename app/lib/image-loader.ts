@@ -6,7 +6,7 @@
  */
 const WIDTHS = [256, 480, 960];
 
-/** Nama gambar duplikat yang sudah dihapus; data demo lama di localStorage masih bisa menyimpannya. */
+/** Nama gambar duplikat yang sudah dihapus; data lama masih bisa merujuknya. */
 const ALIAS: Record<string, string> = {
   "alur-umkm": "umkm",
   masuk: "umkm",

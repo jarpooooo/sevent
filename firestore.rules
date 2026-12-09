@@ -12,7 +12,7 @@ rules_version = '2';
 //                             dibaca pemilik tiket dan UMKM penyelenggara; UMKM mengonfirmasi hadir.
 //  - messages/{id}          : siapa saja boleh mengirim pesan Kontak; tidak bisa dibaca dari klien.
 //  - products/{id}          : dibaca siapa saja; hanya UMKM pemilik yang menulis.
-//  - product_orders/{id}    : Pengguna terverifikasi membuat pesanan "menunggu"; status lunas hanya dari server (webhook PJP).
+//  - product_orders/{id}    : Pengguna terverifikasi membuat pesanan "menunggu"; status lunas hanya dari server (Edge Function midtrans).
 // Catatan demo: peran dipilih pengguna saat login pertama. Untuk produksi, peran harus ditetapkan admin.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -110,14 +110,27 @@ service cloud.firestore {
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.held == 0
         && request.resource.data.stock is int && request.resource.data.stock >= 0
-        && request.resource.data.status in ['tayang', 'menunggu'];
+        // lot baru selalu menunggu EXIM; tayang hanya lewat pemeriksaan EXIM (update di bawah)
+        && request.resource.data.status == 'menunggu';
       allow update: if signedIn() && (
         (resource.data.ownerId == request.auth.uid
           && request.resource.data.ownerId == resource.data.ownerId
           && request.resource.data.held == resource.data.held
           && request.resource.data.stock is int && request.resource.data.stock >= request.resource.data.held
-          && request.resource.data.status in ['tayang', 'menunggu'])
+          && request.resource.data.status in ['tayang', 'menunggu']
+          // menayangkan lot (menunggu menjadi tayang) butuh data kepabeanan lengkap: HS Code, asal bahan, negara asal
+          && (request.resource.data.status == 'menunggu' || resource.data.status == 'tayang'
+            || (exists(/databases/$(database)/documents/lot_docs/$(slug))
+              && get(/databases/$(database)/documents/lot_docs/$(slug)).data.get('hsCode', '').size() > 0
+              && get(/databases/$(database)/documents/lot_docs/$(slug)).data.get('asalBahan', '') in ['impor', 'domestik']
+              && (get(/databases/$(database)/documents/lot_docs/$(slug)).data.get('asalBahan', '') == 'domestik'
+                || get(/databases/$(database)/documents/lot_docs/$(slug)).data.get('negaraAsal', '').size() > 0))))
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        // pabrik pemilik hanya boleh MENURUNKAN held (membatalkan pesanan lot yang belum dibayar)
+        || (resource.data.ownerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])
+          && request.resource.data.held is int
+          && request.resource.data.held >= 0 && request.resource.data.held < resource.data.held)
         || (roleOf(request.auth.uid) == 'umkm'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])
           && request.resource.data.held is int
@@ -158,14 +171,26 @@ service cloud.firestore {
         && request.resource.data.price == lotB(request.resource.data.slug).get('price', 0)
         && ((request.resource.data.price > 0 && request.resource.data.status == 0)
           || (request.resource.data.price == 0 && request.resource.data.status == 1))
+        && (request.resource.data.price == 0
+          || (request.resource.data.expiresMs is int
+            && request.resource.data.expiresMs > request.time.toMillis()
+            && request.resource.data.expiresMs <= request.time.toMillis() + 90000000))
+        && !('cancelledAt' in request.resource.data)
         && lotA(request.resource.data.slug).held == lotB(request.resource.data.slug).held + request.resource.data.qty
         && lotA(request.resource.data.slug).held <= lotB(request.resource.data.slug).stock;
       allow update: if signedIn()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['buyerId', 'sellerId', 'slug', 'qty', 'price', 'createdAt'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['buyerId', 'sellerId', 'slug', 'qty', 'price', 'createdAt',
+          'expiresMs', 'payMethod', 'payRef', 'mtTransactionId', 'mtOrderId', 'snapToken', 'refundNeeded', 'paidAt'])
         && (
-          (resource.data.buyerId == request.auth.uid
+          // batalkan pesanan yang belum dibayar: status tetap 0, stok lot kembali dalam batch yang sama
+          ((resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid)
+            && resource.data.status == 0 && !('cancelledAt' in resource.data)
+            && request.resource.data.status == 0
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelledAt', 'cancelledBy'])
+            && request.resource.data.cancelledBy in ['umkm', 'pabrik', 'otomatis']
+            && lotA(resource.data.slug).held == lotB(resource.data.slug).held - resource.data.qty)
+          || (resource.data.buyerId == request.auth.uid
             && (request.resource.data.status == resource.data.status
-              || (resource.data.status == 0 && request.resource.data.status == 1)
               // shortcut QC: UMKM boleh menyimulasikan tahap pabrik (disiapkan dan dikirim) supaya alur bisa dicoba tanpa akun pabrik
               || ((resource.data.status == 1 || resource.data.status == 2) && request.resource.data.status == resource.data.status + 1)
               || (resource.data.status == 3 && request.resource.data.status == 4)
@@ -175,7 +200,7 @@ service cloud.firestore {
               || ((resource.data.status == 1 || resource.data.status == 2) && request.resource.data.status == resource.data.status + 1)
               || (resource.data.status == 4 && request.resource.data.status == 5)))
           || (isAdmin()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt', 'receivedBy', 'receivedAt']))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'receivedBy', 'receivedAt']))
         );
       allow delete: if false;
     }
@@ -228,7 +253,7 @@ service cloud.firestore {
 
     // Tiket. Kode receipt = id dokumen. Dibaca pembeli, UMKM penyelenggara (ownerId), dan Admin.
     // Tiket dan kenaikan `sold` workshop harus ditulis dalam satu batch (getAfter), jadi kuota tidak bisa dilewati.
-    // shortcut: pembayaran masih simulasi di klien, jadi pembeli sendiri yang menandai tiketnya "lunas" (tanpa server PJP).
+    // pembayaran lewat Midtrans: status lunas hanya ditulis server, bukan pembeli.
     match /workshop_tickets/{code} {
       function wsB(id) {
         return get(/databases/$(database)/documents/workshops/$(id)).data;
@@ -258,13 +283,9 @@ service cloud.firestore {
         (resource.data.userId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && request.resource.data.status == 'dibatalkan'
-          && resource.data.status in ['menunggu', 'terdaftar', 'lunas']
+          && resource.data.status in ['menunggu', 'terdaftar']
           && wsA(resource.data.workshopId).sold == wsB(resource.data.workshopId).sold - 1)
-        // pembeli menandai pembayaran simulasi
-        || (resource.data.userId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt'])
-          && resource.data.status == 'menunggu' && request.resource.data.status == 'lunas'
-          && request.time.toMillis() < resource.data.get('expiresMs', 9999999999999))
+        // status lunas hanya ditulis server (Edge Function midtrans, service account) setelah Midtrans mengonfirmasi
         // UMKM penyelenggara: konfirmasi hadir, atau membatalkan saat workshop dihapus atau tiket lewat batas bayar
         || (resource.data.ownerId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
@@ -319,7 +340,7 @@ service cloud.firestore {
     }
 
     // Pesanan produk. Harga diambil dari dokumen produk. Pesanan dan penahan stok (`held`) harus satu batch (getAfter).
-    // shortcut: pembayaran simulasi di klien, jadi pembeli sendiri yang menandai "lunas" (tanpa server PJP).
+    // pembayaran lewat Midtrans: status lunas hanya ditulis server, bukan pembeli.
     match /product_orders/{orderId} {
       function prB(id) {
         return get(/databases/$(database)/documents/products/$(id)).data;
@@ -351,11 +372,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && resource.data.status == 'menunggu' && request.resource.data.status == 'dibatalkan'
           && prA(resource.data.productId).held == prB(resource.data.productId).held - resource.data.qty)
-        // pembeli menandai pembayaran simulasi
-        || (resource.data.buyerId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt'])
-          && resource.data.status == 'menunggu' && request.resource.data.status == 'lunas'
-          && request.time.toMillis() < resource.data.get('expiresMs', 9999999999999))
+        // status lunas hanya ditulis server (Edge Function midtrans, service account) setelah Midtrans mengonfirmasi
         // pembeli mengonfirmasi pesanan diterima
         || (resource.data.buyerId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'receivedAt'])
@@ -404,6 +421,43 @@ service cloud.firestore {
         && rev(request.resource.data.reviewId).productId == request.resource.data.productId
         && ((request.resource.data.role == 'penjual' && rev(request.resource.data.reviewId).sellerId == request.auth.uid)
           || (request.resource.data.role == 'pembeli' && rev(request.resource.data.reviewId).buyerId == request.auth.uid))
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120;
+      allow update, delete: if false;
+    }
+
+    // Ulasan lot (UMKM ke pabrik): dibaca siapa saja. Satu ulasan per pesanan lot (id dokumen = id pesanan), hanya dari UMKM
+    // pembeli yang pesanannya sudah diterima (status 4) atau selesai (5). Tidak bisa diubah atau dihapus.
+    match /lot_reviews/{id} {
+      function lord(oid) {
+        return get(/databases/$(database)/documents/orders/$(oid)).data;
+      }
+      allow read: if true;
+      allow create: if signedIn()
+        && roleOf(request.auth.uid) == 'umkm'
+        && request.resource.data.buyerId == request.auth.uid
+        && id == request.resource.data.orderId
+        && lord(request.resource.data.orderId).buyerId == request.auth.uid
+        && lord(request.resource.data.orderId).slug == request.resource.data.lotSlug
+        && lord(request.resource.data.orderId).sellerId == request.resource.data.sellerId
+        && lord(request.resource.data.orderId).status >= 4
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() >= 10 && request.resource.data.text.size() <= 800
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120;
+      allow update, delete: if false;
+    }
+
+    // Balasan ulasan lot: pabrik pemilik lot dan UMKM pemilik ulasan saling menjawab. Dibaca siapa saja, tidak bisa diubah.
+    match /lot_review_replies/{id} {
+      function lrev(rid) {
+        return get(/databases/$(database)/documents/lot_reviews/$(rid)).data;
+      }
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && lrev(request.resource.data.reviewId).lotSlug == request.resource.data.lotSlug
+        && ((request.resource.data.role == 'pabrik' && lrev(request.resource.data.reviewId).sellerId == request.auth.uid)
+          || (request.resource.data.role == 'umkm' && lrev(request.resource.data.reviewId).buyerId == request.auth.uid))
         && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600
         && request.resource.data.name is string && request.resource.data.name.size() <= 120;
       allow update, delete: if false;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CLOUD } from "../../lib/cloud/config";
 import { makeDataStore } from "../../lib/cloud/store";
 import { type Account, readSession, type Role } from "../auth/session";
 
@@ -14,7 +13,7 @@ export const SEKTOR_LABEL: Record<Exclude<SektorPabrik, "">, string> = {
 };
 
 /**
- * Data profil yang diisi pengguna. Disimpan di browser (demo tanpa server); berkas hanya dicatat namanya.
+ * Data profil yang diisi pengguna, tersimpan di dokumen `profiles/{uid}`; berkas bukti hanya dicatat namanya.
  * Semua field baru opsional supaya profil lama tetap valid. Tidak ada isian bawaan untuk NPWP, nomor izin,
  * kantor pabean, atau rekening: kolom itu kosong sampai diisi, dan dokumen menandainya "menunggu".
  */
@@ -84,81 +83,41 @@ export type Profil = {
     eximNama?: string;
     eximJabatan?: string;
   };
-  /** rekening pencairan dana ke pabrik (diisi pabrik, dipakai PJP saat settlement) */
+  /** rekening pencairan dana ke pabrik (diisi pabrik, dipakai Kainara saat pencairan) */
   rekening?: { bank: string; nomor: string; atasNama: string };
 };
 
-/* ---- mode Firebase: satu dokumen profiles/{uid} per akun (pemilik dan Admin yang boleh membaca) ---- */
+/* ---- satu dokumen profiles/{uid} per akun (pemilik dan Admin yang boleh membaca) ---- */
 type ProfilDoc = Profil & { uid: string };
 const profilStore = makeDataStore<ProfilDoc>({
   cloud: { collection: "profiles", idField: "uid", scope: (s) => (s?.uid ? [["__name__", "==", s.uid]] : null) },
 });
 
-const key = (r: Role) => `kn-profil-v1-${r}`;
-const subs = new Set<() => void>();
-const cache = new Map<string, { raw: string | null; val: Profil | null }>();
-
-export function readProfil(role: Role): Profil | null {
-  if (typeof window === "undefined") return null;
-  const raw = window.localStorage.getItem(key(role));
-  const c = cache.get(role);
-  if (c && c.raw === raw) return c.val;
-  let val: Profil | null = null;
-  try {
-    val = raw ? (JSON.parse(raw) as Profil) : null;
-  } catch {
-    val = null;
-  }
-  cache.set(role, { raw, val });
-  return val;
+export function saveProfil(_role: Role, p: Profil) {
+  const uid = readSession()?.uid;
+  if (uid) profilStore.write([{ ...p, uid }]);
 }
 
-export function saveProfil(role: Role, p: Profil) {
-  if (CLOUD) {
-    const uid = readSession()?.uid;
-    if (uid) profilStore.write([{ ...p, uid }]);
-    return;
-  }
-  window.localStorage.setItem(key(role), JSON.stringify(p));
-  subs.forEach((f) => f());
-}
+/** Profil akun yang sedang masuk, tanpa hook (untuk menyalin identitas usaha ke data lot). */
+export const readProfil = (): Profil | null => (profilStore.ready() ? (profilStore.read()[0] ?? null) : null);
 
-function subscribe(cb: () => void) {
-  subs.add(cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    subs.delete(cb);
-    window.removeEventListener("storage", cb);
-  };
-}
-
-/** undefined = belum hidrasi, null = belum pernah disimpan. */
-export function useProfil(role: Role): Profil | null | undefined {
-  const local = useSyncExternalStore(
-    subscribe,
-    () => readProfil(role),
+/** undefined = belum dimuat, null = belum pernah disimpan. */
+export function useProfil(_role: Role): Profil | null | undefined {
+  return useSyncExternalStore(
+    profilStore.subscribe,
+    () => (profilStore.ready() ? (profilStore.read()[0] ?? null) : undefined),
     () => undefined,
   );
-  const cloud = useSyncExternalStore(
-    CLOUD ? profilStore.subscribe : noSubscribe,
-    () => (CLOUD ? (profilStore.ready() ? (profilStore.read()[0] ?? null) : undefined) : undefined),
-    () => undefined,
-  );
-  return CLOUD ? cloud : local;
 }
 
-const noSubscribe = () => () => undefined;
-
-/** Admin (mode Firebase): semua profil usaha, untuk panel verifikasi. */
+/** Semua profil usaha, untuk panel verifikasi Admin. */
 const allProfilStore = makeDataStore<ProfilDoc>({
   cloud: { collection: "profiles", idField: "uid", scope: (s) => (s?.role === "admin" ? [] : null) },
 });
 const NO_PROFILS: ProfilDoc[] = [];
-export const useAllProfils = (): ProfilDoc[] =>
-  useSyncExternalStore(CLOUD ? allProfilStore.subscribe : noSubscribe, CLOUD ? allProfilStore.read : () => NO_PROFILS, () => NO_PROFILS);
+export const useAllProfils = (): ProfilDoc[] => useSyncExternalStore(allProfilStore.subscribe, allProfilStore.read, () => NO_PROFILS);
 /** Admin menyimpan status verifikasi sebuah profil (hanya kolom approvedAt, revisionNote, submittedAt yang diterima aturan). */
 export function adminSaveProfil(uid: string, p: Profil) {
-  if (!CLOUD) return;
   allProfilStore.write([{ ...p, uid }, ...allProfilStore.read().filter((d) => d.uid !== uid)]);
 }
 
@@ -176,41 +135,7 @@ export const isKawasanBerikat = (p?: { kawasanBerikat?: boolean; nomorIzinKB?: s
   p?.kawasanBerikat ?? Boolean(p?.nomorIzinKB?.trim());
 
 /** Isian awal: profil tersimpan, atau data akun. NPWP, nomor izin, kantor pabean, dan rekening tidak pernah diisi bawaan. */
-/**
- * Isi contoh untuk akun demo, supaya isian turunan (prefill, dokumen) bisa dicoba tanpa mengetik dulu.
- * Semua nilai ini rekaan: nomor izin, NPWP, dan rekening hanya contoh, bukan data nyata.
- */
-function demoExtra(a: Account): Partial<Profil> {
-  if (a.provider !== "demo") return {};
-  if (a.role === "pabrik") {
-    return {
-      npwp: "000000000000000",
-      pabrik: {
-        sektor: "hilir",
-        kawasanBerikat: true,
-        jenisSisa: "perca cutting denim",
-        nomorIzinKB: "CONTOH-KB-01",
-        kantorPabean: "KPPBC contoh Yogyakarta",
-        picNama: "Joko Susilo",
-        picTelepon: "0813 9876 0001",
-        jamAmbil: "Senin sampai Jumat, 08.00 sampai 15.00",
-        eximNama: "Rina Kusuma",
-        eximJabatan: "Staf EXIM",
-      },
-      rekening: { bank: "Bank contoh", nomor: "1234567890", atasNama: "CV Contoh Tekstil" },
-    };
-  }
-  if (a.role === "umkm") {
-    return {
-      usaha: { jenis: "Konveksi rumahan", produk: "Tas dan aksesori", lamaTahun: "4", pekerja: "3", akun: "@sarijahit" },
-      needs: { fabric: "denim, katun polos", minSize: "20 cm", monthlyKg: "40", budget: "500000" },
-    };
-  }
-  return {};
-}
-
 export function initialProfil(a: Account, saved: Profil | null): Profil {
-  const demo = a.provider === "demo";
   const base: Profil = {
     person: a.name,
     business: a.business,
@@ -220,9 +145,8 @@ export function initialProfil(a: Account, saved: Profil | null): Profil {
     docs: [],
     jabatan: a.jabatan,
     email: a.email,
-    kota: demo ? (a.address.split(",").pop()?.trim() ?? "") : "",
+    kota: "",
     provinsi: a.province,
-    ...demoExtra(a),
   };
   return saved ? { ...base, ...saved } : base;
 }

@@ -11,7 +11,6 @@ import { removeBukti, saveBukti } from "./bukti";
 import { Field, Grid, Section, Select } from "./FormParts";
 import ProfilHero from "./ProfilHero";
 import SectionNav, { type NavItem } from "./SectionNav";
-import { CLOUD } from "../../lib/cloud/config";
 import { notify } from "../notif/store";
 import {
   emailValid,
@@ -241,9 +240,7 @@ export default function ProfilForm({
           ? saved?.approvedAt
             ? "Tersimpan. Karena data verifikasi berubah, akunmu diperiksa ulang oleh Admin."
             : "Tersimpan. Admin akan memeriksa data terbaru."
-          : CLOUD
-            ? "Profil tersimpan di akunmu."
-            : "Profil tersimpan di browser ini.",
+          : "Profil tersimpan di akunmu.",
     );
   };
 
@@ -566,7 +563,7 @@ export default function ProfilForm({
 
       {/* ---------- Rekening pencairan (pabrik) ---------- */}
       {isPabrik && (
-        <Section id="rekening" icon={Landmark} done={cRek.done} total={cRek.total} seed={13} title="Rekening pencairan dana" desc="Setelah barang diterima, PJP meneruskan dana ke rekening ini. Di demo tidak ada uang yang bergerak.">
+        <Section id="rekening" icon={Landmark} done={cRek.done} total={cRek.total} seed={13} title="Rekening pencairan dana" desc="Rekening tujuan pencairan dana penjualan. Pencairan dilakukan Kainara setelah barang diterima.">
           <Grid>
             <Field label="Bank" error={errs.bank} htmlFor={fid("bank")}>
               <input id={fid("bank")} className={inputBox} placeholder="Contoh: Bank Mandiri" value={f.rekening?.bank ?? ""} onChange={(e) => setRek("bank", e.target.value, "bank")} aria-invalid={!!errs.bank} />

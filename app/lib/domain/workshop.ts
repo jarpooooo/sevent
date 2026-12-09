@@ -7,7 +7,7 @@ export type WorkshopStatus = "buka" | "tutup";
 
 export type Workshop = {
   id: string;
-  /** pemilik: uid UMKM, atau "umkm-demo" untuk akun demo */
+  /** pemilik: uid UMKM */
   ownerId: string;
   /** nama penyelenggara (nama usaha UMKM) */
   organizer: string;
@@ -50,8 +50,9 @@ export type WorkshopTicket = {
   note: string;
   status: TicketStatus;
   createdAt: string;
-  /** virtual account PJP (simulasi) untuk tiket berbayar */
-  va?: string;
+  /** cara bayar dan referensi dari Midtrans, diisi server saat pembayaran lunas */
+  payMethod?: string;
+  payRef?: string;
   paidAt?: string;
   /** batas bayar (ms sejak epoch) untuk tiket berbayar yang menunggu; lewat batas, tiket dibatalkan */
   expiresMs?: number;

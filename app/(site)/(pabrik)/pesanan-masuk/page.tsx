@@ -3,7 +3,7 @@ import PesananMasukView from "../../../features/pabrik/PesananMasukView";
 
 export const metadata: Metadata = {
   title: "Pesanan masuk | Kainara",
-  description: "Pesanan UMKM atas lot pabrikmu. Demo, data contoh.",
+  description: "Pesanan UMKM atas lot pabrikmu.",
 };
 
 export default function PesananMasukPage() {

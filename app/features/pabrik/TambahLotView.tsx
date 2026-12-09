@@ -1,5 +1,6 @@
 "use client";
 
+import { bukaKalender } from "../../components/ui/kalender";
 import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -16,14 +17,14 @@ import { assessGrade, type GradeMeasure, gradeLine } from "../../lib/domain/grad
 import { num, rupiah } from "../../lib/format";
 import { uploadMediaImage } from "../../lib/supabase-storage";
 import { customsComplete, EMPTY_CUSTOMS, saveLotCustoms } from "./lotdoc";
+import { useKepabeanan, useRiwayatExim } from "../exim/lot-exim";
 import FotoSlot from "./FotoSlot";
 import VideoField from "../../components/ui/VideoField";
-import KanalJual, { KANAL_AWAL, type Kanal, kanalErrors, kanalHarga, kanalLabel } from "./KanalJual";
-import { CLOUD } from "../../lib/cloud/config";
+import NegaraSelect from "../../components/ui/NegaraSelect";
+import KanalJual, { KANAL_AWAL, type Kanal, kanalErrors } from "./KanalJual";
 import { readSession } from "../auth/session";
 import { useProfil } from "../akun/profil";
 import { saveCloudLot } from "../umkm/katalog/lots-cloud";
-import { addLot } from "./lots-store";
 import { useAkses } from "../auth/akses";
 import { AksesBanner } from "../workshop/ui";
 
@@ -52,14 +53,31 @@ const ukur = (s: string) => {
   return s.trim() && Number.isFinite(v) ? v : undefined;
 };
 
-function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
+/** Satu isian: label, kolom, lalu pesan galat berikut konteksnya tepat di bawah kolom. */
+function Field({
+  label, children, className = "", error, fid,
+}: { label: string; children: React.ReactNode; className?: string; error?: string; fid?: string }) {
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`}>
+    <div id={fid} className={`flex scroll-mt-28 flex-col gap-1.5 ${className}`}>
       <span className="text-[12px] font-medium text-text-muted">{label}</span>
       {children}
+      {error && (
+        <p role="alert" className="text-[13px] leading-[17px] text-text-soft">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
+
+/** Kode batch otomatis: dua huruf bahan, lalu penanda unik dari waktu dan angka acak. */
+const kodeBatch = (material: string, seed: string) =>
+  seed ? `${material.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase()}-${seed}` : "";
+const newSeed = () => `${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 4)}`.toUpperCase();
+
+type Galat = Partial<Record<"bahan" | "p" | "l" | "m" | "w" | "pct" | "grade" | "berat" | "moq" | "lokasi" | "foto", string>>;
+/** Urutan isian seperti di halaman, dipakai untuk melompat ke isian pertama yang belum benar. */
+const URUT: (keyof Galat | "harga")[] = ["bahan", "p", "l", "m", "w", "pct", "grade", "berat", "moq", "lokasi", "foto", "harga"];
 
 const panelIn = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } } };
 
@@ -92,7 +110,12 @@ export default function TambahLotView() {
   const profil = useProfil("pabrik");
   const router = useRouter();
 
-  const [kode, setKode] = useState("KN-BTG-0412 (contoh demo)");
+  // penanda kode batch dibuat setelah tampil di browser, supaya sama dengan hasil render awal
+  const [seed, setSeed] = useState("");
+  useEffect(() => {
+    const t = window.setTimeout(() => setSeed(newSeed()), 0);
+    return () => window.clearTimeout(t);
+  }, []);
   const [bahan, setBahan] = useState("Perca katun polos");
   const [category, setCategory] = useState<Category>("Sisa potongan");
   const [material, setMaterial] = useState<Material>("Katun");
@@ -106,7 +129,7 @@ export default function TambahLotView() {
   const [moq, setMoq] = useState("5 kg");
   const [lokasi, setLokasi] = useState("Kab. Bantul, DI Yogyakarta");
   const [kanal, setKanal] = useState<Kanal>(KANAL_AWAL);
-  const [kanalTried, setKanalTried] = useState(false);
+  const [tried, setTried] = useState(false);
   // Foto bukti (4 slot) dan thumbnail pratinjau. Kosong dulu: kotak placeholder, lalu tombol pilih foto.
   const [fotos, setFotos] = useState<(string | null)[]>([null, null, null, null]);
   const [thumb, setThumb] = useState<string | null>(null);
@@ -118,7 +141,13 @@ export default function TambahLotView() {
   const [sent, setSent] = useState(false);
   // Data kepabeanan lot (opsional di sini; bisa dilengkapi lagi dari detail pesanan). Tidak ada isian bawaan.
   const [kb, setKb] = useState<LotCustoms>(EMPTY_CUSTOMS);
-  const setK = <K extends keyof LotCustoms>(k: K, v: LotCustoms[K]) => setKb((p) => ({ ...p, [k]: v }));
+  // HS Code, negara asal, asal bahan, dan jenis kemasan terisi dari pemeriksaan EXIM sebelumnya (lot lolos terakhir)
+  const riwayat = useRiwayatExim(material);
+  const { nilai: kbEff, diisiOtomatis, sentuh } = useKepabeanan(kb, riwayat);
+  const setK = <K extends keyof LotCustoms>(k: K, v: LotCustoms[K]) => {
+    sentuh(k);
+    setKb((p) => ({ ...p, [k]: v }));
+  };
   const setKDok = (k: "jenis" | "nomor" | "tanggal", v: string) => setKb((p) => ({ ...p, dokPemasukan: { ...p.dokPemasukan, [k]: v } }));
 
   const kg = digits(berat) || 25;
@@ -137,8 +166,32 @@ export default function TambahLotView() {
   const graded = gradeAB || nilai.result === "connect";
   const grade: Grade = gradeAB ? (nilai.result as Grade) : gradeCde;
   const connect = isMaterialConnect({ category, grade });
-  const codeShort = kode.replace(/\s*\(contoh demo\)\s*$/i, "");
+  const codeShort = kodeBatch(material, seed);
   const moqKg = digits(moq) || 5;
+
+  // Isian wajib. Pesannya hanya tampil setelah tombol kirim ditekan, tepat di bawah isian yang bersangkutan.
+  const galat: Galat = {};
+  if (!bahan.trim()) galat.bahan = "Isi nama bahan, misalnya Perca katun polos. Nama ini tampil di katalog UMKM.";
+  if (ukuran.shape === "potongan") {
+    if (pj == null || pj <= 0) galat.p = "Isi panjang bidang utuh terbesar dalam cm, misalnya 35. Dipakai untuk menentukan grade.";
+    if (lb == null || lb <= 0) galat.l = "Isi lebar bidang utuh terbesar dalam cm, misalnya 35. Dipakai untuk menentukan grade.";
+  } else {
+    if (ukur(ukuran.m) == null) galat.m = "Isi panjang kain utuh dalam meter, misalnya 2,5. Dipakai untuk menentukan grade.";
+    if (ukur(ukuran.w) == null) galat.w = "Isi lebar efektif sebagai persen dari lebar asli, misalnya 80.";
+  }
+  const pctV = ukur(ukuran.pct);
+  if (pctV == null) galat.pct = "Isi persen luas yang layak dipakai, misalnya 90.";
+  else if (pctV < 0 || pctV > 100) galat.pct = "Isi angka 0 sampai 100. Persen ini bagian kain yang masih layak pakai.";
+  if (nilai.result === "tahan") galat.grade = "Grade belum bisa ditetapkan karena lot ditahan. Periksa lagi cacat dan kontaminasi di atas sebelum mengirim.";
+  if (digits(berat) <= 0) galat.berat = "Isi berat total lot dalam kg, misalnya 300 kg.";
+  if (digits(moq) <= 0) galat.moq = "Isi minimal pembelian dalam kg, misalnya 5 kg.";
+  else if (digits(berat) > 0 && digits(moq) > digits(berat)) galat.moq = `Minimal pembelian tidak boleh lebih besar dari berat total (${num(digits(berat))} kg).`;
+  const lokasiBagian = lokasi.split(",").map((x) => x.trim()).filter(Boolean);
+  if (lokasiBagian.length < 2) galat.lokasi = "Isi kabupaten atau kota, lalu provinsi, dipisah koma. Contoh: Kab. Bantul, DI Yogyakarta.";
+  if (!fotos[0]) galat.foto = "Unggah foto seluruh lot. UMKM melihat foto ini sebelum membeli.";
+  const galatHarga = kanalErrors(kanal, connect);
+  const tampil: Galat = tried ? galat : {};
+  const jumlahGalat = Object.keys(galat).length + Object.keys(galatHarga).length;
 
   const toggleCheck = (i: number) => setChecks((c) => c.map((v, k) => (k === i ? !v : v)));
 
@@ -176,76 +229,61 @@ export default function TambahLotView() {
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    if (!graded) {
-      document.getElementById(`${id}-grade`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    setTried(true);
+    const pertama = URUT.find((k) => (k === "harga" ? galatHarga.harga : galat[k]));
+    if (pertama) {
+      const el = document.getElementById(`${id}-${pertama}`);
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+      el?.querySelector<HTMLElement>("input:not([type=file]), select")?.focus({ preventScroll: true });
       return;
     }
-    setKanalTried(true);
-    if (Object.keys(kanalErrors(kanal, connect)).length) {
-      document.getElementById(`${id}-kanal`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const uid = readSession()?.uid;
+    const photo = thumbUrl ?? fotos[0]!;
+    if (!codeShort) return; // kode batch dibuat sesaat setelah halaman tampil
+    if (!uid) {
+      setFotoErr("Masuk dulu sebagai pabrik untuk menambah lot.");
       return;
     }
-    if (!fotos[0]) {
-      setFotoErr("Tambahkan minimal foto seluruh lot sebelum dikirim.");
-      document.getElementById(`${id}-bukti`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if ([photo, fotos[1], fotos[2], fotos[3]].some((u) => u && (u.startsWith("blob:") || u.startsWith("data:")))) {
+      setFotoErr("Foto belum tersimpan di penyimpanan online. Periksa koneksi lalu unggah ulang.");
       return;
     }
-    if (CLOUD) {
-      const uid = readSession()?.uid;
-      const photo = thumbUrl ?? fotos[0]!;
-      if (!uid) {
-        setFotoErr("Masuk dulu sebagai pabrik untuk menambah lot.");
-        return;
-      }
-      if ([photo, fotos[1], fotos[2], fotos[3]].some((u) => u && (u.startsWith("blob:") || u.startsWith("data:")))) {
-        setFotoErr("Foto belum tersimpan di penyimpanan online. Periksa koneksi lalu unggah ulang.");
-        return;
-      }
-      const title = bahan.trim() || "Lot baru";
-      const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "lot"}-${Date.now().toString(36)}`;
-      const [kota, ...sisa] = lokasi.split(",").map((x) => x.trim()).filter(Boolean);
-      const belum = "Belum diisi pabrik";
-      saveCloudLot({
-        slug,
-        code: codeShort || slug.toUpperCase().slice(-6),
-        title,
-        category,
-        material,
-        grade,
-        unit: "kg",
-        moq: moqKg,
-        stock: kg,
-        capacity: kg,
-        origin: (kota ?? "").replace(/^(Kab\.|Kabupaten|Kota)\s+/i, ""),
-        province: sisa.join(", "),
-        model: "tetap",
-        ...(connect ? {} : { price: digits(kanal.harga) }),
-        photo,
-        ...(video ? { video } : {}),
-        ...(fotos[1] || fotos[2] || fotos[3]
-          ? { gallery: { ...(fotos[1] ? { tekstur: fotos[1] } : {}), ...(fotos[2] ? { skala: fotos[2] } : {}), ...(fotos[3] ? { kode: fotos[3] } : {}) } }
-          : {}),
-        focus: "50% 50%",
-        alt: `Foto lot ${title}`,
-        spec: { jenis: title, komposisi: belum, ukuran: belum, warna: belum, kondisi: belum, kontaminasi: belum },
-        notes: `Lot ${category.toLowerCase()} ${material.toLowerCase()} grade ${grade} dari pabrik.`,
-        ownerId: uid,
-        ownerName: profil?.business || readSession()?.name || "",
-        status: "tayang",
-        held: 0,
-      });
-      saveLotCustoms(slug, kb);
-    } else {
-      const created = addLot({
-        name: bahan.trim() || "Lot baru",
-        code: codeShort,
-        channel: kanalLabel(connect),
-        price: kanalHarga(kanal, connect),
-        stock: kg,
-        capacity: kg,
-      });
-      saveLotCustoms(created.id, kb);
-    }
+    const title = bahan.trim() || "Lot baru";
+    const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "lot"}-${Date.now().toString(36)}`;
+    const [kota, ...sisa] = lokasi.split(",").map((x) => x.trim()).filter(Boolean);
+    const belum = "Belum diisi pabrik";
+    saveCloudLot({
+      slug,
+      code: codeShort,
+      title,
+      category,
+      material,
+      grade,
+      unit: "kg",
+      moq: moqKg,
+      stock: kg,
+      capacity: kg,
+      origin: (kota ?? "").replace(/^(Kab\.|Kabupaten|Kota)\s+/i, ""),
+      province: sisa.join(", "),
+      model: "tetap",
+      ...(connect ? {} : { price: digits(kanal.harga) }),
+      photo,
+      ...(video ? { video } : {}),
+      ...(fotos[1] || fotos[2] || fotos[3]
+        ? { gallery: { ...(fotos[1] ? { tekstur: fotos[1] } : {}), ...(fotos[2] ? { skala: fotos[2] } : {}), ...(fotos[3] ? { kode: fotos[3] } : {}) } }
+        : {}),
+      focus: "50% 50%",
+      alt: `Foto lot ${title}`,
+      spec: { jenis: title, komposisi: belum, ukuran: belum, warna: belum, kondisi: belum, kontaminasi: belum },
+      notes: `Lot ${category.toLowerCase()} ${material.toLowerCase()} grade ${grade} dari pabrik.`,
+      ownerId: uid,
+      ownerName: profil?.business || readSession()?.name || "",
+      // lot baru menunggu EXIM; tayang di katalog UMKM setelah EXIM pabrik meloloskannya
+      status: "menunggu",
+      held: 0,
+      createdAt: new Date().toISOString(),
+    });
+    saveLotCustoms(slug, kbEff);
     setSent(true);
     window.setTimeout(() => router.push("/lot-saya"), 1400);
   };
@@ -274,9 +312,14 @@ export default function TambahLotView() {
             disabled={sent}
             className="h-[45px] shrink-0 rounded-[2px] bg-brand px-[22px] text-[14px] font-medium text-surface transition-colors hover:bg-brand-hover disabled:opacity-70"
           >
-            {sent ? "Terkirim, dibuka di Lot saya" : "Kirim untuk diperiksa"}
+            {sent ? "Terkirim ke EXIM, dibuka di Lot saya" : "Kirim untuk diperiksa"}
           </motion.button>
         </motion.header>
+        {tried && jumlahGalat > 0 && (
+          <p role="alert" className="mt-4 text-[13px] text-text-soft">
+            {jumlahGalat} isian belum lengkap. Pesannya ada tepat di bawah tiap isian yang perlu diperbaiki.
+          </p>
+        )}
 
         <motion.div
           initial="hidden"
@@ -290,10 +333,13 @@ export default function TambahLotView() {
               <h2 className="text-[18px] font-medium">Data lot</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Kode batch">
-                  <input className={inputBox} value={kode} onChange={(e) => setKode(e.target.value)} aria-label="Kode batch" />
+                  <input className={`${inputBox} cursor-not-allowed select-none bg-line/50 tabular-nums text-text-muted`} value={codeShort} disabled aria-label="Kode batch" aria-describedby={`${id}-kode`} />
+                  <p id={`${id}-kode`} className="text-[13px] leading-[17px] text-text-muted">
+                    Dibuat otomatis dan unik untuk lot ini. Tidak perlu diisi.
+                  </p>
                 </Field>
-                <Field label="Nama bahan">
-                  <input className={inputBox} value={bahan} onChange={(e) => setBahan(e.target.value)} aria-label="Nama bahan" />
+                <Field label="Nama bahan" fid={`${id}-bahan`} error={tampil.bahan}>
+                  <input className={inputBox} value={bahan} onChange={(e) => setBahan(e.target.value)} aria-label="Nama bahan" aria-invalid={!!tampil.bahan} />
                 </Field>
               </div>
 
@@ -380,25 +426,25 @@ export default function TambahLotView() {
                 <div className="grid gap-4 sm:grid-cols-3">
                   {ukuran.shape === "potongan" ? (
                     <>
-                      <Field label="Bidang utuh terbesar, panjang (cm)">
-                        <input className={inputBox} value={ukuran.p} onChange={(e) => setU("p", e.target.value)} inputMode="decimal" aria-label="Panjang bidang utuh terbesar dalam cm" />
+                      <Field label="Bidang utuh terbesar, panjang (cm)" fid={`${id}-p`} error={tampil.p}>
+                        <input className={inputBox} value={ukuran.p} onChange={(e) => setU("p", e.target.value)} inputMode="decimal" aria-label="Panjang bidang utuh terbesar dalam cm" aria-invalid={!!tampil.p} />
                       </Field>
-                      <Field label="Bidang utuh terbesar, lebar (cm)">
-                        <input className={inputBox} value={ukuran.l} onChange={(e) => setU("l", e.target.value)} inputMode="decimal" aria-label="Lebar bidang utuh terbesar dalam cm" />
+                      <Field label="Bidang utuh terbesar, lebar (cm)" fid={`${id}-l`} error={tampil.l}>
+                        <input className={inputBox} value={ukuran.l} onChange={(e) => setU("l", e.target.value)} inputMode="decimal" aria-label="Lebar bidang utuh terbesar dalam cm" aria-invalid={!!tampil.l} />
                       </Field>
                     </>
                   ) : (
                     <>
-                      <Field label="Panjang kain utuh (m)">
-                        <input className={inputBox} value={ukuran.m} onChange={(e) => setU("m", e.target.value)} inputMode="decimal" aria-label="Panjang kain utuh dalam meter" />
+                      <Field label="Panjang kain utuh (m)" fid={`${id}-m`} error={tampil.m}>
+                        <input className={inputBox} value={ukuran.m} onChange={(e) => setU("m", e.target.value)} inputMode="decimal" aria-label="Panjang kain utuh dalam meter" aria-invalid={!!tampil.m} />
                       </Field>
-                      <Field label="Lebar efektif (% lebar asli)">
-                        <input className={inputBox} value={ukuran.w} onChange={(e) => setU("w", e.target.value)} inputMode="decimal" aria-label="Lebar efektif dalam persen lebar asli" />
+                      <Field label="Lebar efektif (% lebar asli)" fid={`${id}-w`} error={tampil.w}>
+                        <input className={inputBox} value={ukuran.w} onChange={(e) => setU("w", e.target.value)} inputMode="decimal" aria-label="Lebar efektif dalam persen lebar asli" aria-invalid={!!tampil.w} />
                       </Field>
                     </>
                   )}
-                  <Field label="Luas layak pakai (%)">
-                    <input className={inputBox} value={ukuran.pct} onChange={(e) => setU("pct", e.target.value)} inputMode="decimal" aria-label="Persentase luas layak pakai" />
+                  <Field label="Luas layak pakai (%)" fid={`${id}-pct`} error={tampil.pct}>
+                    <input className={inputBox} value={ukuran.pct} onChange={(e) => setU("pct", e.target.value)} inputMode="decimal" aria-label="Persentase luas layak pakai" aria-invalid={!!tampil.pct} />
                   </Field>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
@@ -420,6 +466,11 @@ export default function TambahLotView() {
                   {nilai.result === "tahan" && ". Lot belum bisa dijual atau disalurkan sampai lolos pemeriksaan."}
                   {nilai.result === "belum" && ". Lengkapi ukuran dan luas layak pakai sebelum mengirim."}
                 </p>
+                {tampil.grade && (
+                  <p id={`${id}-grade-err`} role="alert" className="-mt-2 text-[13px] leading-[17px] text-text-soft">
+                    {tampil.grade}
+                  </p>
+                )}
               </fieldset>
               {graded && (
                 <p className="-mt-2 text-[13px] text-text-muted">
@@ -428,14 +479,14 @@ export default function TambahLotView() {
                 </p>
               )}
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Berat total">
-                  <input className={inputBox} value={berat} onChange={(e) => setBerat(e.target.value)} aria-label="Berat total" inputMode="numeric" />
+                <Field label="Berat total" fid={`${id}-berat`} error={tampil.berat}>
+                  <input className={inputBox} value={berat} onChange={(e) => setBerat(e.target.value)} aria-label="Berat total" inputMode="numeric" aria-invalid={!!tampil.berat} />
                 </Field>
-                <Field label={connect ? "Minimal pengambilan" : "MOQ per pembelian"}>
-                  <input className={inputBox} value={moq} onChange={(e) => setMoq(e.target.value)} aria-label={connect ? "Minimal pengambilan" : "MOQ per pembelian"} inputMode="numeric" />
+                <Field label={connect ? "Minimal pengambilan" : "MOQ per pembelian"} fid={`${id}-moq`} error={tampil.moq}>
+                  <input className={inputBox} value={moq} onChange={(e) => setMoq(e.target.value)} aria-label={connect ? "Minimal pengambilan" : "MOQ per pembelian"} inputMode="numeric" aria-invalid={!!tampil.moq} />
                 </Field>
-                <Field label="Lokasi pabrik">
-                  <input className={inputBox} value={lokasi} onChange={(e) => setLokasi(e.target.value)} aria-label="Lokasi pabrik" />
+                <Field label="Lokasi pabrik" fid={`${id}-lokasi`} error={tampil.lokasi}>
+                  <input className={inputBox} value={lokasi} onChange={(e) => setLokasi(e.target.value)} aria-label="Lokasi pabrik" aria-invalid={!!tampil.lokasi} />
                 </Field>
               </div>
             </motion.section>
@@ -447,7 +498,7 @@ export default function TambahLotView() {
                 Foto ini tampil di halaman lot. UMKM melihat kondisi bahan sebelum membeli.
               </p>
 
-              <ul id={`${id}-bukti`} className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+              <ul id={`${id}-foto`}className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
                 {FOTO.map((f, i) => (
                   <li key={f.label} className="min-w-0">
                     <FotoSlot label={f.label} hint={f.hint} url={fotos[i]} onFile={(file) => setFoto(i, file)} onClear={() => clearFoto(i)} />
@@ -455,7 +506,7 @@ export default function TambahLotView() {
                 ))}
               </ul>
               <p role="alert" className="min-h-4 text-[13px] leading-4 text-text-soft">
-                {fotoErr}
+                {fotoErr || tampil.foto}
               </p>
 
               <VideoField label="Video lot" hint="Tunjukkan tumpukan dari dekat, mp4, webm, atau mov" value={video} onChange={setVideo} folder="lots" />
@@ -488,23 +539,26 @@ export default function TambahLotView() {
             </motion.section>
 
             {/* Harga dan jalur distribusi */}
-            <motion.div variants={panelIn} id={`${id}-kanal`}>
-              <KanalJual k={kanal} connect={connect} onChange={setKanal} errors={kanalTried ? kanalErrors(kanal, connect) : {}} />
+            <motion.div variants={panelIn} id={`${id}-harga`} className="scroll-mt-28">
+              <KanalJual k={kanal} connect={connect} onChange={setKanal} errors={tried ? galatHarga : {}} />
             </motion.div>
 
             {/* Data kepabeanan */}
             <motion.section variants={panelIn} aria-label="Data kepabeanan lot" className={`${panel} flex flex-col gap-5 p-[25px]`}>
               <h2 className="text-[18px] font-medium">Data kepabeanan lot</h2>
               <p className="text-[13px] text-text-muted">
-                Dipakai di laporan pendukung kepabeanan. Boleh dikosongkan dulu; EXIM mengonfirmasi, dan HS Code atau negara asal tidak pernah terisi otomatis.
+                Dipakai di laporan pendukung kepabeanan. Boleh dikosongkan dulu; EXIM mengonfirmasi.
+                {riwayat
+                  ? ` HS Code, negara asal, asal bahan, dan jenis kemasan terisi dari pemeriksaan EXIM sebelumnya (lot ${riwayat.dari}). Periksa lagi, dan ubah yang berbeda untuk lot ini.`
+                  : " Belum ada pemeriksaan EXIM sebelumnya yang bisa dipakai untuk mengisi otomatis."}
               </p>
               <div>
                 <span className="block text-[12px] font-medium text-text-muted">Data minimal untuk dokumen</span>
                 <ul aria-label="Kelengkapan data minimal" className="mt-2 flex gap-1.5">
                   {[
-                    ["HS Code", !!kb.hsCode.trim()],
-                    ["Negara asal", !!kb.negaraAsal.trim()],
-                    ["Asal bahan", !!kb.asalBahan],
+                    ["HS Code", !!kbEff.hsCode.trim()],
+                    ["Negara asal", !!kbEff.negaraAsal.trim()],
+                    ["Asal bahan", !!kbEff.asalBahan],
                   ].map(([t, ok], i) => (
                     <motion.li
                       key={t as string}
@@ -522,25 +576,36 @@ export default function TambahLotView() {
                   ))}
                 </ul>
                 <p className="mt-2 text-[13px] text-text-muted">
-                  {customsComplete(kb) ? "Data minimal lengkap." : "Tiga ubin hijau berarti HS Code, negara asal, dan asal bahan sudah diisi."}
+                  {customsComplete(kbEff) ? "Data minimal lengkap." : "Tiga ubin hijau berarti HS Code, negara asal, dan asal bahan sudah diisi."}
                 </p>
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="HS Code">
-                  <input className={inputBox} value={kb.hsCode} onChange={(e) => setK("hsCode", e.target.value)} aria-label="HS Code" inputMode="numeric" />
+                  <input
+                    className={`${inputBox} cursor-not-allowed select-none bg-line/50 tabular-nums text-text-muted`}
+                    value={kbEff.hsCode}
+                    disabled
+                    aria-label="HS Code"
+                    aria-describedby={`${id}-hs`}
+                  />
+                  <p id={`${id}-hs`} className="text-[13px] leading-[17px] text-text-muted">
+                    {diisiOtomatis("hsCode")
+                      ? `Dari pemeriksaan EXIM sebelumnya (lot ${riwayat?.dari}). Tidak bisa diubah di sini.`
+                      : "Diisi EXIM saat memeriksa lot. Belum ada riwayat untuk bahan ini."}
+                  </p>
                 </Field>
                 <Field label="Negara asal">
-                  <input className={inputBox} value={kb.negaraAsal} onChange={(e) => setK("negaraAsal", e.target.value)} aria-label="Negara asal" />
+                  <NegaraSelect value={kbEff.negaraAsal} onChange={(v) => setK("negaraAsal", v)} />
                 </Field>
                 <Field label="Asal bahan">
-                  <select className={inputBox} value={kb.asalBahan} onChange={(e) => setK("asalBahan", e.target.value as LotCustoms["asalBahan"])} aria-label="Asal bahan">
+                  <select className={inputBox} value={kbEff.asalBahan} onChange={(e) => setK("asalBahan", e.target.value as LotCustoms["asalBahan"])} aria-label="Asal bahan">
                     <option value="">Pilih</option>
                     <option value="domestik">Domestik</option>
                     <option value="impor">Impor</option>
                   </select>
                 </Field>
                 <Field label="Jenis kemasan">
-                  <input className={inputBox} value={kb.kemasanJenis} onChange={(e) => setK("kemasanJenis", e.target.value)} aria-label="Jenis kemasan" placeholder="Contoh: karung" />
+                  <input className={inputBox} value={kbEff.kemasanJenis} onChange={(e) => setK("kemasanJenis", e.target.value)} aria-label="Jenis kemasan" placeholder="Contoh: karung" />
                 </Field>
                 <Field label="Jumlah kemasan">
                   <input className={inputBox} value={kb.kemasanJumlah} onChange={(e) => setK("kemasanJumlah", e.target.value.replace(/\D/g, ""))} aria-label="Jumlah kemasan" inputMode="numeric" />
@@ -555,7 +620,7 @@ export default function TambahLotView() {
                   <input className={inputBox} value={kb.dokPemasukan.nomor} onChange={(e) => setKDok("nomor", e.target.value)} aria-label="Nomor dokumen pemasukan" />
                 </Field>
                 <Field label="Tanggal">
-                  <input type="date" className={inputBox} value={kb.dokPemasukan.tanggal} onChange={(e) => setKDok("tanggal", e.target.value)} aria-label="Tanggal dokumen pemasukan" />
+                  <input type="date" onClick={bukaKalender} className={inputBox} value={kb.dokPemasukan.tanggal} onChange={(e) => setKDok("tanggal", e.target.value)} aria-label="Tanggal dokumen pemasukan" />
                 </Field>
               </div>
             </motion.section>
@@ -631,7 +696,7 @@ export default function TambahLotView() {
             <div className="mt-4">
               <span className="block text-[12px] font-medium text-text-muted">Status halaman</span>
               <ol className="mt-2 flex gap-1">
-                {(["Draf", "Dikirim", "Diperiksa Kami", "Tayang"] as const).map((s, i) => {
+                {(["Draf", "Dikirim", "Diperiksa EXIM", "Tayang"] as const).map((s, i) => {
                   const done = i < 2 || (sent && i === 2);
                   return (
                     <li
@@ -647,7 +712,7 @@ export default function TambahLotView() {
                 })}
               </ol>
               <p className="mt-4 text-[12px] text-text-muted">
-                Kami memeriksa foto dan data sebelum lot tayang. Pemeriksaan biasanya satu hari kerja, contoh demo.
+                Lot tayang di katalog UMKM setelah EXIM pabrik memeriksa data kepabeanannya dan meloloskannya, di menu Pemeriksaan EXIM.
               </p>
             </div>
 
@@ -660,7 +725,7 @@ export default function TambahLotView() {
                   exit={{ opacity: 0 }}
                   className="mt-4 text-[13px] text-text-soft"
                 >
-                  Lot terkirim. Kami membukanya di Lot saya dengan status Menunggu pemeriksaan.
+                  Lot terkirim ke EXIM. Lot saya menampilkannya dengan status Menunggu EXIM sampai diloloskan.
                 </motion.p>
               )}
             </AnimatePresence>
@@ -668,7 +733,6 @@ export default function TambahLotView() {
         </motion.div>
 
         <div className="flex items-center justify-between gap-4 pt-10">
-          <p className="text-[12px] text-text-muted">Nama pabrik, lot, harga, dan stok adalah contoh demo untuk mock up.</p>
           <Link href="/lot-saya" className="flex items-center gap-1.5 text-[13px] font-medium text-brand hover:text-brand-hover">
             <Icon name="arrow-left" size={14} />
             Kembali ke Lot saya
