@@ -119,9 +119,6 @@ export async function cancelLotOrder(id: string, by: "umkm" | "pabrik" | "otomat
   }
 }
 
-/** Pesanan lot yang masih menunggu bayar untuk satu lot (dari daftar yang sudah dimuat). */
-export const openOrdersOfLot = (slug: string) => read().filter((o) => o.slug === slug && isOpenOrder(o));
-
 /** Batalkan otomatis pesanan lot yang lewat batas bayar. Dijaga agar tidak berulang/loop bila sedang berjalan atau gagal. */
 export async function expireLotOrders(): Promise<number> {
   const s = readSession();

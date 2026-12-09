@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   output: "export",
   // Dipakai data contoh bertanggal: HTML statis dan hidrasi pertama memakai tanggal build yang sama
   env: { BUILD_TIME: String(Date.now()) },

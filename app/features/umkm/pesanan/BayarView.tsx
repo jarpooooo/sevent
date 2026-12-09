@@ -31,7 +31,7 @@ export default function BayarView() {
         <div className="mx-auto flex max-w-page flex-col items-start gap-4 px-5 pb-24 pt-12 sm:px-10 lg:px-16">
           <h1 className="font-display text-[clamp(32px,4vw,44px)] leading-[1.1] tracking-[-0.03em]">Pesanan tidak ditemukan</h1>
           <p className="max-w-[520px] text-[15px] leading-[22px] text-text-muted">
-            Pesanan demo hanya tersimpan di browser tempat kamu membuatnya. Mulai lagi dari katalog.
+            Nomor pesanan salah, atau pesanan ini bukan milik akunmu. Mulai lagi dari katalog.
           </p>
           <Link href="/katalog" className="rounded-[2px] bg-brand px-6 py-3.5 text-[14px] font-medium text-surface hover:bg-brand-hover">
             Buka katalog
@@ -98,7 +98,7 @@ export default function BayarView() {
               ) : (
                 <>
                   <p className="text-[14px] leading-[20px] text-text-muted">
-                    Menunggu pembayaran. Midtrans mengabari Kainara begitu dana masuk, dan Kainara memeriksa tanda tangannya sebelum mengubah status.
+                    Menunggu pembayaran. Midtrans mengabari Kainara begitu dana masuk, lalu status pesananmu berubah sendiri.
                   </p>
                   <div className="flex flex-wrap items-center gap-4">
                     <MidtransButton kind="lot" id={o.id} onSuccess={() => router.push(`/pesanan-saya/berhasil?id=${encodeURIComponent(o.id)}`)} />

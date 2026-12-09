@@ -118,7 +118,7 @@ function PratinjauPembelian({ id, jenis }: { id: string; jenis: PembelianKind })
 
   if (!hydrated || me === undefined || role === undefined || sesi === undefined) return <PageSkeleton />;
   if (!dok || (!admin && !penjual && (!me || dok.buyerId !== me.id))) {
-    return <Kosong t="Dokumen tidak ditemukan" d="Nota dan tiket hanya bisa dibuka oleh pembelinya atau penyelenggara workshop, di browser tempat pembelian dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
+    return <Kosong t="Dokumen tidak ditemukan" d="Nota dan tiket hanya bisa dibuka oleh pembelinya atau penyelenggara workshop." href="/pembelian" cta="Ke Pembelian saya" />;
   }
   if (dok.waiting) {
     return <Kosong t="Dokumen belum terbit" d="Nota dan tiket terbit setelah pembayaran diterima." href={`/pembayaran?jenis=${sale === "workshop" ? "tiket" : "produk"}&id=${id}`} cta="Bayar sekarang" />;
@@ -196,7 +196,7 @@ function PratinjauPeserta({ id }: { id: string }) {
   const back = admin ? `/admin/workshop/detail?id=${encodeURIComponent(id)}` : `/kelola-workshop/peserta?id=${encodeURIComponent(id)}`;
   if (!hydrated || s === undefined || role === undefined) return <PageSkeleton />;
   if (!w || (!admin && w.ownerId !== (s?.uid ?? ""))) {
-    return <Kosong t="Dokumen tidak ditemukan" d="Daftar peserta hanya bisa dibuka UMKM pemilik workshop, di browser tempat workshop dibuat." href="/kelola-workshop" cta="Ke daftar workshop" />;
+    return <Kosong t="Dokumen tidak ditemukan" d="Daftar peserta hanya bisa dibuka UMKM pemilik workshop." href="/kelola-workshop" cta="Ke daftar workshop" />;
   }
   const spec = DOC_SPECS["daftar-peserta"];
   const mine = tickets.filter((t) => t.workshopId === w.id);
@@ -243,7 +243,7 @@ function PratinjauOrder() {
   const kinds = docsFor(role);
   const kind = (kinds.find((k) => k === jenis) ?? kinds[0]) as DocKind | undefined;
   const msg = !order
-    ? { t: "Pesanan tidak ditemukan", d: "Pesanan demo hanya tersimpan di browser tempat UMKM membuatnya." }
+    ? { t: "Pesanan tidak ditemukan", d: "Nomor pesanan salah, atau pesanan ini bukan untuk akunmu." }
     : !kind
       ? { t: "Tidak ada dokumen untuk perananmu", d: "Peranmu tidak punya akses ke dokumen pesanan." }
       : null;

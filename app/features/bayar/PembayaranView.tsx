@@ -38,7 +38,7 @@ export default function PembayaranView() {
 
   if (!hydrated || session === undefined || !ready) return <PageSkeleton />;
   if (!p || !kind || p.buyerId !== session?.uid) {
-    return <Missing title="Tagihan tidak ditemukan" text="Tagihan hanya bisa dibuka pembelinya, di browser tempat pesanan dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
+    return <Missing title="Tagihan tidak ditemukan" text="Tagihan hanya bisa dibuka oleh pembelinya." href="/pembelian" cta="Ke Pembelian saya" />;
   }
   const done = `/pembayaran/berhasil?jenis=${payParam(kind)}&id=${p.id}`;
   const habis = !p.paid && !p.cancelled && !!p.expiresMs && nowMs >= p.expiresMs;

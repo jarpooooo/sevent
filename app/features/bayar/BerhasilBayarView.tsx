@@ -51,7 +51,7 @@ export default function BerhasilBayarView() {
 
   if (!hydrated || session === undefined || !ready || (p && !p.paid && syncing)) return <PageSkeleton />;
   if (!p || !kind || p.buyerId !== session?.uid) {
-    return <Missing title="Nota tidak ditemukan" text="Nota hanya bisa dibuka pembelinya, di browser tempat pesanan dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
+    return <Missing title="Nota tidak ditemukan" text="Nota hanya bisa dibuka oleh pembelinya." href="/pembelian" cta="Ke Pembelian saya" />;
   }
   const docs: { jenis: DokJenis }[] =
     kind === "workshop"

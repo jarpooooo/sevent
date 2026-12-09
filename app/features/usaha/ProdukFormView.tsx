@@ -44,7 +44,7 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
   const fid = (k: string) => `${id}-${k}`;
   const router = useRouter();
   const seller = useUmkmName();
-  const profil = useProfil("umkm");
+  const profil = useProfil();
   // alamat pengambilan awal dari alamat usaha di profil UMKM (bila produk baru)
   const alamatUsaha = profil ? [profil.address, profil.kota].map((x) => (x ?? "").trim()).filter(Boolean).join(", ") : "";
   const [specRows, setSpecRows] = useState<{ id: number; k: string; v: string }[]>(() => (initial.specs ?? []).map((x, i) => ({ id: i, k: x.k, v: x.v })));

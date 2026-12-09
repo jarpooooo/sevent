@@ -23,7 +23,7 @@ export function useAkses(): Akses {
   const role = useRole();
   const email = useAkunTerverifikasi();
   const usaha = role === "umkm" || role === "pabrik";
-  const profil = useProfil(usaha ? role : "umkm");
+  const profil = useProfil();
   const admin: boolean | null | undefined = !usaha ? null : profil === undefined ? undefined : !!profil?.approvedAt;
   if (email === undefined || admin === undefined) return { email, admin, ok: undefined, tahan: null };
   const tahan = !email ? "email" : admin === false ? "admin" : null;

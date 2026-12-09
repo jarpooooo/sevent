@@ -70,7 +70,7 @@ export default function ProfilView() {
   const role = useRole();
   const a = useAccount();
   const router = useRouter();
-  const saved = useProfil(role ?? "umkm");
+  const saved = useProfil();
   if (!role || !a || saved === undefined) return null; // dijaga RoleGuard, tunggu hidrasi
 
   const onLogout = async () => {

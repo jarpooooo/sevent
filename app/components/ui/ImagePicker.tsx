@@ -53,7 +53,7 @@ export default function ImagePicker({
     if (!res.ok) return onError(res.error);
     if (res.via !== "supabase") return onError("Foto belum bisa tersimpan di penyimpanan online. Periksa koneksi lalu coba lagi.");
     onChange(res.url);
-    onError(res.via === "supabase" ? "Foto tersimpan di Supabase Storage." : "");
+    onError("Foto tersimpan.");
   };
 
   return (

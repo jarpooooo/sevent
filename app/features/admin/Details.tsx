@@ -30,7 +30,7 @@ import { back, Card, Kv, PageHead, StatusEditor } from "./ui";
 
 const NotFound = ({ href, label }: { href: string; label: string }) => (
   <div className="flex flex-col items-start gap-4">
-    <PageHead title="Tidak ditemukan" desc="Data ini tidak ada di browser ini." />
+    <PageHead title="Tidak ditemukan" desc="Data ini tidak ditemukan. Mungkin sudah dihapus atau alamatnya salah." />
     {back(href, label)}
   </div>
 );

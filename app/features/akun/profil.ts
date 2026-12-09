@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { makeDataStore } from "../../lib/cloud/store";
-import { type Account, readSession, type Role } from "../auth/session";
+import { type Account, readSession } from "../auth/session";
 
 /** Kegiatan usaha pabrik menurut kelompok industri (Hulu: benang, Antara: kain, Hilir: garmen). */
 export type SektorPabrik = "" | "hulu" | "antara" | "hilir";
@@ -93,7 +93,7 @@ const profilStore = makeDataStore<ProfilDoc>({
   cloud: { collection: "profiles", idField: "uid", scope: (s) => (s?.uid ? [["__name__", "==", s.uid]] : null) },
 });
 
-export function saveProfil(_role: Role, p: Profil) {
+export function saveProfil(p: Profil) {
   const uid = readSession()?.uid;
   if (uid) profilStore.write([{ ...p, uid }]);
 }
@@ -102,7 +102,7 @@ export function saveProfil(_role: Role, p: Profil) {
 export const readProfil = (): Profil | null => (profilStore.ready() ? (profilStore.read()[0] ?? null) : null);
 
 /** undefined = belum dimuat, null = belum pernah disimpan. */
-export function useProfil(_role: Role): Profil | null | undefined {
+export function useProfil(): Profil | null | undefined {
   return useSyncExternalStore(
     profilStore.subscribe,
     () => (profilStore.ready() ? (profilStore.read()[0] ?? null) : undefined),

@@ -107,7 +107,7 @@ function ThumbButton({ url, onFile }: { url: string | null; onFile: (f: File | u
 
 export default function TambahLotView() {
   const id = useId();
-  const profil = useProfil("pabrik");
+  const profil = useProfil();
   const router = useRouter();
 
   // penanda kode batch dibuat setelah tampil di browser, supaya sama dengan hasil render awal

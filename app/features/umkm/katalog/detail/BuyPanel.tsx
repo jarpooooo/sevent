@@ -151,7 +151,7 @@ export default function BuyPanel({ lot }: { lot: Lot }) {
         </dl>
       )}
       <p className="mt-3 text-[13px] text-text-muted">
-        {connect ? "Ambil sendiri atau diantar pabrik dipilih saat checkout, dua-duanya gratis. Tanpa pembayaran." : "Ambil sendiri atau diantar pabrik dipilih saat checkout, dua-duanya gratis."}
+        Ambil sendiri atau diantar pabrik dipilih saat checkout, dua-duanya gratis.
       </p>
 
       <motion.div whileTap={{ scale: 0.99 }} className="mt-5">

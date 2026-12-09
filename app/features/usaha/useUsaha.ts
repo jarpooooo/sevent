@@ -16,7 +16,7 @@ export function useOwnerId() {
 /** Nama usaha UMKM untuk workshop, produk, invoice, dan laporan: profil tersimpan, lalu data akun. */
 export function useUmkmName() {
   const account = useAccount();
-  const profil = useProfil("umkm");
+  const profil = useProfil();
   return profil?.business || account?.business || account?.name || "UMKM";
 }
 

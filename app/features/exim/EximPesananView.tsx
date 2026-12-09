@@ -298,7 +298,7 @@ export default function EximPesananView() {
   if (!ready && !o) return <PageSkeleton />;
   if (!o) {
     return (
-      <PabrikPage label="Pesanan tidak ditemukan" title="Pesanan tidak ditemukan" desc="Pesanan demo hanya tersimpan di browser tempat UMKM membuatnya." note="Demo.">
+      <PabrikPage label="Pesanan tidak ditemukan" title="Pesanan tidak ditemukan" desc="Nomor pesanan salah, atau pesanan ini bukan untuk akunmu." note="Demo.">
         <Link href="/pemeriksaan-exim" className="text-[14px] font-medium text-brand underline underline-offset-4">
           Kembali ke pemeriksaan EXIM
         </Link>

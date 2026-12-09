@@ -29,7 +29,7 @@ export default function LaporanView() {
   const sales = useMySales();
   const owner = useOwnerId();
   const usaha = useUmkmName();
-  const profil = useProfil("umkm");
+  const profil = useProfil();
   const account = useAccount();
   const pct = `${Math.round(UMKM_COMMISSION_RATE * 100)}%`;
 
@@ -57,7 +57,7 @@ export default function LaporanView() {
       label="Laporan penghasilan"
       title="Laporan penghasilan"
       desc={`Rekap penjualan workshop dan produk, sudah dengan komisi platform ${pct}. Pilih sumber dan periode, periksa pratinjaunya, lalu unduh PDF atau DOCX.`}
-      note="Laporan rancangan dari transaksi demo di browser ini. Bukan dokumen pajak; konsultasikan pelaporan pajak dengan pihak berwenang."
+      note="Laporan ini rancangan dan bukan dokumen pajak. Untuk pelaporan pajak, tanyakan ke kantor pajak atau konsultan."
       action={
         <Link href={`/pendapatan?sumber=${sumber}`} className="flex items-center gap-1.5 self-start text-[14px] font-medium text-brand hover:text-brand-hover sm:self-auto">
           <Icon name="arrow-left" size={14} />

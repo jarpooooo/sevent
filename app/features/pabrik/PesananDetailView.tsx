@@ -252,7 +252,7 @@ export default function PabrikPesananDetailView() {
   const o = useOrder(id);
   if (!o) {
     return (
-      <PabrikPage label="Pesanan tidak ditemukan" title="Pesanan tidak ditemukan" desc="Pesanan demo hanya tersimpan di browser tempat UMKM membuatnya." note="Demo.">
+      <PabrikPage label="Pesanan tidak ditemukan" title="Pesanan tidak ditemukan" desc="Nomor pesanan salah, atau pesanan ini bukan untuk akunmu." note="Demo.">
         <Link href="/pesanan-masuk" className="text-[14px] font-medium text-brand underline underline-offset-4">
           Kembali ke pesanan masuk
         </Link>

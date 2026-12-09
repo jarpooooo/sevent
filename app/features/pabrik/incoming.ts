@@ -57,7 +57,7 @@ const fromOrder = (o: Order, lots: { slug: string; grade: Grade }[]): Incoming =
 export function useIncoming(): Incoming[] {
   const orders = useOrders();
   const lots = useMyLots();
-  const profil = useProfil("pabrik");
+  const profil = useProfil();
   useSellerSnapshot(profil ?? null);
   // pabrik menyalin profilnya ke tiap pesanannya (sekali), supaya UMKM dan Admin bisa membuat dokumen
   // tanpa membaca profil pabrik. Berkas bukti usaha tidak ikut disalin.

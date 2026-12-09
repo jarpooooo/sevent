@@ -117,7 +117,7 @@ export default function MasukView() {
       const r = await m.cloudLogin(a.email, DEMO_PW);
       if (r.role !== target) {
         await m.cloudSignOut();
-        setNote(`Akun ${a.label} demo belum aktif di Firebase (peran akun: ${r.role}).`);
+        setNote(`Akun demo ${a.label} belum siap dipakai. Coba akun demo lain.`);
         setBusy(false);
         return;
       }

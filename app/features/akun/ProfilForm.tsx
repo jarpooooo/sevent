@@ -227,7 +227,7 @@ export default function ProfilForm({
       const fields = Array.from(new Set([...(saved?.perubahan?.fields ?? []), ...changed]));
       next = { ...next, perubahan: { at: now, fields }, ...(saved?.approvedAt ? { approvedAt: undefined, submittedAt: now } : {}) };
     }
-    saveProfil(role, next);
+    saveProfil(next);
     setF(next);
     if (!simple(kind) && (verify || changed.length)) {
       const siapa = f.business.trim() || f.person.trim() || "Akun";
@@ -691,8 +691,8 @@ export default function ProfilForm({
                 </span>
                 <span className="text-[12px] leading-[15px] text-text-muted">
                   {isPabrik
-                    ? "Salinan NIB, NPWP, izin Kawasan Berikat (bila berlaku), atau foto gudang dan area sortir pabrik. JPG, PNG, atau PDF. Di demo ini berkas disimpan di browser ini agar Admin bisa memeriksanya."
-                    : "Foto tempat produksi, hasil kerajinan, katalog produk, akun usaha, atau salinan NIB. JPG, PNG, atau PDF. Di demo ini berkas disimpan di browser ini agar Admin bisa memeriksanya."}
+                    ? "Salinan NIB, NPWP, izin Kawasan Berikat (bila berlaku), atau foto gudang dan area sortir pabrik. JPG, PNG, atau PDF. Hanya kamu dan Admin yang bisa membukanya."
+                    : "Foto tempat produksi, hasil kerajinan, katalog produk, akun usaha, atau salinan NIB. JPG, PNG, atau PDF. Hanya kamu dan Admin yang bisa membukanya."}
                 </span>
                 <input
                   id={fid("docs")}
@@ -734,7 +734,7 @@ export default function ProfilForm({
           id="dokumen"
         icon={FileText}
           title="Kelengkapan data untuk dokumen"
-          desc={'Invoice komersial, laporan kepabeanan, dan lembar rekonsiliasi memakai data di atas. Data yang kosong tertulis "menunggu" di dokumen, bukan angka karangan.'}
+          desc={'Invoice komersial, laporan kepabeanan, dan lembar rekonsiliasi memakai data di atas. Data yang kosong tertulis "menunggu" di dokumen.'}
         >
           <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
             {ready.map(([t, ok]) => (

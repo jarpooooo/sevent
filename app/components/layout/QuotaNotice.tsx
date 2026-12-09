@@ -21,7 +21,7 @@ export default function QuotaNotice() {
   return (
     <div role="status" className="fixed inset-x-0 top-0 z-[150] flex items-center justify-center gap-3 bg-warn-soft px-4 py-2.5 text-center text-[13px] leading-5 text-text print:hidden">
       <span>
-        <strong className="font-semibold">Batas baca harian server tercapai.</strong> Data belum bisa dimuat. Coba lagi sekitar pukul 15.00 WIB, kuotanya kembali sendiri.
+        <strong className="font-semibold">Kuota harian server sudah habis.</strong> Data belum bisa dimuat. Coba lagi sekitar pukul 15.00 WIB, kuotanya kembali sendiri.
       </span>
       <button type="button" onClick={() => setOn(false)} className="shrink-0 rounded-[2px] px-2 py-1 text-[12px] font-medium underline underline-offset-4 hover:bg-card/60">
         Tutup

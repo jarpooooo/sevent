@@ -14,7 +14,6 @@ import { usePabrikAnalytics } from "./chart/usePabrikAnalytics";
 
 const W = "110px minmax(0,1.4fr) 150px 100px 130px 160px 150px 160px";
 const PCT = `${Math.round(MARKETPLACE_CUT_RATE * 100)}%`;
-const when = waktu;
 
 /** 98 ubin untuk pabrik + 2 ubin untuk marketplace = 100 ubin, mewakili satu penjualan. */
 function Ubin() {
@@ -208,7 +207,7 @@ export default function PendapatanPabrikView() {
                   <span className="flex flex-col">
                     <span className="font-medium">{r.title}</span>
                     <span className="text-[12px] text-text-muted">
-                      {r.buyerName ?? "UMKM"}, {when(r.paidAt ?? r.createdAt)}
+                      {r.buyerName ?? "UMKM"}, {waktu(r.paidAt ?? r.createdAt)}
                     </span>
                   </span>
                   <span className="text-[13px] text-text-muted">{r.category}</span>

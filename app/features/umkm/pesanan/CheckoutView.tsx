@@ -13,7 +13,7 @@ import { isMaterialConnect, type Lot } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
 import { isUnoptimizedImg, safeImg } from "../../../lib/media";
 import { useProfil, phoneValid, type Profil } from "../../akun/profil";
-import { useAccount, useRole } from "../../auth/session";
+import { useAccount } from "../../auth/session";
 import { etaOf } from "./eta";
 import { lotHref, useLotBySlug, useLotsReady } from "../katalog/lots-cloud";
 import { addOrder, type Pickup, useAvailable } from "./orders";
@@ -330,8 +330,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
 /** Lot dan jumlah dibaca dari query string di klien supaya halaman checkout bisa di-export secara statis. */
 export default function CheckoutView() {
   const params = useSearchParams();
-  const role = useRole();
-  const saved = useProfil(role ?? "umkm");
+  const saved = useProfil();
   const slug = params.get("lot");
   const qty = Number(params.get("qty")) || 0;
   const ready = useLotsReady();

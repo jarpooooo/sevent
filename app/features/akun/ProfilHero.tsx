@@ -20,7 +20,7 @@ const PHOTO: Record<Role, { src: string; pos: string; alt: string }> = {
 
 const ROLE_NOTE: Record<Role, string> = {
   umkm: "Semakin lengkap, semakin mudah pabrik dan admin memercayai pesananmu.",
-  pabrik: "Data ini tercetak di invoice dan laporan kepabeanan. Yang kosong tertulis \"menunggu\", bukan angka karangan.",
+  pabrik: "Data ini tercetak di invoice dan laporan kepabeanan. Yang kosong tertulis \"menunggu\".",
   admin: "Nama dan jabatan tercetak di kolom tanda tangan dokumen.",
   pengguna: "Nama dan email ini tercetak di receipt workshop.",
 };

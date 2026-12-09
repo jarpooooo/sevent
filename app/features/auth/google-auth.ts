@@ -121,9 +121,9 @@ export function authErrorMessage(e: unknown): string {
     case "auth/popup-blocked":
       return "Browser memblokir jendela pop-up. Mengalihkan ke halaman masuk Google...";
     case "auth/operation-not-allowed":
-      return "Metode masuk ini belum diaktifkan di Firebase Console (Authentication, Sign-in method).";
+      return "Cara masuk ini belum bisa dipakai. Pilih cara lain atau hubungi admin Kainara.";
     case "auth/unauthorized-domain":
-      return "Domain ini belum terdaftar di Authorized domains Firebase Auth.";
+      return "Masuk dari alamat situs ini belum diizinkan. Hubungi admin Kainara.";
     case "auth/network-request-failed":
       return "Koneksi internet terganggu saat menghubungi Google. Coba lagi.";
     case "auth/account-exists-with-different-credential":
@@ -143,7 +143,7 @@ export function authErrorMessage(e: unknown): string {
     case "auth/user-disabled":
       return "Akun ini dinonaktifkan.";
     case "permission-denied":
-      return "Aturan Firestore menolak penyimpanan profil. Coba lagi.";
+      return "Profilmu belum bisa disimpan. Coba lagi, atau hubungi admin Kainara bila masih gagal.";
     default:
       return "Belum berhasil masuk. Coba lagi.";
   }

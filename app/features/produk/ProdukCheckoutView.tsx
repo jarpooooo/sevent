@@ -33,7 +33,7 @@ export default function ProdukCheckoutView() {
   const hydrated = useHydrated();
   const orders = NO_ORDERS; // stok sudah ada di produk.held
   const { product: p, pending } = useProductById(id);
-  const profil = useProfil("pengguna");
+  const profil = useProfil();
   const [shipping, setShipping] = useState<ShippingKind>("jne");
   const alamatProfil = profil ? [profil.address, profil.kota, profil.provinsi, profil.kodePos].map((x) => (x ?? "").trim()).filter(Boolean).join(", ") : "";
   const [alamatUbah, setAlamatUbah] = useState<string | null>(null);

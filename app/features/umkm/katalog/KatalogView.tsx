@@ -30,7 +30,7 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   connect: {
     place: "DI Yogyakarta",
     title: "Perca gratis",
-    text: "Perca Grade C, D, dan E serta potongan campuran, disalurkan gratis (Rp0) langsung dari pabrik ke UMKM pengolah. Tanpa pembayaran dan diantar pabrik.",
+    text: "Perca Grade C, D, dan E serta potongan campuran. Gratis (Rp0) dan diantar langsung oleh pabrik ke UMKM pengolah.",
   },
 };
 
