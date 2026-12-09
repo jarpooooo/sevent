@@ -44,7 +44,7 @@ export default function CtaFooter() {
                   transition={{ duration: 0.45, ease: EASE, delay: reduce ? 0 : i * 0.08 }}
                 >
                   {line}
-                </motion.span>
+                </motion.span>{" "}
               </span>
             ))}
           </h2>

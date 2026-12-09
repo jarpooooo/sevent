@@ -290,7 +290,8 @@ export default function StickyScrollStory({
         {/* Konten: intro, cerita, penutup */}
         <div className="absolute inset-x-0 bottom-0 top-[72px]">
           <StoryItem index={0} total={total} progress={scrollYProgress} reduce={reduce}>
-            <h1 aria-label={introTitle} className="flex items-center justify-center">
+            <h1 className="flex items-center justify-center">
+              <span className="sr-only">{introTitle}, sisa kain pabrik untuk UMKM penjahit</span>
               <KainaraHeroWordmark intro={intro} />
             </h1>
           </StoryItem>
@@ -314,7 +315,7 @@ export default function StickyScrollStory({
             <h2 className="font-display text-[clamp(25px,4.5vw,60px)] leading-[0.98] tracking-[-0.04em]">
               {finale.title.map((l) => (
                 <span key={l} className="block">
-                  {l}
+                  {l}{" "}
                 </span>
               ))}
             </h2>

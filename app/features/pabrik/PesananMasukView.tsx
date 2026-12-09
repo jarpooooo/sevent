@@ -39,7 +39,7 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   berbayar: {
     place: "Grade A dan B, berbayar",
     title: "Pesanan berbayar",
-    text: "UMKM membayar lewat Midtrans. Setelah pembayaran masuk, siapkan barang, lalu tandai siap diambil atau dikirim. Potongan marketplace 2% diambil dari penjualan pabrik.",
+    text: "UMKM membayar lewat Midtrans. Setelah pembayaran masuk, siapkan barang, lalu tandai siap diambil atau dikirim. Potongan marketplace 5% diambil dari penjualan pabrik.",
   },
   free: {
     place: "Grade C, D, dan E, Perca gratis",
@@ -50,7 +50,7 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
 
 function Action({ o }: { o: Incoming }) {
   if (o.batal) return <span className="text-[13px] text-text-muted">Dibatalkan, stok kembali</span>;
-  if (o.status === 5) return <span className="text-[13px] text-text-muted">{o.gratis ? "Selesai, tanpa potongan marketplace" : "Potongan marketplace 2% tercatat"}</span>;
+  if (o.status === 5) return <span className="text-[13px] text-text-muted">{o.gratis ? "Selesai, tanpa potongan marketplace" : "Potongan marketplace 5% tercatat"}</span>;
   if (o.status === 4) return <span className="text-[13px] text-text-muted">Masa komplain 48 jam</span>;
   if (o.status === 3) {
     return (

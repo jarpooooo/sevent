@@ -161,7 +161,7 @@ function RingkasanKeuangan({ rows, tab }: { rows: BarisPesanan[]; tab: string })
   const menunggu = hitung.filter((r) => r.menunggu).reduce((n, r) => n + r.total, 0);
   const komisi = hitung.reduce((n, r) => n + r.komisi, 0);
   const gratis = rows.filter((r) => r.dihitung && r.total === 0).length;
-  const komisiHint = tab === "lot" ? "2% dari penjualan pabrik yang sudah dibayar" : tab === "produk" ? "5% dari penjualan UMKM yang sudah dibayar" : "2% penjualan pabrik dan 5% penjualan UMKM, yang sudah dibayar";
+  const komisiHint = tab === "lot" ? "5% dari penjualan pabrik yang sudah dibayar" : tab === "produk" ? "5% dari penjualan UMKM yang sudah dibayar" : "5% dari setiap transaksi yang sudah dibayar";
   const kartu = [
     { k: "Nilai pesanan", v: rupiah(nilai), h: `${num(hitung.length)} pesanan${gratis ? `, ${num(gratis)} gratis (Rp0)` : ""}, tanpa yang batal` },
     { k: "Sudah dibayar", v: rupiah(dibayar), h: `${num(hitung.filter((r) => r.dibayar).length)} pesanan dibayar` },

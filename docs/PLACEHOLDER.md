@@ -136,7 +136,7 @@ Di halaman detail UMKM, pabrik, dan Pengguna (panel Admin) ada kartu laporan: pi
 | Detail | Laporan | Template | Komisi |
 |---|---|---|---|
 | UMKM | Laporan penghasilan (workshop dan produk) | `penghasilan-*.docx` | 5% dari penjualan |
-| Pabrik | Laporan pendapatan (lot Grade A-B) | `laporan-pendapatan-pabrik.docx` (turunan `penghasilan-semua-sumber-semua-periode.docx`) | potongan marketplace 2% di setiap penjualan |
+| Pabrik | Laporan pendapatan (lot Grade A-B) | `laporan-pendapatan-pabrik.docx` (turunan `penghasilan-semua-sumber-semua-periode.docx`) | potongan marketplace 5% di setiap penjualan |
 | Pengguna | Laporan belanja (tiket dan produk dibayar) | `laporan-belanja-pengguna.docx` (turunan template penghasilan) | 0 untuk pembeli |
 
 - Akun demo memakai transaksi di browser ini. Akun contoh demo memakai data yang dibangkitkan otomatis dan deterministik dari id akun (`app/features/admin/contoh.ts`), selalu berlabel contoh demo.

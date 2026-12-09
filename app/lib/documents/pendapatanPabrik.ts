@@ -6,7 +6,7 @@ import type { PabrikLedgerRecord } from "../domain/pabrik-analytics";
 
 /**
  * Laporan pendapatan pabrik dari buku besar penjualan Grade A-B (template laporan-pendapatan-pabrik.docx).
- * Setiap penjualan dipotong 2% untuk marketplace. Perca gratis (Grade C-E) gratis, tidak masuk omzet maupun potongan, hanya dicatat di catatan.
+ * Setiap penjualan dipotong 5% untuk marketplace. Perca gratis (Grade C-E) gratis, tidak masuk omzet maupun potongan, hanya dicatat di catatan.
  * Angka ditulis tanpa "Rp" karena kepala kolom template sudah menyebut "(Rp)".
  */
 export const PENDAPATAN_PABRIK_TEMPLATE = "laporan-pendapatan-pabrik.docx";

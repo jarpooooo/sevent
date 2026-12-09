@@ -8,7 +8,7 @@
 
 | Jalur | Grade | Penerima | Harga material | Pengiriman | Komisi |
 |---|---|---|---|---|---|
-| Marketplace | A–B | UMKM terverifikasi | Berbayar | Pickup atau diantar sesuai checkout; ongkir ditampilkan terpisah | 2% nilai material, ditanggung pabrik |
+| Marketplace | A–B | UMKM terverifikasi | Berbayar | Pickup atau diantar sesuai checkout; ongkir ditampilkan terpisah | 5% nilai material, ditanggung pabrik |
 | Material Connection | C–D yang aman dan sesuai kapasitas | UMKM lokal terverifikasi | Rp0 | Pabrik mengirim dan menanggung biaya pengiriman | Rp0 |
 | Residual Routing | Residu/tidak layak pemanfaatan langsung | Pengolah yang sesuai | Di luar checkout Kainara | Sesuai penanganan yang berlaku | Tidak dimonetisasi pada MVP |
 
@@ -30,7 +30,7 @@ Pertahankan menu existing pada screenshot: **Lot saya, Pesanan masuk, Pemeriksaa
 | Material Connection | Cari mitra lokal, profil UMKM, penawaran, permintaan, detail penyaluran | Tambah |
 | Pemeriksaan EXIM | Antrean pemeriksaan order A–B dan penyaluran C–D | Pertahankan; tambah tipe Connect |
 | Dokumen (subhalaman EXIM) | Preview, cetak/unduh dokumen per transaksi | Pertahankan tiga dokumen; tambah BAST C–D |
-| Tagihan komisi | Komisi 2%, riwayat tagihan dan status pembayaran | Pertahankan |
+| Tagihan komisi | Komisi 5%, riwayat tagihan dan status pembayaran | Pertahankan |
 | Profil & verifikasi | Identitas, data pabrik, alamat, pajak/izin, rekening, verifikasi | Pertahankan; sesuaikan bukti khusus pabrik |
 | Notifikasi | Pesanan, pembayaran, Connect, EXIM, dokumen, pengiriman | Pertahankan; tambah pemicu baru |
 
@@ -137,7 +137,7 @@ flowchart TD
 ```
 
 - Reservasi stok dilakukan atomik di server; harga dikunci pada checkout, bukan ditentukan dari client. TTL sesuai metode pembayaran existing; 15 menit hanya contoh untuk pembayaran otomatis.
-- Saat pembayaran terkonfirmasi, sistem mengubah order menjadi `PAID`, menerbitkan invoice PAID, mencatat omzet, membuat catatan komisi 2%, dan memberi notifikasi pabrik/UMKM. Callback/konfirmasi berulang tidak boleh membuat invoice atau revenue ganda.
+- Saat pembayaran terkonfirmasi, sistem mengubah order menjadi `PAID`, menerbitkan invoice PAID, mencatat omzet, membuat catatan komisi 5%, dan memberi notifikasi pabrik/UMKM. Callback/konfirmasi berulang tidak boleh membuat invoice atau revenue ganda.
 - Order PAID belum berarti boleh keluar dari gudang. EXIM lock harus lolos dahulu. Status pembayaran, pelepasan, pengiriman, dan settlement dipisahkan.
 - Saat pengeluaran fisik, catat berat aktual dan mutasi stok; jangan mengurangi stok dua kali. Saat selesai, rekonsiliasi dan status penyelesaian pendapatan diperbarui. Refund dan selisih ditangani sesuai kebijakan yang disetujui.
 - Demo: status pembayaran ditandai simulasi, tidak mengklaim uang benar-benar bergerak. Integrasi PJP nyata hanya bila tersedia dan disepakati.
@@ -196,7 +196,7 @@ Status Connect yang diusulkan: `OFFERED / REQUESTED → AGREED → ALLOCATED →
 ### 7.1 Isi dashboard
 
 - Total omzet material terbayar A–B; jumlah transaksi terbayar; berat material terjual.
-- Komisi platform 2%; total refund; penerimaan setelah komisi; status settlement/pencairan jika relevan.
+- Komisi platform 5%; total refund; penerimaan setelah komisi; status settlement/pencairan jika relevan.
 - Grafik omzet berdasarkan periode, filter tanggal dan mode penjualan, riwayat transaksi dengan tombol **Lihat detail**, **Invoice**, **Cetak**.
 - Tagihan komisi: nomor tagihan, order terkait, basis komisi, nilai komisi, status tagihan, bukti pembayaran jika metode existing menagih terpisah. Jangan menagih dua kali jika sudah dipotong oleh PJP.
 - Sustainability terpisah: kg disalurkan gratis, kg aktual diterima, kg terkonfirmasi dimanfaatkan, mitra aktif, material tertahan, biaya distribusi gratis bila dicatat. Jangan menambahkan nilai estimasi material gratis ke revenue.
@@ -205,14 +205,14 @@ Status Connect yang diusulkan: `OFFERED / REQUESTED → AGREED → ALLOCATED →
 
 ```text
 nilai_material = harga_snapshot_per_kg × jumlah_kg_order
-komisi_pabrik = 0.02 × nilai_material
+komisi_pabrik = 0.05 × nilai_material
 omzet_terbayar = SUM(nilai_material order dengan pembayaran terkonfirmasi)
 omzet_setelah_refund = omzet_terbayar - refund atas nilai material
 komisi_net = komisi tercatat - reversal komisi yang disetujui
 penerimaan_setelah_komisi = omzet_setelah_refund - komisi_net
 ```
 
-Contoh: 100 kg × Rp8.000 = Rp800.000; komisi Rp16.000; penerimaan setelah komisi Rp784.000 (sebelum pajak/ongkir/biaya lain). Angka dummy. Ongkir, pajak, biaya PJP dan refund dicatat terpisah. Omzet terbayar tidak sama dengan saldo siap dicairkan; saldo mengikuti mekanisme settlement yang benar-benar digunakan.
+Contoh: 100 kg × Rp8.000 = Rp800.000; komisi Rp40.000; penerimaan setelah komisi Rp760.000 (sebelum pajak/ongkir/biaya lain). Angka dummy. Ongkir, pajak, biaya PJP dan refund dicatat terpisah. Omzet terbayar tidak sama dengan saldo siap dicairkan; saldo mengikuti mekanisme settlement yang benar-benar digunakan.
 
 **Event pemicu:** `PAYMENT_CONFIRMED` → invoice dan revenue bertambah tepat sekali. `REFUND_CONFIRMED` → reversal terpisah, jangan menghapus riwayat awal. `CONNECT_RECEIVED` → metrik distribusi, bukan omzet. `UTILIZATION_REPORTED` → metrik penggunaan setelah pemeriksaan bukti.
 
@@ -267,7 +267,7 @@ Notifikasi menyimpan `recipient_id`, `event_type`, `entity_id`, `created_at`, `r
 | `partner_profiles` | umkm_id, region, accepted_material_types, capacity_kg, available_capacity_kg, receiving_status |
 | `connect_requests` | id, factory_id, umkm_id, lot_id, initiated_by, requested_kg, agreed_kg, actual_kg, status, shipping_payer=FACTORY |
 | `payments / refunds` | id, order_id, provider_ref, amount, status, confirmed_at, idempotency_key |
-| `commission_entries` | order_id, basis, rate_snapshot=0.02, amount, adjustment, billing_status |
+| `commission_entries` | order_id, basis, rate_snapshot=0.05, amount, adjustment, billing_status |
 | `exim_reviews / documents` | entity_type, entity_id, document_type, review_status, reference, version, generated_at, file_ref |
 | `stock_events / utilization_logs` | lot_id, transaction_id, event_type, actual_kg, evidence_ref, actor_id, timestamp |
 | `notifications / audit_logs` | recipient/actor, entity_id, event, timestamp, read status atau perubahan |
@@ -301,7 +301,7 @@ getFactoryImpact / listNotifications / markNotificationRead
 - [ ] Profil/verifikasi pabrik: belum VERIFIED tidak dapat publish/menyalurkan; admin approve membuka akses.
 - [ ] Lot A–B dapat publish; C–D ditolak marketplace berbayar dan diarahkan ke Connect.
 - [ ] Fixed Price dan harga menurun existing tetap bekerja; checkout memvalidasi kg, MOQ, stok dan harga.
-- [ ] Pembayaran demo terkonfirmasi: order PAID, invoice dapat dicetak, omzet bertambah sekali, notifikasi masuk, komisi 2% tercatat.
+- [ ] Pembayaran demo terkonfirmasi: order PAID, invoice dapat dicetak, omzet bertambah sekali, notifikasi masuk, komisi 5% tercatat.
 - [ ] Pending/expired tidak menambah omzet; reservasi dilepas tepat sekali saat expiry/batal.
 - [ ] Material Connection menampilkan UMKM lokal yang sesuai jenis dan kapasitas; kedua pihak bisa memulai penawaran/permintaan.
 - [ ] Connect disetujui: alokasi stok & kapasitas; material dan ongkir Rp0 untuk UMKM, tidak membuat payment/komisi/revenue.
@@ -327,4 +327,4 @@ getFactoryImpact / listNotifications / markNotificationRead
 - Figma Material Connect: https://www.figma.com/design/K0DtPToHYiomi0UCTwyRFJ/Sevent?node-id=345-589
 - Figma Engineering Handoff: https://www.figma.com/design/K0DtPToHYiomi0UCTwyRFJ/Sevent?node-id=346-779
 
-Spesifikasi ini tidak mengubah source code/Figma. Nama halaman, schema, action, dan status merupakan usulan implementasi yang perlu dipetakan ke repository existing. Belum dilakukan audit source code. Parameter MOQ/kuota/TTL, radius regional, prosedur refund/dispute, metode pembayaran nyata, verifikasi legalitas dan persyaratan EXIM per transaksi masih perlu dikunci oleh tim. Komisi material 2% dan Connect gratis termasuk ongkir sudah menjadi keputusan desain; jangan mengubahnya tanpa persetujuan tim.
+Spesifikasi ini tidak mengubah source code/Figma. Nama halaman, schema, action, dan status merupakan usulan implementasi yang perlu dipetakan ke repository existing. Belum dilakukan audit source code. Parameter MOQ/kuota/TTL, radius regional, prosedur refund/dispute, metode pembayaran nyata, verifikasi legalitas dan persyaratan EXIM per transaksi masih perlu dikunci oleh tim. Komisi material 5% dan Connect gratis termasuk ongkir sudah menjadi keputusan desain; jangan mengubahnya tanpa persetujuan tim.

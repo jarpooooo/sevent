@@ -175,7 +175,7 @@ export default function TileChart({
                     {PABRIK_SERIES_META[tile.series].short}, {num(tile.kg)} kg
                   </span>
                   <span className="mt-0.5 font-medium tabular-nums">
-                    {rupiah(tile.value)} (potongan marketplace 2%: {rupiah(marketplaceCut(tile.value))})
+                    {rupiah(tile.value)} (potongan marketplace 5%: {rupiah(marketplaceCut(tile.value))})
                   </span>
                   <span className="text-[11px] text-on-dark-muted">
                     #{tile.id} · {tile.pending ? "Menunggu konfirmasi UMKM" : "Terkonfirmasi"}
@@ -201,7 +201,7 @@ export default function TileChart({
                     </span>
                   ))}
                   <span className="mt-0.5 border-t border-on-dark/20 pt-1 text-[11px] tabular-nums text-on-dark-muted">
-                    Potongan marketplace 2%: {rupiah(marketplaceCut(c.total))}
+                    Potongan marketplace 5%: {rupiah(marketplaceCut(c.total))}
                   </span>
                 </div>
               )}

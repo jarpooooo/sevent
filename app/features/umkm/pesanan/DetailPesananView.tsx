@@ -191,7 +191,7 @@ export default function DetailPesananView() {
                 ))}
               </ul>
               <p className="text-[12px] leading-[15px] text-text-muted">
-                Refund ikut mengoreksi potongan marketplace 2%. Barang yang dikembalikan diperiksa dulu oleh EXIM.
+                Refund ikut mengoreksi potongan marketplace 5%. Barang yang dikembalikan diperiksa dulu oleh EXIM.
               </p>
               <Link
                 href="/kontak"

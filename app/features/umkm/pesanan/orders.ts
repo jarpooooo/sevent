@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Pesanan lot UMKM ke pabrik, disimpan di Firestore (koleksi `orders`). UMKM membayar lewat Midtrans; server menandai lunas
- * setelah Midtrans mengonfirmasi (Edge Function `midtrans`). Potongan marketplace 2% diambil dari penjualan pabrik.
+ * setelah Midtrans mengonfirmasi (Edge Function `midtrans`). Potongan marketplace 5% diambil dari penjualan pabrik.
  * Enam status mengikuti keputusan produk.
  */
 import type { Courier, Order, OrderStatus, Pickup } from "../../../lib/domain/types";
@@ -35,7 +35,7 @@ export const ORDER_STEPS = (pickup: Pickup, gratis = false) => [
     t: "Barang diterima",
     d: "Kamu konfirmasi, masa komplain 48 jam.",
   },
-  { t: "Transaksi selesai", d: gratis ? "Pesanan selesai, tidak ada potongan marketplace." : "Dana diteruskan ke pabrik, potongan marketplace 2% dicatat." },
+  { t: "Transaksi selesai", d: gratis ? "Pesanan selesai, tidak ada potongan marketplace." : "Dana diteruskan ke pabrik, potongan marketplace 5% dicatat." },
 ];
 
 const EMPTY: Order[] = [];

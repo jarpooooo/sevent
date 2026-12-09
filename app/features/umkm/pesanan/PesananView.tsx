@@ -243,7 +243,7 @@ function OrderCard({ r, lot, open, onToggle }: { r: Row; lot?: Lot; open: boolea
                   ? o.status >= 3
                     ? `Selanjutnya: ${next.t}. Kamu yang mengonfirmasi setelah barang ${o.pickup === "kirim" ? "diantar pabrik" : "kamu ambil"}.`
                     : `Selanjutnya: ${next.t}. Pabrik yang memprosesnya.`
-                  : "Transaksi selesai. Potongan marketplace 2% dicatat dari penjualan pabrik."}
+                  : "Transaksi selesai. Potongan marketplace 5% dicatat dari penjualan pabrik."}
               </p>
             </div>
           </div>

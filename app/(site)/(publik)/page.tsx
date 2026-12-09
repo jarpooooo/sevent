@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
+import JsonLd from "../../components/seo/JsonLd";
+import { FAQ_ITEMS } from "../../features/publik/home/faq-data";
 import { pageMeta } from "../../lib/seo";
 import GradeKain from "../../features/publik/home/GradeKain";
 import MaterialStrip from "../../features/publik/home/MaterialStrip";
@@ -28,6 +30,13 @@ export const metadata: Metadata = pageMeta(
 export default function Home() {
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: FAQ_ITEMS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        }}
+      />
       <main>
         <StickyScrollStory
           texts={STORY}

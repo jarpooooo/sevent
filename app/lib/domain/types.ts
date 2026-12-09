@@ -6,7 +6,7 @@ import type { GradeMeasure } from "./grading";
  *
  * Fokus pilot: cutting offcuts terpilah, lalu sisa gulungan dan perca. Satuan kg. MOQ default 5 kg.
  * Dua jalur penyaluran:
- *  - Bahan pilihan (Grade A & B): satu harga per kg untuk UMKM (potongan marketplace 2% dari penjualan pabrik).
+ *  - Bahan pilihan (Grade A & B): satu harga per kg untuk UMKM (potongan marketplace 5% dari penjualan pabrik).
  *  - Perca gratis (Grade C, D, dan E serta Perca campuran): gratis (Rp0), tanpa pembayaran, tanpa potongan marketplace, diantar pabrik.
  * Angka MOQ di sini hanya contoh demo.
  */

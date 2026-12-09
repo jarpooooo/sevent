@@ -57,8 +57,8 @@ const FLOWS: Record<
       {
         icon: Banknote,
         t: "Kirim bahan dan pantau pendapatan",
-        d: "Antar sendiri ke UMKM atau sediakan pickup gudang, lalu pantau pendapatan pabrik; tiap penjualan dipotong 2% untuk marketplace.",
-        tag: "Potongan marketplace 2%",
+        d: "Antar sendiri ke UMKM atau sediakan pickup gudang, lalu pantau pendapatan pabrik; tiap penjualan dipotong 5% untuk marketplace.",
+        tag: "Potongan marketplace 5%",
       },
     ],
     cta: { label: "Masuk sebagai Pabrik", href: "/masuk" },

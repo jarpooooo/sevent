@@ -18,7 +18,7 @@ Kamu bertindak sebagai reviewer produk dan front-end senior yang kritis. Jangan 
 
 ## 2. Aturan produk yang sudah dikunci (dari tim)
 
-- Komisi **2%** ditanggung **pabrik**, dihitung dari nilai barang (di luar ongkir dan pajak). UMKM tidak kena biaya platform.
+- Komisi **5%** ditanggung **pabrik**, dihitung dari nilai barang (di luar ongkir dan pajak). UMKM tidak kena biaya platform.
 - Dua model beli: **Harga Tetap Regional** dan **Lelang Menurun Nasional (Dutch auction), TTL 15 menit**.
 - Ambil sendiri (Rp0) atau diantar. Beli sebagian diperbolehkan.
 - Dana dilepas lewat PJP **hanya setelah barang diterima dan dikonfirmasi** pembeli.

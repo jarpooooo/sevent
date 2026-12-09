@@ -1,11 +1,12 @@
 /**
  * Penjualan UMKM: produk, pesanan produk, rekap pendapatan, dan komisi platform 5%.
  * Logika murni (tanpa React, tanpa I/O), dipakai UI, store, dan laporan penghasilan.
- * Komisi UMKM (5%) terpisah dari komisi pabrik untuk lot (2%, lihat pricing.ts).
+ * Komisi UMKM sama dengan komisi pabrik: satu angka tetap 5% (COMMISSION_RATE di pricing.ts).
  */
+import { COMMISSION_RATE } from "./pricing";
 import type { Workshop, WorkshopTicket } from "./workshop";
 
-export const UMKM_COMMISSION_RATE = 0.05;
+export const UMKM_COMMISSION_RATE = COMMISSION_RATE;
 export const umkmCommission = (omzet: number) => Math.round(omzet * UMKM_COMMISSION_RATE);
 
 export type ProductStatus = "aktif" | "nonaktif";

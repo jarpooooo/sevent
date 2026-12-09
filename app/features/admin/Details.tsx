@@ -112,7 +112,7 @@ export function DetailAkun({ kind }: { kind: Kind }) {
               )}
             </dl>
           </Card>
-          <Card title={umkm ? "Laporan penghasilan" : "Laporan pendapatan"} desc={umkm ? "Dibuat otomatis dari penjualan workshop dan produk usaha ini, dengan komisi platform 5%." : "Dibuat otomatis dari penjualan lot Grade A dan B pabrik ini, dengan potongan marketplace 2% di setiap penjualan."}>
+          <Card title={umkm ? "Laporan penghasilan" : "Laporan pendapatan"} desc={umkm ? "Dibuat otomatis dari penjualan workshop dan produk usaha ini, dengan komisi platform 5%." : "Dibuat otomatis dari penjualan lot Grade A dan B pabrik ini, dengan potongan marketplace 5% di setiap penjualan."}>
             {umkm ? <LaporanUmkm akun={a} /> : <LaporanPabrik akun={a} />}
           </Card>
           <Card title="Alamat dan pajak">

@@ -25,7 +25,7 @@ export function kanalErrors(k: Kanal, connect = false): Partial<Record<"harga", 
 
 /**
  * Pengaturan harga dan jalur distribusi:
- * - Grade A & B masuk ke Bahan pilihan (berbayar, potongan marketplace 2% dari penjualan pabrik).
+ * - Grade A & B masuk ke Bahan pilihan (berbayar, potongan marketplace 5% dari penjualan pabrik).
  * - Grade C, D, dan E serta Perca campuran otomatis masuk ke Perca gratis (Rp0 gratis, tanpa potongan marketplace, diantar pabrik).
  */
 export default function KanalJual({
@@ -109,7 +109,7 @@ export default function KanalJual({
             <p className="text-[13px] text-text-muted">
               Hasil bersih untukmu sekitar{" "}
               <span className="font-medium text-text">{rupiah(Math.round(harga * (1 - MARKETPLACE_CUT_RATE)))}</span> per kg,
-              setelah potongan marketplace 2% yang ditanggung pabrik.
+              setelah potongan marketplace 5% yang ditanggung pabrik.
             </p>
           )}
         </div>

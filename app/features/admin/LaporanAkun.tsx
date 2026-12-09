@@ -126,7 +126,7 @@ export function LaporanUmkm({ akun }: { akun: Akun }) {
 
 const KATEGORI = ["Sisa potongan", "Sisa gulungan", "Kain cacat"];
 
-/** Laporan pendapatan satu pabrik (template laporan-pendapatan-pabrik.docx, potongan marketplace 2%): akun demo dari buku besar penjualan, akun contoh dari data bangkitan. */
+/** Laporan pendapatan satu pabrik (template laporan-pendapatan-pabrik.docx, potongan marketplace 5%): akun demo dari buku besar penjualan, akun contoh dari data bangkitan. */
 export function LaporanPabrik({ akun }: { akun: Akun }) {
   const fid = useId();
   const { records, connectKg, connectCount } = usePabrikAnalytics(akun.id);

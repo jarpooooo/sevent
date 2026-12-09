@@ -29,6 +29,7 @@ export const metadata: Metadata = {
   title: { default: "Kainara | Sisa kain pabrik untuk UMKM penjahit", template: "%s" },
   description: DESC,
   applicationName: "Kainara",
+  formatDetection: { telephone: false, email: false, address: false },
   openGraph: {
     type: "website",
     locale: "id_ID",
@@ -43,13 +44,24 @@ export const metadata: Metadata = {
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", name: "Kainara", url: SITE, logo: `${SITE}/icon.svg`, description: DESC },
-    { "@type": "WebSite", name: "Kainara", url: SITE, inLanguage: "id" },
+    {
+      "@type": "Organization",
+      "@id": `${SITE}/#organisasi`,
+      name: "Kainara",
+      url: SITE,
+      logo: `${SITE}/icon.svg`,
+      description: DESC,
+      areaServed: "ID",
+      contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: "halo@kainara.id", availableLanguage: "id" },
+    },
+    { "@type": "WebSite", "@id": `${SITE}/#situs`, name: "Kainara", url: SITE, inLanguage: "id", publisher: { "@id": `${SITE}/#organisasi` } },
   ],
 });
 
 export const viewport: Viewport = {
   themeColor: "#EEF1EA",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

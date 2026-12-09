@@ -11,7 +11,7 @@ import { type Order, patchOrder, useOrders } from "../umkm/pesanan/orders";
 
 /**
  * Pesanan yang masuk ke pabrik (demo). Terdiri dari pesanan yang kamu buat sebagai UMKM di browser
- * ini (nyata untuk demo) dan dua baris contoh. Potongan marketplace 2% dihitung dari nilai barang, ditanggung pabrik.
+ * ini (nyata untuk demo) dan dua baris contoh. Potongan marketplace 5% dihitung dari nilai barang, ditanggung pabrik.
  */
 export type Incoming = {
   id: string;

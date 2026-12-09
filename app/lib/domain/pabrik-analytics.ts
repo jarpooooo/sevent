@@ -6,7 +6,7 @@ import type { Category, Grade, Lot, Order, OrderStatus, Unit } from "./types";
  * Siap untuk backend (REST / Firestore):
  *  - Backend cukup mengembalikan array `PabrikLedgerRecord` (atau hasil `buildWeeklyHistogram` /
  *    `buildDailyHistogram` langsung dari server) tanpa mengubah komponen grafik di klien.
- *  - Hanya lot berbayar (Grade A & B) yang masuk omzet dan potongan marketplace 2%.
+ *  - Hanya lot berbayar (Grade A & B) yang masuk omzet dan potongan marketplace 5%.
  *  - Lot Perca gratis (Grade C, D, E atau Perca campuran) selalu bernilai Rp0, tanpa potongan marketplace,
  *    dan tidak dihitung ke omzet.
  */
@@ -99,7 +99,7 @@ export type HistogramSeries = {
 
 const DAY_MS = 86_400_000;
 /** Sama dengan MARKETPLACE_CUT_RATE di pricing.ts; ditulis ulang di sini supaya berkas ini tetap bisa dijalankan sendiri oleh tes. */
-const MARKETPLACE_CUT_RATE = 0.02;
+const MARKETPLACE_CUT_RATE = 0.05;
 
 const isConnectCategoryOrGrade = (category: Category, grade?: Grade) =>
   category === "Perca campuran" || (grade !== undefined && grade >= "C");

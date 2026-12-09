@@ -98,7 +98,7 @@ Terinspirasi langsung dari model sukses Ibu Yenny di Tukik Learning Space:
 ### Model Bisnis Transparan
 | Sumber Pendapatan | Tarif | Ditanggung Oleh | Keterangan |
 |---|---:|---|---|
-| Transaksi Lot Kain Layak Jual (Grade A–B) | **2%** | Pabrik | Dari nilai material; UMKM tidak dikenakan biaya platform (Rp0). |
+| Transaksi Lot Kain Layak Jual (Grade A–B) | **5%** | Pabrik | Dari nilai material; UMKM tidak dikenakan biaya platform (Rp0). |
 | Transaksi Workshop & Produk Jadi UMKM | **5%** | UMKM | Tercatat otomatis pada Laporan Penghasilan UMKM; pembeli umum tidak dikenakan biaya platform. |
 
 ---
@@ -110,7 +110,7 @@ MVP Kainara dibangun sebagai aplikasi web responsif berbasis **Next.js (App Rout
 | Peran | Fitur Utama di MVP |
 |---|---|
 | **Publik / Tamu** | Beranda cerita hulu-ke-hilir, halaman **Tentang** (dokumentasi studi kasus lapangan Rumah Tukik Yogyakarta), simulasi kebutuhan kain UMKM, Alur Kerja interaktif 4 peran, FAQ, Kontak, serta halaman Masuk. |
-| **Pabrik (+ EXIM)** | Manajemen **Lot Saya** & **Tambah Lot** (kategori, 12 bahan, Grade A–E, 4 foto bukti, data kepabeanan), profil pabrik dengan status Kawasan Berikat (izin KB & kantor pabean wajib bagi pabrik KB, opsional bagi non-KB), **Pesanan Masuk**, **Pemeriksaan EXIM** (*Compliance Lock*), pratinjau & unduh **3 dokumen `.docx`/`.pdf`**, dan **Tagihan Komisi 2%** (grafik ubin penjualan 7 hari). |
+| **Pabrik (+ EXIM)** | Manajemen **Lot Saya** & **Tambah Lot** (kategori, 12 bahan, Grade A–E, 4 foto bukti, data kepabeanan), profil pabrik dengan status Kawasan Berikat (izin KB & kantor pabean wajib bagi pabrik KB, opsional bagi non-KB), **Pesanan Masuk**, **Pemeriksaan EXIM** (*Compliance Lock*), pratinjau & unduh **3 dokumen `.docx`/`.pdf`**, dan **Tagihan Komisi 5%** (grafik ubin penjualan 7 hari). |
 | **UMKM** | Belanja bahan di **Katalog** (tab **Harga Tetap Regional** dan **Material Connect**), Checkout & pelacakan **6 status pesanan**, unduh Invoice; plus menu **Pendapatan**, **Workshop** (buat jadwal, cek peserta & unduh daftar peserta), dan **Produk** (jual produk upcycling, cek pesanan & cetak invoice penjualan). |
 | **Pengguna (Masyarakat Umum)** | Beranda *"Belajar dari sisa kain"*, verifikasi akun, daftar & bayar **Workshop** (nota + tiket otomatis), belanja **Produk UMKM**, riwayat **Pembelian**, dan notifikasi pembayaran berhasil. |
 | **Admin** | Dashboard terpisah (`/admin`) dengan sidebar: Ringkasan, verifikasi akun **UMKM** & **Pabrik**, pengelolaan akun & aktivitas **Pengguna** (verifikasi manual, penangguhan, riwayat tiket & pembelian), serta pemantauan **Pesanan** & penerusan konfirmasi kurir. |

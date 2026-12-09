@@ -329,7 +329,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
             : "Kamu membayar lewat Midtrans di langkah berikutnya: virtual account bank, QRIS, atau e-wallet."}
         </p>
         <p className="mt-3 text-[12px] leading-[1.45] text-text-muted">
-          {gratis ? "Tanpa potongan marketplace." : `Potongan marketplace 2% diambil dari penjualan pabrik, bukan darimu. ${PAY_NOTE}`}
+          {gratis ? "Tanpa potongan marketplace." : `Potongan marketplace 5% diambil dari penjualan pabrik, bukan darimu. ${PAY_NOTE}`}
         </p>
       </aside>
     </form>

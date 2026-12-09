@@ -15,22 +15,23 @@ import { usePabrikAnalytics } from "./chart/usePabrikAnalytics";
 const W = "110px minmax(0,1.4fr) 150px 100px 130px 160px 150px 160px";
 const PCT = `${Math.round(MARKETPLACE_CUT_RATE * 100)}%`;
 
-/** 98 ubin untuk pabrik + 2 ubin untuk marketplace = 100 ubin, mewakili satu penjualan. */
+/** 100 ubin mewakili satu penjualan: sebagian untuk marketplace (sesuai komisi), sisanya untuk pabrik. */
+const UBIN_MP = Math.round(MARKETPLACE_CUT_RATE * 100);
 function Ubin() {
   return (
     <div className="flex shrink-0 flex-col gap-2.5">
-      <div role="img" aria-label="98 dari 100 ubin untuk pabrik, 2 ubin untuk marketplace" className="grid grid-cols-10 gap-[3px]">
+      <div role="img" aria-label={`${100 - UBIN_MP} dari 100 ubin untuk pabrik, ${UBIN_MP} ubin untuk marketplace`} className="grid grid-cols-10 gap-[3px]">
         {Array.from({ length: 100 }, (_, i) => (
-          <span key={i} className={`size-[14px] ${i >= 98 ? "bg-accent" : "bg-brand"}`} />
+          <span key={i} className={`size-[14px] ${i >= 100 - UBIN_MP ? "bg-accent" : "bg-brand"}`} />
         ))}
       </div>
-      <p className="text-[12px] leading-[15px] text-text-muted">98 ubin pabrik, 2 ubin marketplace</p>
+      <p className="text-[12px] leading-[15px] text-text-muted">{100 - UBIN_MP} ubin pabrik, {UBIN_MP} ubin marketplace</p>
     </div>
   );
 }
 
 /**
- * Pendapatan pabrik: penjualan lot Grade A dan B, potongan marketplace 2% di setiap penjualan, dan yang diterima pabrik.
+ * Pendapatan pabrik: penjualan lot Grade A dan B, potongan marketplace 5% di setiap penjualan, dan yang diterima pabrik.
  * Semua dihitung otomatis dari buku besar penjualan (pesanan nyata di browser ini ditambah contoh demo); siap diganti data backend.
  */
 export default function PendapatanPabrikView() {

@@ -49,7 +49,7 @@ export default function BerandaView() {
                       transition={{ duration: 0.9, ease: EASE, delay: 0.15 + i * 0.12 }}
                     >
                       {line}
-                    </motion.span>
+                    </motion.span>{" "}
                   </span>
                 ))}
               </h1>

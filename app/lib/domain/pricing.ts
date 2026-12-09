@@ -10,8 +10,14 @@ const isConnectLot = (lot: Partial<Pick<Lot, "category" | "grade">>) =>
   lot.grade !== undefined &&
   (lot.category === "Perca campuran" || lot.grade >= "C");
 
-/** Potongan marketplace 2% dari tiap penjualan lot, diambil dari penjualan pabrik (bukan UMKM). Tidak berlaku untuk Perca gratis (Rp0). */
-export const MARKETPLACE_CUT_RATE = 0.02;
+/**
+ * Komisi platform: satu angka tetap 5% dari nilai tiap transaksi berbayar (lot pabrik, produk, dan workshop UMKM).
+ * Transaksi Rp0 (Perca gratis) otomatis berkomisi Rp0. Semua perhitungan dan teks komisi merujuk ke sini.
+ */
+export const COMMISSION_RATE = 0.05;
+export const COMMISSION_PCT = `${Math.round(COMMISSION_RATE * 100)}%`;
+/** Potongan marketplace atas penjualan lot, diambil dari penjualan pabrik (bukan UMKM). Tidak berlaku untuk Perca gratis (Rp0). */
+export const MARKETPLACE_CUT_RATE = COMMISSION_RATE;
 export const marketplaceCut = (total: number) => Math.round(total * MARKETPLACE_CUT_RATE);
 /** Yang diterima pabrik dari satu penjualan setelah potongan marketplace. */
 export const factoryNet = (total: number) => total - marketplaceCut(total);

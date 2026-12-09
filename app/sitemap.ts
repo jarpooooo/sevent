@@ -1,13 +1,18 @@
 import type { MetadataRoute } from "next";
-import { SITE } from "./lib/seo";
+import { abs } from "./lib/seo";
 
 export const dynamic = "force-static";
 
-/** Hanya halaman publik yang bisa diakses tanpa login. Halaman peran (UMKM, Pabrik, Pengguna, Admin) tidak ikut. */
+/**
+ * Hanya halaman publik yang bisa diakses tanpa login. Halaman peran (UMKM, Pabrik, Pengguna, Admin) tidak ikut.
+ * Tanggal ubah memakai waktu build, jadi berganti setiap kali situs dipublikasikan ulang.
+ */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["", "/tentang", "/alur-kerja", "/kontak"].map((p) => ({
-    url: `${SITE}${p}`,
-    changeFrequency: "weekly" as const,
-    priority: p === "" ? 1 : 0.7,
+  const lastModified = new Date(Number(process.env.BUILD_TIME) || Date.now());
+  return ["/", "/tentang", "/alur-kerja", "/kontak"].map((p) => ({
+    url: abs(p),
+    lastModified,
+    changeFrequency: p === "/" ? ("weekly" as const) : ("monthly" as const),
+    priority: p === "/" ? 1 : 0.7,
   }));
 }
