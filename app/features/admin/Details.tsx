@@ -7,6 +7,7 @@ import { useState } from "react";
 import { StatusPill } from "../../components/ui/table";
 import { useLotBySlug } from "../umkm/katalog/lots-cloud";
 import { orderStatusLabel } from "../../lib/domain/commerce";
+import { lockOf } from "../../lib/domain/lock";
 import { PENGELUARAN_LABEL } from "../../lib/domain/types";
 import { activeTickets, seatsLeft, TICKET_STATUS_LABEL, type Workshop } from "../../lib/domain/workshop";
 import { umkmCommission } from "../../lib/domain/commerce";
@@ -200,7 +201,7 @@ export function DetailPesanan() {
   if (!r) return <NotFound href="/admin/pesanan" label="Kembali ke daftar pesanan" />;
   const { o } = r;
   const kirim = o.pickup === "kirim";
-  const lock = o.statusPengeluaran ?? "draf";
+  const lock = lockOf(o);
   const steps = ORDER_STEPS(o.pickup, o.price === 0);
 
   return (

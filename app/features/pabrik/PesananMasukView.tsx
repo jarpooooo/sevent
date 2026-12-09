@@ -16,7 +16,7 @@ import { expireLotOrders } from "../umkm/pesanan/orders";
 import { chipClass } from "../../components/ui/tabs";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-const W = "100px 160px 130px minmax(0,1fr) 70px 90px 110px 165px 120px minmax(0,180px)";
+const W = "96px 148px minmax(110px,1fr) minmax(110px,1.2fr) 56px 86px 104px 172px 200px";
 
 const tone = (s: Incoming["status"], batal = false) => (batal ? "idle" : s === 0 ? "wait" : s === 5 ? "idle" : "ok");
 const lockTone = (l: PengeluaranStatus) => (l === "terpenuhi" ? "ok" : l === "draf" ? "idle" : "wait");
@@ -204,7 +204,7 @@ export default function PesananMasukView() {
           {rows.length === 0 ? (
             <p className="rounded-[2px] border border-line bg-panel p-6 text-[15px] text-text-muted">Belum ada pesanan yang cocok. Ubah tab, grade, atau kata cari.</p>
           ) : (
-            <Table label="Tabel pesanan masuk" head={["Pesanan", "Waktu pesan", "Pembeli", "Lot", "Grade", "Jumlah", "Total", "Status", "Pengeluaran", "Tindakan"]} widths={W}>
+            <Table label="Tabel pesanan masuk" head={["Pesanan", "Waktu pesan", "Pembeli", "Lot", "Grade", "Jumlah", "Total", "Status", "Tindakan"]} widths={W}>
               {rows.map((o) => (
                 <Row key={o.id} widths={W}>
                   {o.live ? (
@@ -228,10 +228,12 @@ export default function PesananMasukView() {
                     {num(o.qty)} {o.unit}
                   </span>
                   <span className="tabular-nums">{o.gratis ? "Free" : rupiah(o.total)}</span>
-                  <span>
+                  <span className="flex flex-col items-start gap-1.5">
                     <StatusPill tone={tone(o.status, o.batal)}>{STATUS_LABEL(o.status, o.pickup, o.gratis, o.batal)}</StatusPill>
+                    {!o.batal && o.status < 3 && o.lock && o.lock !== "terpenuhi" && o.lock !== "draf" && (
+                      <StatusPill tone={lockTone(o.lock)}>{PENGELUARAN_LABEL[o.lock]}</StatusPill>
+                    )}
                   </span>
-                  <span>{o.lock ? <StatusPill tone={lockTone(o.lock)}>{PENGELUARAN_LABEL[o.lock]}</StatusPill> : <span className="text-[13px] text-text-muted">-</span>}</span>
                   <span>
                     <Action o={o} />
                   </span>

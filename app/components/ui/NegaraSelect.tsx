@@ -14,6 +14,7 @@ export default function NegaraSelect({
   value,
   onChange,
   invalid,
+  disabled,
   placeholder = "Pilih atau ketik nama negara",
   ariaLabel = "Negara asal",
 }: {
@@ -21,6 +22,7 @@ export default function NegaraSelect({
   value: string;
   onChange: (v: string) => void;
   invalid?: boolean;
+  disabled?: boolean;
   placeholder?: string;
   ariaLabel?: string;
 }) {
@@ -78,7 +80,8 @@ export default function NegaraSelect({
         aria-invalid={invalid || !sah}
         autoComplete="off"
         spellCheck={false}
-        className={`${inputBox} pr-10`}
+        disabled={disabled}
+        className={`${inputBox} pr-10 ${disabled ? "cursor-not-allowed select-none bg-line/50 text-text-muted" : ""}`}
         value={value}
         placeholder={placeholder}
         onChange={(e) => {
@@ -110,6 +113,7 @@ export default function NegaraSelect({
       <button
         type="button"
         tabIndex={-1}
+        disabled={disabled}
         aria-label={open ? "Tutup daftar negara" : "Buka daftar negara"}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => (open ? setOpen(false) : (document.getElementById(uid)?.focus(), buka(false)))}
@@ -118,7 +122,7 @@ export default function NegaraSelect({
         <ChevronDown aria-hidden="true" className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} strokeWidth={1.8} />
       </button>
 
-      {open && (
+      {open && !disabled && (
         <ul
           ref={listRef}
           id={listId}

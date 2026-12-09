@@ -1,5 +1,6 @@
 "use client";
 
+import { bukaKalender } from "../../components/ui/kalender";
 import { AnimatePresence, m as motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -619,7 +620,7 @@ export default function TambahLotView() {
                   <input className={inputBox} value={kb.dokPemasukan.nomor} onChange={(e) => setKDok("nomor", e.target.value)} aria-label="Nomor dokumen pemasukan" />
                 </Field>
                 <Field label="Tanggal">
-                  <input type="date" className={inputBox} value={kb.dokPemasukan.tanggal} onChange={(e) => setKDok("tanggal", e.target.value)} aria-label="Tanggal dokumen pemasukan" />
+                  <input type="date" onClick={bukaKalender} className={inputBox} value={kb.dokPemasukan.tanggal} onChange={(e) => setKDok("tanggal", e.target.value)} aria-label="Tanggal dokumen pemasukan" />
                 </Field>
               </div>
             </motion.section>

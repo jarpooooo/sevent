@@ -27,7 +27,12 @@ export function StatusPill({ tone, children }: { tone: Tone; children: ReactNode
  */
 export const tableMin = (widths: string) => {
   const cols = widths.match(/minmax\([^)]*\)|\S+/g) ?? [];
-  const sum = cols.reduce((n, c) => n + (/^\d+(\.\d+)?px$/.test(c) ? parseFloat(c) : 150), 0);
+  const lebar = (c: string) => {
+    if (/^\d+(\.\d+)?px$/.test(c)) return parseFloat(c);
+    const min = c.match(/^minmax\(\s*(\d+(?:\.\d+)?)px\s*,/); // minmax(120px,1fr): yang dihitung batas bawahnya
+    return min ? parseFloat(min[1]!) : 150;
+  };
+  const sum = cols.reduce((n, c) => n + lebar(c), 0);
   return Math.ceil(sum + 16 * Math.max(0, cols.length - 1) + 48);
 };
 

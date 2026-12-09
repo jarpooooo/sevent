@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import type { LotCustoms } from "../../lib/domain/types";
 import { patchLotFields, useMyLots } from "../umkm/katalog/lots-cloud";
-import { cancelLotOrder, openOrdersOfLot } from "../umkm/pesanan/orders";
 import { customsComplete, customsOf, EMPTY_CUSTOMS, readLotCustoms, useLotCustomsStore } from "../pabrik/lotdoc";
 
 /** Isian yang boleh diisi otomatis dari pemeriksaan EXIM sebelumnya. Nomor dokumen, jumlah, dan berat khas per lot, jadi tidak ikut. */
@@ -81,21 +80,5 @@ export async function eximLolos(slug: string): Promise<HasilLot> {
     return { ok: true };
   } catch {
     return { ok: false, error: "Lot belum bisa ditayangkan. Coba lagi sebentar." };
-  }
-}
-
-/**
- * EXIM menahan lot (menolak atau meminta dokumen): lot disembunyikan dari katalog, dan pesanan yang belum dibayar
- * dibatalkan supaya UMKM tidak membayar lot yang ditahan.
- */
-export async function eximTahan(slug: string, note: string): Promise<HasilLot> {
-  const alasan = note.trim();
-  if (alasan.length < 5) return { ok: false, error: "Tulis alasan penahanan (minimal 5 karakter)." };
-  try {
-    for (const o of openOrdersOfLot(slug)) await cancelLotOrder(o.id, "pabrik");
-    await patchLotFields(slug, { status: "menunggu", eximNote: alasan });
-    return { ok: true };
-  } catch {
-    return { ok: false, error: "Lot belum bisa ditahan. Coba lagi sebentar." };
   }
 }

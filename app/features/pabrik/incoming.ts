@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { useLotList } from "../umkm/katalog/lots-cloud";
 import type { Grade, PengeluaranStatus } from "../../lib/domain/types";
+import { lockOf } from "../../lib/domain/lock";
 import { useProfil } from "../akun/profil";
 import { useSellerSnapshot } from "./lotdoc";
 import { readSession } from "../auth/session";
@@ -50,7 +51,7 @@ const fromOrder = (o: Order, lots: { slug: string; grade: Grade }[]): Incoming =
   createdAt: o.createdAt,
   batal: !!o.cancelledAt,
   live: true,
-  lock: o.statusPengeluaran ?? "draf",
+  lock: lockOf(o),
 });
 
 export function useIncoming(): Incoming[] {

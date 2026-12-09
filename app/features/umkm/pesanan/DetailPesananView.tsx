@@ -1,6 +1,7 @@
 "use client";
 
 import DokumenMenu from "../../dokumen/DokumenMenu";
+import { lockOf } from "../../../lib/domain/lock";
 import { PENGELUARAN_LABEL } from "../../../lib/domain/types";
 import { etaOf } from "./eta";
 import { m as motion } from "motion/react";
@@ -142,7 +143,7 @@ export default function DetailPesananView() {
                   <Row k="Tujuan" v={o.address ?? "-"} />
                   {o.buyer && <Row k="Penerima" v={`${o.buyer.person}, ${o.buyer.phone}`} />}
                   <Row k="Konfirmasi diterima" v="Oleh kamu setelah barang tiba" />
-                  {o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]} />}
+                  {o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[lockOf(o)]} />}
                   {o.status < 4 && <Row k={eta.label} v={eta.range} />}
                 </dl>
               </Card>
@@ -153,7 +154,7 @@ export default function DetailPesananView() {
                   <Row k="Jadwal" v="Disepakati dengan pabrik setelah barang siap" />
                   {o.buyer && <Row k="Penerima" v={`${o.buyer.person}, ${o.buyer.phone}`} />}
                   <Row k="Konfirmasi diterima" v="Oleh kamu, saat barang diambil dan dicek" />
-                  {o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[o.statusPengeluaran ?? "draf"]} />}
+                  {o.status < 3 && <Row k="Pengeluaran dari pabrik" v={PENGELUARAN_LABEL[lockOf(o)]} />}
                   {o.status < 3 && <Row k={eta.label} v={eta.range} />}
                   <Row k="Dokumen" v="Tunjukkan nomor pesanan dan identitas penerima" />
                 </dl>
@@ -272,24 +273,6 @@ export default function DetailPesananView() {
                     </p>
                   )}
                 </>
-              )}
-              {o.status >= 1 && o.status < 3 && (
-                <button
-                  type="button"
-                  onClick={() => advanceOrder(o.id)}
-                  className="h-11 rounded-[2px] border border-brand text-[14px] font-medium text-brand transition-colors hover:bg-brand-soft"
-                >
-                  Simulasikan tahap berikutnya
-                </button>
-              )}
-              {o.status === 4 && (
-                <button
-                  type="button"
-                  onClick={() => advanceOrder(o.id)}
-                  className="h-11 rounded-[2px] border border-brand text-[14px] font-medium text-brand transition-colors hover:bg-brand-soft"
-                >
-                  Simulasikan masa komplain selesai
-                </button>
               )}
               {o.status >= 3 && o.status < MAX_STATUS && (
                 <Link

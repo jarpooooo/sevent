@@ -1,5 +1,6 @@
 "use client";
 
+import { bukaKalender } from "../../components/ui/kalender";
 import { m as motion } from "motion/react";
 import { ClipboardList, ListChecks, Package, ShieldCheck } from "lucide-react";
 import Title from "./Title";
@@ -9,11 +10,13 @@ import { useEffect, useId, useState } from "react";
 import { inputBox, panel } from "../../components/ui/styles";
 import { StatusPill } from "../../components/ui/table";
 import { useLotBySlug } from "../umkm/katalog/lots-cloud";
+import { lockOf } from "../../lib/domain/lock";
 import { type Order, PENGELUARAN_LABEL, type PengeluaranStatus } from "../../lib/domain/types";
 import { num, rupiah, waktu } from "../../lib/format";
 import { Field, Grid } from "../akun/FormParts";
 import DokumenMenu from "../dokumen/DokumenMenu";
 import { advanceOrder, cancelLotOrder, expireLotOrders, isCancelled, patchOrder, useOrder } from "../umkm/pesanan/orders";
+import { nomorKirim } from "../../lib/documents/suratjalan";
 import { STATUS_LABEL } from "./incoming";
 import LotCustomsForm from "./LotCustomsForm";
 import { customsComplete, customsOf, useLotCustomsStore } from "./lotdoc";
@@ -29,11 +32,11 @@ const LOCK_TONE: Record<PengeluaranStatus, "ok" | "wait" | "idle"> = {
 };
 
 const LOCK_TEXT: Record<PengeluaranStatus, string> = {
-  draf: "Pesanan belum dikirim ke EXIM. Isi stock opname dan data kepabeanan lot, lalu tandai disiapkan.",
+  draf: "Pesanan belum dikirim ke EXIM. Isi stock opname, pastikan data kepabeanan lot lengkap, lalu tandai disiapkan.",
   verifikasi: "EXIM sedang memeriksa asal barang, klasifikasi, dan dokumen pengeluaran.",
   dokumen: "EXIM meminta dokumen tambahan. Lengkapi lalu kabari EXIM.",
   ditahan: "Pengeluaran ditahan. Barang belum boleh keluar sampai EXIM memutuskan lain.",
-  terpenuhi: "EXIM menyatakan persyaratan pengeluaran terpenuhi. Barang boleh dikirim atau diambil.",
+  terpenuhi: "Lot ini sudah lolos pemeriksaan EXIM, jadi pesanan tidak menunggu pemeriksaan lagi. Barang boleh dikirim atau diambil.",
 };
 
 const btnPrimary =
@@ -54,7 +57,7 @@ function Detail({ o }: { o: Order }) {
   const store = useLotCustomsStore();
   const customs = customsOf(store, o.slug);
   const lot = useLotBySlug(o.slug);
-  const lock = o.statusPengeluaran ?? "draf";
+  const lock = lockOf(o);
   const batal = isCancelled(o);
   const [cancelErr, setCancelErr] = useState("");
   useEffect(() => {
@@ -62,9 +65,11 @@ function Detail({ o }: { o: Order }) {
   }, [o]);
 
   const [tgl, setTgl] = useState(o.tglOpname ?? "");
-  const [fisik, setFisik] = useState(o.stokFisik ?? "");
+  // stok fisik terisi sesuai jumlah pesanan; ubah bila hasil timbang berbeda
+  const [fisik, setFisik] = useState(o.stokFisik ?? String(o.qty));
   const [inv, setInv] = useState(o.refItInventory ?? "");
-  const [resi, setResi] = useState(o.resi ?? "");
+  // nomor surat jalan (atau kode pickup) dibuat otomatis dari kode lot dan nomor pesanan, tidak diketik
+  const resi = o.resi || nomorKirim(o);
   const [note, setNote] = useState("");
 
   const fisikOk = fisik.trim() !== "" && Number.isFinite(Number(fisik)) && Number(fisik) >= 0;
@@ -74,23 +79,26 @@ function Detail({ o }: { o: Order }) {
   const kunciOpname = batal || (o.status >= 3 && !!o.tglOpname);
   const kunciHint = batal ? "Pesanan dibatalkan, data tidak bisa diubah." : "Terkunci karena barang sudah keluar.";
   const lotOk = customsComplete(customs);
+  // "Tandai disiapkan" baru terbuka setelah stock opname dan kode pickup/surat jalan tersimpan, dan isian tidak berbeda dari yang tersimpan
+  const tersimpan = !!o.tglOpname && !!o.stokFisik && !!o.resi;
+  const belumSimpan = !tersimpan || tgl !== (o.tglOpname ?? "") || fisik.trim() !== (o.stokFisik ?? "") || inv.trim() !== (o.refItInventory ?? "");
 
   const saveData = (quiet = false) => {
-    patchOrder(o.id, { tglOpname: tgl || undefined, stokFisik: fisik.trim() || undefined, refItInventory: inv.trim() || undefined, resi: resi.trim() || undefined });
+    patchOrder(o.id, { tglOpname: tgl || undefined, stokFisik: fisik.trim() || undefined, refItInventory: inv.trim() || undefined, resi });
     if (!quiet) setNote("Data pesanan tersimpan.");
   };
 
   const prepare = () => {
-    patchOrder(o.id, { tglOpname: tgl, stokFisik: fisik.trim(), refItInventory: inv.trim() || undefined, statusPengeluaran: "verifikasi" });
+    if (belumSimpan) return;
     advanceOrder(o.id);
   };
   const dispatch = () => {
-    patchOrder(o.id, { resi: resi.trim() });
+    patchOrder(o.id, { resi });
     advanceOrder(o.id);
   };
 
-  const whyNotPrepare = [!opnameOk && "isi tanggal stock opname dan stok fisik", !lotOk && "lengkapi HS Code, negara asal, dan asal bahan lot"].filter(Boolean) as string[];
-  const whyNotSend = [lock !== "terpenuhi" && "tunggu EXIM menyatakan persyaratan terpenuhi", !resi.trim() && (kirim ? "isi nomor surat jalan" : "isi kode pickup")].filter(Boolean) as string[];
+  const whyNotPrepare = [!opnameOk && "isi tanggal stock opname dan stok fisik", opnameOk && belumSimpan && `klik Simpan data pesanan dulu (stock opname dan ${kirim ? "nomor surat jalan" : "kode pickup"} belum tersimpan)`, !lotOk && "data kepabeanan lot belum lengkap (HS Code, negara asal, asal bahan), minta EXIM melengkapinya di Pemeriksaan EXIM"].filter(Boolean) as string[];
+  const whyNotSend = [lock !== "terpenuhi" && "tunggu EXIM menyatakan persyaratan terpenuhi"].filter(Boolean) as string[];
 
   return (
     <PabrikPage
@@ -133,7 +141,7 @@ function Detail({ o }: { o: Order }) {
             </div>
             <Grid>
               <Field label="Tanggal stock opname" hint={kunciOpname ? kunciHint : undefined} htmlFor={`${id}-tgl`}>
-                <input id={`${id}-tgl`} type="date" className={inputBox} value={tgl} onChange={(e) => setTgl(e.target.value)} disabled={kunciOpname} />
+                <input id={`${id}-tgl`} type="date" onClick={bukaKalender} className={inputBox} value={tgl} onChange={(e) => setTgl(e.target.value)} disabled={kunciOpname} />
               </Field>
               <Field label={`Stok fisik (${o.unit})`} hint={kunciOpname ? kunciHint : lot ? `Catatan sistem: ${num(lot.stock)} ${o.unit}.` : undefined} htmlFor={`${id}-fisik`}>
                 <input id={`${id}-fisik`} inputMode="decimal" className={`${inputBox} tabular-nums`} value={fisik} onChange={(e) => setFisik(e.target.value)} disabled={kunciOpname} />
@@ -143,10 +151,10 @@ function Detail({ o }: { o: Order }) {
               </Field>
               <Field
                 label={kirim ? "Nomor surat jalan" : "Kode pickup"}
-                hint={`${kirim ? "Nomor surat jalan atau nama pengantar." : "Kode yang ditunjukkan pembeli saat mengambil."} Klik Simpan data pesanan, lalu tombol kirim aktif setelah EXIM menyatakan terpenuhi.`}
+                hint={`Dibuat otomatis dari kode lot ${o.code}. ${kirim ? "Dokumen surat jalan bisa dilihat di kotak Dokumen di sebelah kanan." : "Kode ini ditunjukkan pembeli saat mengambil."}`}
                 htmlFor={`${id}-resi`}
               >
-                <input id={`${id}-resi`} className={inputBox} value={resi} onChange={(e) => setResi(e.target.value)} disabled={batal} />
+                <input id={`${id}-resi`} className={`${inputBox} cursor-not-allowed select-none bg-line/50 tabular-nums text-text-muted`} value={resi} disabled />
               </Field>
             </Grid>
             <div className="flex flex-wrap items-center gap-4">
@@ -159,7 +167,7 @@ function Detail({ o }: { o: Order }) {
             </div>
           </section>
 
-          <LotCustomsForm slug={o.slug} title={lot?.title ?? o.title} by="pabrik" />
+          <LotCustomsForm slug={o.slug} title={lot?.title ?? o.title} by="pabrik" readOnly />
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24">
@@ -208,7 +216,7 @@ function Detail({ o }: { o: Order }) {
             {o.status === 1 && (
               <>
                 <motion.button type="button" whileTap={{ scale: 0.98 }} disabled={whyNotPrepare.length > 0} onClick={prepare} className={btnPrimary}>
-                  Tandai disiapkan dan kirim ke EXIM
+                  Tandai disiapkan
                 </motion.button>
                 {whyNotPrepare.length > 0 && <p className="text-[12px] leading-[15px] text-text-muted">Sebelum itu: {whyNotPrepare.join("; ")}.</p>}
               </>
@@ -221,7 +229,15 @@ function Detail({ o }: { o: Order }) {
                 {whyNotSend.length > 0 && <p className="text-[12px] leading-[15px] text-text-muted">Sebelum itu: {whyNotSend.join("; ")}.</p>}
               </>
             )}
-            {o.status >= 3 && <p className="text-[13px] leading-5 text-text-muted">Barang sudah {kirim ? "dikirim" : "siap diambil"}. Pantau konfirmasi penerimaan di Pesanan masuk.</p>}
+            {o.status >= 3 && o.status !== 4 && <p className="text-[13px] leading-5 text-text-muted">{o.status === 5 ? "Transaksi selesai." : `Barang sudah ${kirim ? "dikirim" : "siap diambil"}. Pantau konfirmasi penerimaan di Pesanan masuk.`}</p>}
+            {o.status === 4 && (
+              <>
+                <p className="text-[13px] leading-5 text-text-muted">UMKM sudah menerima barang. Selesaikan transaksi setelah masa komplain berakhir.</p>
+                <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => advanceOrder(o.id)} className={btnPrimary}>
+                  Selesaikan transaksi
+                </motion.button>
+              </>
+            )}
           </section>
 
           <DokumenMenu order={o} role="pabrik" />

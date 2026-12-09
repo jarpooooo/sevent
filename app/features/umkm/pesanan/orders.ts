@@ -61,7 +61,8 @@ export function addOrder(o: Omit<Order, "id" | "status" | "createdAt">): Order {
     status: gratis ? 1 : 0,
     paidAt: gratis ? now : undefined,
     expiresMs: gratis ? undefined : Date.now() + LOT_PAY_HOURS * 3600_000,
-    statusPengeluaran: "draf",
+    // lot hanya bisa dipesan setelah EXIM meloloskannya, jadi pesanan tidak menunggu pemeriksaan EXIM lagi
+    statusPengeluaran: "terpenuhi",
     createdAt: now,
   };
   // pesanan dan penahan stok lot ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup

@@ -1,5 +1,6 @@
 "use client";
 
+import { bukaKalender } from "../../components/ui/kalender";
 import { m as motion } from "motion/react";
 import { Landmark, Package, Scale, Tags } from "lucide-react";
 import Title from "../pabrik/Title";
@@ -18,6 +19,7 @@ import {
   type Order,
   PENGELUARAN_LABEL,
 } from "../../lib/domain/types";
+import { lockOf } from "../../lib/domain/lock";
 import { num, rupiah } from "../../lib/format";
 import { Field, Grid, Select } from "../akun/FormParts";
 import DokumenMenu from "../dokumen/DokumenMenu";
@@ -56,7 +58,7 @@ function Review({ o }: { o: Order }) {
   const store = useLotCustomsStore();
   const customs = customsOf(store, o.slug);
   const lot = useLotBySlug(o.slug);
-  const lock = o.statusPengeluaran ?? "draf";
+  const lock = lockOf(o);
 
   const usulKategori = lot ? (KATEGORI_USUL[lot.category] ?? "") : "";
   const usulLapFiskal = `LPK-${o.id}`;
@@ -172,7 +174,7 @@ function Review({ o }: { o: Order }) {
                 <input id={fid("dokNo")} className={inputBox} value={dok.nomor} onChange={(e) => setDok({ ...dok, nomor: e.target.value })} />
               </Field>
               <Field label="Tanggal dokumen" htmlFor={fid("dokTgl")}>
-                <input id={fid("dokTgl")} type="date" className={inputBox} value={dok.tanggal} onChange={(e) => setDok({ ...dok, tanggal: e.target.value })} />
+                <input id={fid("dokTgl")} type="date" onClick={bukaKalender} className={inputBox} value={dok.tanggal} onChange={(e) => setDok({ ...dok, tanggal: e.target.value })} />
               </Field>
               <Field label="Referensi persetujuan pengeluaran" htmlFor={fid("setuju")}>
                 <input id={fid("setuju")} className={inputBox} value={setuju} onChange={(e) => setSetuju(e.target.value)} />
@@ -249,12 +251,16 @@ function Review({ o }: { o: Order }) {
               <button type="button" onClick={saveDraft} className={ghost}>
                 Simpan isian
               </button>
-              <button type="button" onClick={() => decide("dokumen")} className={ghost}>
-                Minta dokumen
-              </button>
-              <button type="button" onClick={() => decide("ditahan")} className={ghost}>
-                Tahan
-              </button>
+              {o.status < 3 && (
+                <>
+                  <button type="button" onClick={() => decide("dokumen")} className={ghost}>
+                    Minta dokumen
+                  </button>
+                  <button type="button" onClick={() => decide("ditahan")} className={ghost}>
+                    Tahan
+                  </button>
+                </>
+              )}
             </div>
             <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => decide("terpenuhi")} className={primary}>
               Nyatakan persyaratan terpenuhi

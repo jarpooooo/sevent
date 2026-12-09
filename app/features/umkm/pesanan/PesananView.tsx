@@ -217,24 +217,6 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
                 </>
               )}
               {err && <p role="alert" className="text-[13px] text-text">{err}</p>}
-              {o.status >= 1 && o.status < 3 && (
-                <button
-                  type="button"
-                  onClick={() => advanceOrder(o.id)}
-                  className="h-11 rounded-[2px] border border-brand px-5 text-[14px] font-medium text-brand transition-colors hover:bg-brand-soft"
-                >
-                  Simulasikan tahap berikutnya
-                </button>
-              )}
-              {o.status === 4 && (
-                <button
-                  type="button"
-                  onClick={() => advanceOrder(o.id)}
-                  className="h-11 rounded-[2px] border border-brand px-5 text-[14px] font-medium text-brand transition-colors hover:bg-brand-soft"
-                >
-                  Simulasikan masa komplain selesai
-                </button>
-              )}
               {o.status >= 3 && o.status < MAX_STATUS && (
                 <Link
                   href="/kontak"
@@ -259,7 +241,7 @@ function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () 
                 {next
                   ? o.status >= 3
                     ? `Selanjutnya: ${next.t}. Kamu yang mengonfirmasi setelah barang ${o.pickup === "kirim" ? "diantar pabrik" : "kamu ambil"}.`
-                    : `Selanjutnya: ${next.t}. Tombol simulasi mewakili pabrik.`
+                    : `Selanjutnya: ${next.t}. Pabrik yang memprosesnya.`
                   : "Transaksi selesai. Potongan marketplace 2% dicatat dari penjualan pabrik."}
               </p>
             </div>

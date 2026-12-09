@@ -4,31 +4,26 @@ import { m as motion } from "motion/react";
 import { ClipboardCheck, Package, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
-import { inputBox, panel } from "../../components/ui/styles";
+import { useState } from "react";
+import { panel } from "../../components/ui/styles";
 import { StatusPill } from "../../components/ui/table";
 import { num, rupiah, waktu } from "../../lib/format";
-import { Field } from "../akun/FormParts";
 import LotCustomsForm from "../pabrik/LotCustomsForm";
 import { customsComplete, customsOf, useLotCustomsStore } from "../pabrik/lotdoc";
 import PabrikPage from "../pabrik/PabrikPage";
 import Title from "../pabrik/Title";
 import { LotThumb } from "../pabrik/tiles";
 import { useMyLots } from "../umkm/katalog/lots-cloud";
-import { eximLolos, eximTahan } from "./lot-exim";
+import { eximLolos } from "./lot-exim";
 
 const primary =
   "h-11 rounded-[2px] bg-brand px-5 text-[14px] font-medium text-surface transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50";
-const ghost =
-  "h-11 rounded-[2px] border border-border-strong px-5 text-[14px] font-medium transition-colors hover:bg-card disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Pemeriksaan EXIM satu lot: lot hanya tayang di katalog UMKM setelah data kepabeanannya lengkap dan EXIM meloloskannya. */
 export default function EximLotView() {
   const slug = useSearchParams().get("s");
   const lot = useMyLots().find((l) => l.slug === slug);
   const store = useLotCustomsStore();
-  const id = useId();
-  const [alasan, setAlasan] = useState("");
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
 
@@ -94,14 +89,7 @@ export default function EximLotView() {
                 Loloskan dan tayangkan lot
               </motion.button>
             ) : (
-              <>
-                <Field label="Alasan menahan lot" hint="UMKM tidak lagi melihat lot ini, dan pesanan yang belum dibayar dibatalkan." htmlFor={`${id}-alasan`}>
-                  <input id={`${id}-alasan`} className={inputBox} value={alasan} onChange={(e) => setAlasan(e.target.value)} />
-                </Field>
-                <button type="button" disabled={sibuk} onClick={() => void jalan(() => eximTahan(lot.slug, alasan), "Lot ditahan dan disembunyikan dari katalog.")} className={ghost}>
-                  Tahan lot
-                </button>
-              </>
+              <p className="rounded-[2px] bg-brand-soft px-3.5 py-3 text-[13px] leading-5">Lot sudah lolos EXIM dan tayang. Pemeriksaan selanjutnya dilakukan per pesanan sebelum barang keluar.</p>
             )}
             <p role="status" className="min-h-4 text-[13px] text-text-muted">{pesan}</p>
           </section>

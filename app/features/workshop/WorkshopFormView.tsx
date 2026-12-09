@@ -1,5 +1,6 @@
 "use client";
 
+import { bukaKalender } from "../../components/ui/kalender";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
@@ -113,7 +114,7 @@ function Form({ editId, initial }: { editId: string | null; initial: WorkshopInp
         <Section title="Jadwal dan lokasi" desc="Workshop berlangsung offline di tempat yang kamu tulis di sini.">
           <Grid>
             <Field label="Tanggal" error={errs.date} htmlFor={fid("date")}>
-              <input id={fid("date")} type="date" min={editId ? undefined : todayISO()} className={inputBox} value={f.date} onChange={(e) => set("date", e.target.value)} aria-invalid={!!errs.date} />
+              <input id={fid("date")} type="date" onClick={bukaKalender} min={editId ? undefined : todayISO()} className={inputBox} value={f.date} onChange={(e) => set("date", e.target.value)} aria-invalid={!!errs.date} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Mulai" error={errs.time} htmlFor={fid("time")}>
