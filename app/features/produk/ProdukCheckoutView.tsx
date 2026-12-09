@@ -78,7 +78,7 @@ export default function ProdukCheckoutView() {
               <h2 className={h2}>Produk yang dibeli</h2>
               <div className="mt-5 flex gap-4">
                 <div className="relative h-[84px] w-[112px] shrink-0 overflow-hidden rounded-[2px] bg-inverse">
-                  <Image src={safeImg(p.image)} alt={`Foto produk ${p.name}`} fill sizes="112px" unoptimized={isUnoptimizedImg(p.image)} className="object-cover" />
+                  <Image src={safeImg(p.image)} alt={`Foto produk ${p.name}`} fill sizes="112px" unoptimized={isUnoptimizedImg(safeImg(p.image))} className="object-cover" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[12px] text-text-muted">Oleh {p.seller}</p>

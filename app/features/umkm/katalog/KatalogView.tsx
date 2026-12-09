@@ -180,7 +180,7 @@ export default function KatalogView() {
           </div>
 
           <label
-            className={`${box} flex h-11 min-w-0 items-center gap-2.5 rounded-[2px] px-4 focus-within:border-brand lg:min-w-[420px]`}
+            className={`${box} flex h-11 min-w-0 items-center gap-2.5 rounded-[2px] px-4 focus-within:border-brand lg:max-w-[420px] lg:flex-1`}
           >
             <Icon name="search" size={14} className="shrink-0 text-text-muted" />
             <span className="sr-only">Cari lot</span>

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useId, useRef } from "react";
 import { cropStyle, CROP_DEFAULT, CROP_MAX, type ProductCrop } from "../../lib/domain/commerce";
 import { rupiah } from "../../lib/format";
+import { isUnoptimizedImg, safeImg } from "../../lib/media";
 
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 
@@ -75,7 +76,7 @@ export default function CropCard({
           className="relative aspect-[3/2] cursor-grab touch-none select-none overflow-hidden bg-inverse active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
         >
           <div className="absolute inset-0" style={cropStyle(crop)}>
-            <Image src={image} alt="" fill sizes="340px" unoptimized draggable={false} className="pointer-events-none object-cover" style={{ objectPosition: `${crop.x}% ${crop.y}%` }} />
+            <Image src={safeImg(image)} alt="" fill sizes="340px" unoptimized={isUnoptimizedImg(safeImg(image))} draggable={false} className="pointer-events-none object-cover" style={{ objectPosition: `${crop.x}% ${crop.y}%` }} />
           </div>
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10" />
         </div>

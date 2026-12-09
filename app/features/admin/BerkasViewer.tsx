@@ -81,7 +81,7 @@ export default function BerkasViewer({ berkas, onClose }: { berkas: Berkas; onCl
     else if (e.key === "0") setZoom(1);
     else if (e.key === "Tab") {
       // fokus tetap di dalam dialog
-      const f = [...e.currentTarget.querySelectorAll<HTMLElement>("button:not([disabled]), iframe")];
+      const f = [...e.currentTarget.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], iframe")];
       if (!f.length) return;
       const first = f[0]!;
       const last = f[f.length - 1]!;

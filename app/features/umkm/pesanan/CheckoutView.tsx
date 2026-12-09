@@ -122,7 +122,7 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
                 alt={lot.alt}
                 fill
                 sizes="112px"
-                unoptimized={isUnoptimizedImg(lot.photo)}
+                unoptimized={isUnoptimizedImg(safeImg(lot.photo))}
                 className="object-cover"
                 style={{ objectPosition: lot.focus }}
               />

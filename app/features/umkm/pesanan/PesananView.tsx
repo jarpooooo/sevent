@@ -3,13 +3,13 @@
 import { m as motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pager, usePaged } from "../../../components/ui/paging";
 import { panel } from "../../../components/ui/styles";
 import { StatusPill } from "../../../components/ui/table";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
-import { lotHref, useLotBySlug } from "../katalog/lots-cloud";
-import { BUY_MODEL_LABEL } from "../../../lib/domain/types";
+import { lotHref, useLotList } from "../katalog/lots-cloud";
+import { BUY_MODEL_LABEL, type Lot } from "../../../lib/domain/types";
 import { num, rupiah } from "../../../lib/format";
 import { isUnoptimizedImg } from "../../../lib/media";
 import { tone, when, type Row } from "./samples";
@@ -33,9 +33,8 @@ function Dl({ title, rows }: { title: string; rows: [string, string][] }) {
   );
 }
 
-function OrderCard({ r, open, onToggle }: { r: Row; open: boolean; onToggle: () => void }) {
+function OrderCard({ r, lot, open, onToggle }: { r: Row; lot?: Lot; open: boolean; onToggle: () => void }) {
   const { o } = r;
-  const lot = useLotBySlug(o.slug);
   const steps = ORDER_STEPS(o.pickup, o.price === 0);
   const total = o.qty * o.price;
   const place = [o.origin, o.province].filter(Boolean).join(", ");
@@ -271,13 +270,17 @@ const JENIS: { k: Jenis; t: string }[] = [
 
 export default function PesananView() {
   const orders = useOrders();
+  const lots = useLotList();
+  const lotMap = useMemo(() => new Map(lots.map((l) => [l.slug, l])), [lots]);
   const [jenis, setJenis] = useState<Jenis>("semua");
   const [filter, setFilter] = useState<Filter>("semua");
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
-  // pesanan yang lewat batas bayar dibatalkan otomatis saat daftar ini terbuka
+  // pesanan yang lewat batas bayar dibatalkan otomatis saat daftar terbuka, hanya dipicu jika daftar terbuka berubah
+  const openKey = useMemo(() => orders.filter((o) => isOpenOrder(o)).map((o) => o.id).join("|"), [orders]);
   useEffect(() => {
+    if (!openKey) return;
     void expireLotOrders();
-  }, [orders]);
+  }, [openKey]);
 
   const rows: Row[] = orders.map((o) => ({ o }));
   const inJenis = (r: Row, j: Jenis) => (j === "semua" ? true : j === "gratis" ? r.o.price === 0 : r.o.price > 0);
@@ -315,7 +318,7 @@ export default function PesananView() {
             <p className="py-8 text-[15px] text-text-muted">Belum ada pesanan di daftar ini.</p>
           ) : (
             paged.slice.map((r) => (
-              <OrderCard key={r.o.id} r={r} open={open === r.o.id} onToggle={() => setOpenId(open === r.o.id ? null : r.o.id)} />
+              <OrderCard key={r.o.id} r={r} lot={lotMap.get(r.o.slug)} open={open === r.o.id} onToggle={() => setOpenId(open === r.o.id ? null : r.o.id)} />
             ))
           )}
           <Pager {...paged} noun="pesanan" />

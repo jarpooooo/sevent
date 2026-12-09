@@ -41,7 +41,7 @@ export const ORDER_STEPS = (pickup: Pickup, gratis = false) => [
 const EMPTY: Order[] = [];
 
 // Mode Firebase: UMKM membaca pesanannya (buyerId), pabrik membaca pesanan lotnya (sellerId), Admin membaca semua.
-const { read, write, subscribe, local } = makeDataStore<Order>({
+const { read, patch: patchDoc, subscribe, ready, local } = makeDataStore<Order>({
   cloud: {
     collection: "orders",
     idField: "id",
@@ -50,6 +50,7 @@ const { read, write, subscribe, local } = makeDataStore<Order>({
 });
 
 export const useOrders = () => useSyncExternalStore(subscribe, read, () => EMPTY);
+export const useOrdersReady = () => useSyncExternalStore(subscribe, ready, () => false);
 
 export function addOrder(o: Omit<Order, "id" | "status" | "createdAt">): Order {
   const now = new Date().toISOString();
@@ -83,35 +84,55 @@ export const isOpenOrder = (o: Pick<Order, "status" | "cancelledAt">) => o.statu
 
 /**
  * Batalkan pesanan lot yang belum dibayar (oleh UMKM pembeli, pabrik penjual, atau otomatis saat lewat batas).
- * Pesanan dan pengembalian stok lot ditulis dalam satu batch.
+ * Pesanan dan pengembalian stok lot ditulis dalam satu batch memakai field-level update agar aman dari kolom Midtrans.
  */
+const cancellingLots = new Set<string>();
+const failedAutoExpire = new Set<string>();
+
 export async function cancelLotOrder(id: string, by: "umkm" | "pabrik" | "otomatis"): Promise<{ ok: boolean; error?: string }> {
+  if (cancellingLots.has(id)) return { ok: false, error: "Sedang membatalkan pesanan..." };
   const o = read().find((x) => x.id === id);
   if (!o) return { ok: false, error: "Pesanan tidak ditemukan." };
   if (!isOpenOrder(o)) return { ok: false, error: "Hanya pesanan yang belum dibayar yang bisa dibatalkan." };
-  const hold = await releaseHold(o.slug, o.qty);
-  if (!hold) return { ok: false, error: "Lot tidak ditemukan, coba lagi nanti." };
-  const cancelled: Order = { ...o, cancelledAt: new Date().toISOString(), cancelledBy: by };
-  local(read().map((x) => (x.id === id ? cancelled : x)));
-  const { id: _omit, ...rest } = cancelled;
-  void _omit;
-  commitBatch([{ col: "orders", id, data: rest as Record<string, unknown> }, hold]);
-  if (by === "pabrik") notify(umkmOf(o), `Pesanan ${o.id} dibatalkan`, `Pabrik membatalkan pesanan ${o.title}. Stok dikembalikan dan tidak ada yang perlu dibayar.`, `/pesanan-saya/detail?id=${o.id}`);
-  else if (by === "umkm") notify(pabrikOf(o), `Pesanan ${o.id} dibatalkan`, `${o.buyer?.business || o.buyer?.person || "UMKM"} membatalkan pesanan ${o.title}. Stok kembali tersedia.`, `/pesanan-masuk/detail?id=${o.id}`);
-  else notify(umkmOf(o), `Pesanan ${o.id} dibatalkan otomatis`, `Pembayaran ${o.title} tidak masuk dalam ${LOT_PAY_HOURS} jam, jadi pesanan dibatalkan.`, `/pesanan-saya/detail?id=${o.id}`);
-  return { ok: true };
+  cancellingLots.add(id);
+  try {
+    const hold = await releaseHold(o.slug, o.qty);
+    if (!hold) return { ok: false, error: "Lot tidak ditemukan, coba lagi nanti." };
+    const cancelledAt = new Date().toISOString();
+    const cancelled: Order = { ...o, cancelledAt, cancelledBy: by };
+    local(read().map((x) => (x.id === id ? cancelled : x)));
+    const ok = await commitBatch([
+      { col: "orders", id, data: { cancelledAt, cancelledBy: by }, update: true },
+      hold,
+    ]);
+    if (!ok) {
+      if (by === "otomatis") failedAutoExpire.add(id);
+      return { ok: false, error: "Gagal membatalkan pesanan di server. Coba lagi." };
+    }
+    failedAutoExpire.delete(id);
+    if (by === "pabrik") notify(umkmOf(o), `Pesanan ${o.id} dibatalkan`, `Pabrik membatalkan pesanan ${o.title}. Stok dikembalikan dan tidak ada yang perlu dibayar.`, `/pesanan-saya/detail?id=${o.id}`);
+    else if (by === "umkm") notify(pabrikOf(o), `Pesanan ${o.id} dibatalkan`, `${o.buyer?.business || o.buyer?.person || "UMKM"} membatalkan pesanan ${o.title}. Stok kembali tersedia.`, `/pesanan-masuk/detail?id=${o.id}`);
+    else notify(umkmOf(o), `Pesanan ${o.id} dibatalkan otomatis`, `Pembayaran ${o.title} tidak masuk dalam ${LOT_PAY_HOURS} jam, jadi pesanan dibatalkan.`, `/pesanan-saya/detail?id=${o.id}`);
+    return { ok: true };
+  } finally {
+    cancellingLots.delete(id);
+  }
 }
 
 /** Pesanan lot yang masih menunggu bayar untuk satu lot (dari daftar yang sudah dimuat). */
 export const openOrdersOfLot = (slug: string) => read().filter((o) => o.slug === slug && isOpenOrder(o));
 
-/** Batalkan otomatis pesanan lot yang lewat batas bayar. Dipanggil dari halaman yang sudah memuat pesanan, tanpa baca tambahan. */
+/** Batalkan otomatis pesanan lot yang lewat batas bayar. Dijaga agar tidak berulang/loop bila sedang berjalan atau gagal. */
 export async function expireLotOrders(): Promise<number> {
   const s = readSession();
   if (!s?.uid || (s.role !== "umkm" && s.role !== "pabrik")) return 0;
-  const due = read().filter((o) => isOpenOrder(o) && o.expiresMs && o.expiresMs < Date.now());
-  for (const o of due) await cancelLotOrder(o.id, "otomatis");
-  return due.length;
+  const due = read().filter((o) => isOpenOrder(o) && o.expiresMs && o.expiresMs < Date.now() && !cancellingLots.has(o.id) && !failedAutoExpire.has(o.id));
+  let done = 0;
+  for (const o of due) {
+    const r = await cancelLotOrder(o.id, "otomatis");
+    if (r.ok) done++;
+  }
+  return done;
 }
 
 /** Kunci akun pabrik dan UMKM pada sebuah pesanan. */
@@ -131,9 +152,9 @@ export function useAvailable(lot: { slug: string; stock: number; held?: number }
 
 export const useOrder = (id: string | null) => useOrders().find((o) => o.id === id);
 
-/** Ubah sebagian isi pesanan (data dokumen, status pengeluaran). Tidak mengubah status 6 tahap. */
-export function patchOrder(id: string, patch: Partial<Order>) {
-  write(read().map((o) => (o.id === id ? { ...o, ...patch } : o)));
+/** Ubah sebagian isi pesanan (data dokumen, status pengeluaran) via updateDoc agar kolom Midtrans tidak pernah tertimpa. */
+export function patchOrder(id: string, patch: Partial<Order>): Promise<boolean> {
+  return patchDoc(id, patch as Record<string, unknown>);
 }
 
 /** Barang diterima selalu dikonfirmasi UMKM sendiri, baik ambil sendiri maupun diantar pabrik. */
@@ -141,19 +162,14 @@ export const receiverOf = (): "umkm" => "umkm";
 
 export function advanceOrder(id: string) {
   const o = read().find((x) => x.id === id);
-  if (o && o.status < MAX_STATUS) {
-    const next = (o.status + 1) as OrderStatus;
-    const langkah = ORDER_STEPS(o.pickup, o.price === 0)[next]?.t ?? "";
-    // pabrik memajukan tahap, UMKM mengonfirmasi penerimaan: kabari pihak lainnya
+  if (!o || o.status >= MAX_STATUS) return;
+  const next = (o.status + 1) as OrderStatus;
+  const langkah = ORDER_STEPS(o.pickup, o.price === 0)[next]?.t ?? "";
+  // 3 -> 4 adalah konfirmasi penerimaan; catat siapa yang mengonfirmasi
+  const fields: Partial<Order> = next === 4 ? { status: next, receivedBy: receiverOf(), receivedAt: new Date().toISOString() } : { status: next };
+  void patchDoc(id, fields as Record<string, unknown>).then((ok) => {
+    if (!ok) return;
     if (readSession()?.role === "pabrik") notify(umkmOf(o), `Pesanan ${o.id}: ${langkah}`, `${o.title} sekarang di tahap ${langkah}.`, `/pesanan-saya/detail?id=${o.id}`);
     else notify(pabrikOf(o), `Pesanan ${o.id}: ${langkah}`, `${o.buyer?.business || o.buyer?.person || "UMKM"}: ${o.title} sekarang di tahap ${langkah}.`, `/pesanan-masuk/detail?id=${o.id}`);
-  }
-  write(
-    read().map((o) => {
-      if (o.id !== id || o.status >= MAX_STATUS) return o;
-      const next = (o.status + 1) as OrderStatus;
-      // 3 -> 4 adalah konfirmasi penerimaan; catat siapa yang mengonfirmasi
-      return next === 4 ? { ...o, status: next, receivedBy: receiverOf(), receivedAt: new Date().toISOString() } : { ...o, status: next };
-    }),
-  );
+  });
 }

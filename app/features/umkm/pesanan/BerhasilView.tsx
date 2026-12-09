@@ -78,8 +78,8 @@ export default function BerhasilView() {
           <dl className={`${panel} flex flex-col gap-3 p-[25px] text-[14px] leading-[17px]`}>
             {rows.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4">
-                <dt className="text-text-muted">{k}</dt>
-                <dd className="text-right font-medium">{v}</dd>
+                <dt className="shrink-0 text-text-muted">{k}</dt>
+                <dd className="min-w-0 text-right font-medium [overflow-wrap:anywhere]">{v}</dd>
               </div>
             ))}
           </dl>

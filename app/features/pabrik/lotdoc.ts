@@ -49,13 +49,22 @@ const toRecord = (docs: CloudDoc[]): Store => Object.fromEntries(docs.map(({ slu
 
 export const readLotCustoms = (slug: string): LotCustoms => customsOf(toRecord(cloudStore.read()), slug);
 
-export function saveLotCustoms(slug: string, c: LotCustoms) {
+export async function saveLotCustoms(slug: string, c: LotCustoms): Promise<boolean> {
   const uid = readSession()?.uid;
-  if (!uid) return;
+  if (!uid) return false;
   // identitas usaha pabrik ikut disimpan di data lot (bisa dibaca akun yang masuk) untuk invoice UMKM; berkas bukti tidak ikut
   const p = readProfil();
   const seller = p ? (({ docs, perubahan, ...rest }) => (void docs, void perubahan, { ...rest, docs: [] as string[] }))(p) : c.seller;
-  cloudStore.write([{ ...c, ...(seller ? { seller } : {}), slug, ownerId: uid }, ...cloudStore.read().filter((d) => d.slug !== slug)]);
+  const body = JSON.parse(JSON.stringify({ ...c, ...(seller ? { seller } : {}), ownerId: uid })) as Record<string, unknown>;
+  const full: CloudDoc = { ...(body as Omit<CloudDoc, "slug">), slug };
+  cloudStore.local([full, ...cloudStore.read().filter((d) => d.slug !== slug)]);
+  try {
+    const [fs, { firestore }] = await Promise.all([import("firebase/firestore"), import("../../lib/firebase")]);
+    await fs.setDoc(fs.doc(firestore(), "lot_docs", slug), body);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Semua data kepabeanan lot. Pakai `{...EMPTY_CUSTOMS, ...store[slug]}` untuk satu lot. */

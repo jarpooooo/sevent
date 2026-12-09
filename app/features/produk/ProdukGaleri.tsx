@@ -35,7 +35,7 @@ export default function ProdukGaleri({ p }: { p: Product }) {
             preload={cur.key === "utama"}
             loading="eager"
             sizes="(min-width: 1024px) 60vw, 100vw"
-            unoptimized={isUnoptimizedImg(cur.src ?? p.image)}
+            unoptimized={isUnoptimizedImg(safeImg(cur.src ?? p.image))}
             className="object-cover"
           />
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ring-black/10" />
@@ -54,7 +54,7 @@ export default function ProdukGaleri({ p }: { p: Product }) {
                 onClick={() => setPick(i)}
                 className={`relative block h-[78px] w-full overflow-hidden rounded-[2px] border bg-inverse ${pick === i ? "border-brand" : "border-line opacity-80 hover:opacity-100"}`}
               >
-                <Image src={safeImg(it.src ?? p.image)} alt="" fill sizes="116px" unoptimized={isUnoptimizedImg(it.src ?? p.image)} className={`object-cover ${it.video ? "opacity-40" : ""}`} />
+                <Image src={safeImg(it.src ?? p.image)} alt="" fill sizes="(min-width: 1920px) 202px, (min-width: 640px) 140px, 31vw" unoptimized={isUnoptimizedImg(safeImg(it.src ?? p.image))} className={`object-cover ${it.video ? "opacity-40" : ""}`} />
                 {it.video && (
                   <span className="absolute inset-0 grid place-items-center text-on-dark">
                     <Icon name="play-circle" size={26} />

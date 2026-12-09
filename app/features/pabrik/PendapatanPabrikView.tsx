@@ -121,7 +121,7 @@ export default function PendapatanPabrikView() {
           </div>
         </div>
         <ChartLegend dailyStyle={range === "hari"} pending />
-        <div className="overflow-x-auto pb-2 lg:overflow-visible lg:pb-0">
+        <div className="overflow-x-auto pb-2 md:overflow-visible md:pb-0">
           <div className="min-w-[600px]">
             <TileChart series={series} zoneH={220} daily={range === "hari"} label={`Histogram penjualan pabrik ${range === "minggu" ? "8 minggu" : "7 hari"} terakhir per kategori Grade A dan B`} />
           </div>

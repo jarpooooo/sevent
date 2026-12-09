@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -8,10 +9,12 @@ import { StatusPill } from "../../components/ui/table";
 import { orderStatusLabel, SHIPPING_LABEL } from "../../lib/domain/commerce";
 import { TICKET_STATUS_LABEL } from "../../lib/domain/workshop";
 import { num } from "../../lib/format";
+import { isUnoptimizedImg } from "../../lib/media";
 import { usePengguna } from "../auth/pengguna";
 import PabrikPage from "../pabrik/PabrikPage";
 import { cancelOrder, receiveOrder, useProductOrders, useProducts } from "../produk/store";
-import { LaporanPengguna } from "../admin/LaporanAkun";
+
+const LaporanPengguna = dynamic(() => import("../admin/LaporanAkun").then((m) => m.LaporanPengguna), { ssr: false });
 import PayCountdown from "./PayCountdown";
 import ProductTrack from "./ProductTrack";
 import { Pager, usePaged } from "../../components/ui/paging";
@@ -232,10 +235,11 @@ export default function PembelianView({ initial = "workshop" }: { initial?: Tab 
 }
 
 function ProductThumb({ id }: { id: string }) {
-  const src = useProducts().find((p) => p.id === id)?.image;
+  const raw = useProducts().find((p) => p.id === id)?.image;
+  const src = raw?.trim() || "";
   return (
     <span className="relative size-14 shrink-0 overflow-hidden rounded-[2px] bg-thumb-empty">
-      {src && <Image src={src} alt="" fill sizes="56px" className="object-cover" />}
+      {src && <Image src={src} alt="" fill sizes="56px" unoptimized={isUnoptimizedImg(src)} className="object-cover" />}
     </span>
   );
 }

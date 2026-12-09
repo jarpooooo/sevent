@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { Icon } from "../../components/ui/icons";
+import { isUnoptimizedImg, safeImg } from "../../lib/media";
 import ImagePicker, { PRODUCT_PRESETS } from "../../components/ui/ImagePicker";
 import VideoField from "../../components/ui/VideoField";
 import { inputBox } from "../../components/ui/styles";
@@ -120,7 +121,7 @@ function Form({ editId, initial }: { editId: string | null; initial: ProductInpu
           <div>
             <p className="text-[14px] font-medium">Pratinjau di halaman produk</p>
             <div className="relative mt-2 aspect-[4/3] max-w-[560px] overflow-hidden rounded-[2px] bg-inverse">
-              <Image src={f.image} alt="Pratinjau foto produk" fill sizes="560px" unoptimized className="object-cover" />
+              <Image src={safeImg(f.image)} alt="Pratinjau foto produk" fill sizes="560px" unoptimized={isUnoptimizedImg(safeImg(f.image))} className="object-cover" />
               <span aria-hidden="true" className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/10" />
               {video && (
                 <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-[2px] bg-inverse/85 px-2.5 py-1.5 text-[12px] font-medium text-on-dark">

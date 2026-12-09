@@ -601,7 +601,7 @@ export default function ProfilForm({
                 <motion.li
                   key={s}
                   aria-current={st === "now" ? "step" : undefined}
-                  className={`flex h-[72px] flex-col justify-end gap-0.5 rounded-[2px] px-3 py-2.5 transition-colors duration-500 ${
+                  className={`flex min-h-[72px] flex-col justify-end gap-0.5 rounded-[2px] px-3 py-2.5 transition-colors duration-500 ${
                     st === "done" ? "bg-brand text-on-dark" : st === "now" ? "bg-accent text-text" : "bg-brand-soft text-text-muted"
                   }`}
                   style={{ originX: 0 }}
@@ -683,7 +683,7 @@ export default function ProfilForm({
             {(
               <label
                 htmlFor={fid("docs")}
-                className={`flex cursor-pointer flex-col items-center gap-1 rounded-[2px] border border-dashed px-4 py-6 text-center transition-colors hover:bg-brand-soft/50 ${errs.docs ? "border-text" : "border-brand"}`}
+                className={`flex cursor-pointer flex-col items-center gap-1 rounded-[2px] border border-dashed px-4 py-6 text-center transition-colors hover:bg-brand-soft/50 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${errs.docs ? "border-text" : "border-brand"}`}
               >
                 <Upload aria-hidden="true" className="size-5 text-brand" strokeWidth={1.8} />
                 <span className="text-[14px] font-medium text-brand">

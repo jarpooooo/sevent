@@ -37,7 +37,8 @@ export default function NegaraSelect({
 
   // dibuka dari panah atau fokus: tampil semua negara; diketik: tersaring
   const opts = useMemo(() => (typed ? cariNegara(value) : cariNegara("")), [typed, value]);
-  const sah = !value.trim() || !!cocokNegara(value);
+  const matched = useMemo(() => cocokNegara(value), [value]);
+  const sah = !value.trim() || !!matched;
 
   useEffect(() => {
     if (!open || active < 0) return;
@@ -53,7 +54,7 @@ export default function NegaraSelect({
   const buka = (dariKetik: boolean) => {
     setTyped(dariKetik);
     setOpen(true);
-    const sekarang = dariKetik ? -1 : cariNegara("").findIndex((n) => n === cocokNegara(value));
+    const sekarang = dariKetik ? -1 : cariNegara("").findIndex((n) => n === matched);
     setActive(sekarang);
   };
 
@@ -65,8 +66,7 @@ export default function NegaraSelect({
         if (wrap.current?.contains(e.relatedTarget as Node | null)) return;
         setOpen(false);
         setTyped(false);
-        const cocok = cocokNegara(value);
-        if (cocok && cocok !== value) onChange(cocok); // rapikan huruf besar kecil dan kata lain ("China" jadi "Tiongkok")
+        if (matched && matched !== value) onChange(matched); // rapikan huruf besar kecil dan kata lain ("China" jadi "Tiongkok")
       }}
     >
       <input
@@ -119,7 +119,7 @@ export default function NegaraSelect({
         onClick={() => (open ? setOpen(false) : (document.getElementById(uid)?.focus(), buka(false)))}
         className="absolute inset-y-0 right-0 grid w-10 place-items-center text-text-muted hover:text-text"
       >
-        <ChevronDown aria-hidden="true" className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} strokeWidth={1.8} />
+        <ChevronDown aria-hidden="true" className={`size-4 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} strokeWidth={1.8} />
       </button>
 
       {open && !disabled && (
@@ -136,7 +136,7 @@ export default function NegaraSelect({
             </li>
           ) : (
             opts.map((n, i) => {
-              const dipilih = n === cocokNegara(value);
+              const dipilih = n === matched;
               return (
                 <li
                   key={n}

@@ -103,8 +103,17 @@ export function makeDataStore<T>(o: Opts<T>) {
     if (list !== EMPTY) list = EMPTY;
     emit();
     if (!wheres) return;
-    const listen = () => void fb().then(([fs, { firestore }]) => {
+    const listen = () => void fb().then(async ([fs, { firebaseAuth, firestore }]) => {
       if (my !== gen) return;
+      if (s?.uid) {
+        await firebaseAuth().authStateReady();
+        if (my !== gen) return;
+        if (firebaseAuth().currentUser?.uid !== s.uid) {
+          loaded = true;
+          emit();
+          return;
+        }
+      }
       const q = fs.query(
         fs.collection(firestore(), col),
         ...wheres.map(([f, op, v]) => fs.where(f, op, v)),
@@ -114,12 +123,13 @@ export function makeDataStore<T>(o: Opts<T>) {
       unsub = fs.onSnapshot(
         q,
         (snap) => {
+          if (my !== gen) return;
           base = newestFirst(snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T));
           if (extra.length) {
-            // halaman berikutnya sudah dimuat: dokumen baru di atas mendorong dokumen paling bawah keluar dari jendela listener.
-            // Simpan yang terdorong keluar (sebagai bagian "extra") supaya tidak hilang dari daftar sampai dimuat ulang.
+            // Hapus dokumen yang sudah masuk base atau memang dihapus di server agar tidak jadi zombie di halaman ekstra
             const have = new Set(base.map(idOf));
-            extra = list.filter((x) => !have.has(idOf(x)));
+            const removed = new Set(snap.docChanges().filter((c) => c.type === "removed").map((c) => c.doc.id));
+            extra = extra.filter((x) => !have.has(idOf(x)) && !removed.has(idOf(x)));
             list = [...base, ...extra];
           } else {
             cursor = snap.docs[snap.docs.length - 1];
@@ -130,6 +140,7 @@ export function makeDataStore<T>(o: Opts<T>) {
           emit();
         },
         (e) => {
+          if (my !== gen) return;
           if (pg?.orderBy && !noOrder && (e as { code?: string })?.code === "failed-precondition") {
             noOrder = true; // indeks Firestore belum dibuat: coba lagi tanpa urutan daripada menampilkan daftar kosong
             attach();
@@ -189,10 +200,15 @@ export function makeDataStore<T>(o: Opts<T>) {
   let idle: ReturnType<typeof setTimeout> | undefined;
   const teardown = () => {
     gen++;
+    if (idle) {
+      clearTimeout(idle);
+      idle = undefined;
+    }
     unsub?.();
     unsub = undefined;
     stopSession?.();
     stopSession = undefined;
+    noOrder = false;
     list = EMPTY;
     loaded = false;
     base = EMPTY;
@@ -221,6 +237,7 @@ export function makeDataStore<T>(o: Opts<T>) {
           teardown();
           return;
         }
+        noOrder = false;
         attach();
       });
     }
@@ -260,30 +277,52 @@ export function makeDataStore<T>(o: Opts<T>) {
     });
   };
 
+  /** Perbarui sebagian field satu dokumen via updateDoc (aman terhadap field lain yang ditulis server). */
+  const patch = async (id: string, fields: Record<string, unknown>): Promise<boolean> => {
+    const cleaned = clean(fields);
+    list = list.map((x) => (idOf(x) === id ? ({ ...x, ...cleaned } as T) : x));
+    emit();
+    try {
+      const [fs, { firestore }] = await fb();
+      await fs.updateDoc(fs.doc(firestore(), col, id), cleaned);
+      return true;
+    } catch (e) {
+      fail(`memperbarui ${col}/${id}`, e);
+      return false;
+    }
+  };
+
   /** Perbarui daftar di layar saja (tanpa menulis ke Firestore). Dipakai bersama `commitBatch` untuk tulis atomik. */
   const local = (next: T[]) => {
     list = next;
     emit();
   };
 
-  return { read, write, subscribe, ready, local, more, hasMore };
+  return { read, write, patch, subscribe, ready, local, more, hasMore, dispose: teardown };
 }
 
 /**
- * Tulis beberapa dokumen sekaligus secara atomik (semua berhasil atau semua gagal). Mode demo: tidak melakukan apa-apa,
- * karena penyimpanan lokal sudah ditulis lewat `write`. `data: null` berarti hapus dokumen.
+ * Tulis beberapa dokumen sekaligus secara atomik (semua berhasil atau semua gagal).
+ * `data: null` berarti hapus dokumen; `update: true` memakai `batch.update` agar field milik server tidak tertimpa.
  */
-export type BatchOp = { col: string; id: string; data: Record<string, unknown> | null };
-export function commitBatch(ops: BatchOp[]) {
-  if (!ops.length) return;
-  void fb().then(([fs, { firestore }]) => {
+export type BatchOp = { col: string; id: string; data: Record<string, unknown> | null; update?: boolean };
+export async function commitBatch(ops: BatchOp[]): Promise<boolean> {
+  if (!ops.length) return true;
+  try {
+    const [fs, { firestore }] = await fb();
     const db = firestore();
     const b = fs.writeBatch(db);
     for (const o of ops) {
+      if (!o.id) throw new Error(`BatchOp kosong untuk koleksi ${o.col}`);
       const ref = fs.doc(db, o.col, o.id);
       if (o.data === null) b.delete(ref);
+      else if (o.update) b.update(ref, clean(o.data));
       else b.set(ref, clean(o.data));
     }
-    b.commit().catch((e) => fail("menulis beberapa dokumen", e));
-  });
+    await b.commit();
+    return true;
+  } catch (e) {
+    fail("menulis beberapa dokumen", e);
+    return false;
+  }
 }

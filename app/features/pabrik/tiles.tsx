@@ -85,13 +85,13 @@ export function FiskalTiles({ rows }: { rows: Record<FiskalKey, FiskalRow> }) {
   const decided = keys.filter((k) => rows[k].status !== "belum").length;
   return (
     <div className="flex flex-col gap-2.5">
-      <ul aria-label={`Status komponen fiskal, ${decided} dari ${keys.length} sudah ditentukan`} className="grid grid-cols-7 gap-1.5">
+      <ul aria-label={`Status komponen fiskal, ${decided} dari ${keys.length} sudah ditentukan`} className="grid grid-cols-4 gap-2 sm:grid-cols-7 sm:gap-1.5">
         {keys.map((k, i) => {
           const tone = FISKAL_TONE[rows[k].status];
           return (
             <motion.li
               key={k}
-              className="flex flex-col gap-1.5"
+              className="flex min-w-0 flex-col gap-1.5"
               initial={reduce ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, ease: EASE, delay: reduce ? 0 : i * 0.05 }}
@@ -115,9 +115,10 @@ export function FiskalTiles({ rows }: { rows: Record<FiskalKey, FiskalRow> }) {
 /** Foto lot kecil dengan mozaik yang terbuka saat masuk layar, sama seperti di Pesanan saya. */
 export function LotThumb({ lot, seed = 7 }: { lot?: Lot; seed?: number }) {
   if (!lot) return null;
+  const src = safeImg(lot.photo);
   return (
     <div className="relative h-[84px] w-[112px] shrink-0 overflow-hidden rounded-[2px] bg-thumb-empty">
-      <Image src={safeImg(lot.photo)} alt={lot.alt} fill sizes="112px" unoptimized={isUnoptimizedImg(lot.photo)} className="object-cover" style={{ objectPosition: lot.focus }} />
+      <Image src={src} alt={lot.alt} fill sizes="112px" unoptimized={isUnoptimizedImg(src)} className="object-cover" style={{ objectPosition: lot.focus }} />
       <MosaicCover cols={4} rows={3} hidden seed={seed} trigger="inView" startDelay={0.1} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
     </div>
   );

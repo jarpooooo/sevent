@@ -89,11 +89,18 @@ async function ensureUserDoc(u: User): Promise<CloudUserDoc> {
 export type CloudProfile = { role: Role; uid: string; name: string; email: string; photoURL?: string; verified: boolean };
 
 export async function cloudRegister(role: Exclude<Role, "admin">, name: string, email: string, password: string): Promise<CloudProfile> {
+  const cleanName = name.trim().slice(0, 120);
   const cred = await createUserWithEmailAndPassword(firebaseAuth(), email.trim(), password);
-  await updateProfile(cred.user, { displayName: name.trim() });
-  const d: CloudUserDoc = { role, name: name.trim(), email: email.trim().toLowerCase(), photoURL: "", createdAt: new Date().toISOString() };
-  await setDoc(doc(firestore(), "users", cred.user.uid), d);
-  return { role, uid: cred.user.uid, name: d.name, email: d.email, verified: false };
+  try {
+    await updateProfile(cred.user, { displayName: cleanName });
+    const d: CloudUserDoc = { role, name: cleanName, email: email.trim().toLowerCase(), photoURL: "", createdAt: new Date().toISOString() };
+    await setDoc(doc(firestore(), "users", cred.user.uid), d);
+    return { role, uid: cred.user.uid, name: d.name, email: d.email, verified: false };
+  } catch (err) {
+    // Hindari akun Auth yatim tanpa dokumen users/{uid} bila setDoc gagal
+    await cred.user.delete().catch(() => undefined);
+    throw err;
+  }
 }
 
 export async function cloudLogin(email: string, password: string): Promise<CloudProfile> {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useLotList } from "../umkm/katalog/lots-cloud";
+import { useMyLots } from "../umkm/katalog/lots-cloud";
 import type { Grade, PengeluaranStatus } from "../../lib/domain/types";
 import { lockOf } from "../../lib/domain/lock";
 import { useProfil } from "../akun/profil";
@@ -56,7 +56,7 @@ const fromOrder = (o: Order, lots: { slug: string; grade: Grade }[]): Incoming =
 
 export function useIncoming(): Incoming[] {
   const orders = useOrders();
-  const lots = useLotList();
+  const lots = useMyLots();
   const profil = useProfil("pabrik");
   useSellerSnapshot(profil ?? null);
   // pabrik menyalin profilnya ke tiap pesanannya (sekali), supaya UMKM dan Admin bisa membuat dokumen

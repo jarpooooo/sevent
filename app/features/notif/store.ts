@@ -1,13 +1,12 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { type SessionData, useSession } from "../auth/session";
-import { makeDataStore } from "../../lib/cloud/store";
+import { readSession, type SessionData, useSession } from "../auth/session";
+import { commitBatch, makeDataStore } from "../../lib/cloud/store";
 
 /**
  * Notifikasi transaksi (mis. "Pembayaran berhasil"). Mode Firebase: koleksi `notifications`, tiap akun membaca yang
  * ditujukan kepadanya (`to` = uid). Notifikasi untuk semua Admin memakai `to: "admin"`, dibaca peran Admin saja.
- * Kunci akun: uid.
  */
 export type Notif = { id: string; to: string; t: string; d: string; href?: string; at: string; read?: boolean };
 
@@ -20,31 +19,47 @@ const main = makeDataStore<Notif>({
 const adminBox = makeDataStore<Notif>({
   cloud: { collection: "notifications", idField: "id", scope: (s) => (s?.role === "admin" ? [["to", "==", "admin"]] : null), page: () => ({ limit: 30, orderBy: ["at", "desc"] }) },
 });
-// notifikasi lama dipangkas supaya penyimpanan tidak tumbuh tanpa batas
-const save = (st: typeof main, next: Notif[]) => st.write(next.slice(0, 100));
-const boxOf = (to: string) => (to === "admin" ? adminBox : main);
 
-export const accountKey = (s: SessionData | null | undefined) =>
-  s?.uid ?? null;
+export const accountKey = (s: SessionData | null | undefined) => s?.uid ?? null;
 
+/** Tulis notifikasi langsung ke koleksi `notifications` tanpa mencemari inbox lokal pengirim. */
 export function notify(to: string, t: string, d: string, href?: string) {
   if (!to) return;
-  const b = boxOf(to);
-  save(b, [{ id: `nt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, to, t, d, href, at: new Date().toISOString() }, ...b.read()]);
+  const id = `nt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const docData: Record<string, unknown> = {
+    to,
+    t: t.slice(0, 120),
+    d: d.slice(0, 400),
+    at: new Date().toISOString(),
+    ...(href ? { href } : {}),
+  };
+  void Promise.all([import("firebase/firestore"), import("../../lib/firebase")]).then(([fs, { firestore }]) =>
+    fs.setDoc(fs.doc(firestore(), "notifications", id), docData).catch(() => undefined),
+  );
 }
 
-/** Tandai semua notifikasi akun sebagai terbaca (juga yang untuk Admin bila akunnya Admin). */
+/** Tandai semua notifikasi akun sebagai terbaca (hanya menyentuh adminBox bila akun memang Admin). */
 export function markAllRead(to: string) {
-  for (const [b, key] of [[main, to], [adminBox, "admin"]] as const) {
-    if (!b.read().some((n) => n.to === key && !n.read)) continue;
-    save(b, b.read().map((n) => (n.to === key ? { ...n, read: true } : n)));
+  const isAdmin = readSession()?.role === "admin";
+  const boxes = isAdmin ? ([[main, to], [adminBox, "admin"]] as const) : ([[main, to]] as const);
+  const ops: { col: string; id: string; data: { read: true }; update: true }[] = [];
+  for (const [b, key] of boxes) {
+    const unread = b.read().filter((n) => n.to === key && !n.read);
+    if (!unread.length) continue;
+    b.local(b.read().map((n) => (n.to === key ? { ...n, read: true } : n)));
+    for (const n of unread) ops.push({ col: "notifications", id: n.id, data: { read: true }, update: true });
   }
+  if (ops.length) void commitBatch(ops);
 }
 
 /** Tandai satu notifikasi terbaca (saat dibuka). */
 export function markRead(id: string) {
-  for (const b of [main, adminBox]) {
-    if (b.read().some((n) => n.id === id && !n.read)) save(b, b.read().map((n) => (n.id === id ? { ...n, read: true } : n)));
+  const isAdmin = readSession()?.role === "admin";
+  const boxes = isAdmin ? [main, adminBox] : [main];
+  for (const b of boxes) {
+    if (b.read().some((n) => n.id === id && !n.read)) {
+      void b.patch(id, { read: true });
+    }
   }
 }
 

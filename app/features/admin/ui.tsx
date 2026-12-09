@@ -55,7 +55,7 @@ export function Card({ title, desc, aside, children, className = "" }: { title: 
 export const Kv = ({ k, v }: { k: string; v: ReactNode }) => (
   <div className="flex justify-between gap-6 text-[14px] leading-[18px]">
     <dt className="shrink-0 text-text-muted">{k}</dt>
-    <dd className="text-right font-medium">{v || "-"}</dd>
+    <dd className="min-w-0 text-right font-medium [overflow-wrap:anywhere]">{v || "-"}</dd>
   </div>
 );
 

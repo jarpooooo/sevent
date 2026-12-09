@@ -35,8 +35,12 @@ function parseGoogleRole(v: unknown, fallback: Role): Role {
   return v === "pabrik" || v === "pengguna" || v === "umkm" ? v : fallback;
 }
 
+function parseStoredRole(v: unknown, fallback: Role): Role {
+  return v === "admin" || v === "pabrik" || v === "pengguna" || v === "umkm" ? v : fallback;
+}
+
 async function hydrateProfile(u: User, chosen: Role): Promise<GoogleLogin> {
-  const name = u.displayName || u.email || "Pengguna";
+  const name = (u.displayName || u.email || "Pengguna").slice(0, 120);
   const email = u.email ?? "";
   const photoURL = u.photoURL ?? undefined;
 
@@ -47,7 +51,7 @@ async function hydrateProfile(u: User, chosen: Role): Promise<GoogleLogin> {
       const stored = snap.data().role;
       return {
         uid: u.uid,
-        role: parseGoogleRole(stored, chosen),
+        role: parseStoredRole(stored, chosen),
         name,
         email,
         photoURL,
@@ -63,9 +67,9 @@ async function hydrateProfile(u: User, chosen: Role): Promise<GoogleLogin> {
     });
     return { uid: u.uid, role: chosen, name, email, photoURL, created: true };
   } catch (err) {
-    // Firebase Auth sudah berhasil; jika Firestore gagal sementara (offline/jaringan), sesi Google tetap dilanjutkan.
-    console.warn("Sinkronisasi profil Firestore tertunda:", err);
-    return { uid: u.uid, role: chosen, name, email, photoURL, created: false };
+    // Jangan lanjutkan sesi tanpa dokumen users/{uid} (bisa memicu halaman menggantung dan permission-denied)
+    await signOut(firebaseAuth()).catch(() => undefined);
+    throw err;
   }
 }
 
@@ -92,12 +96,15 @@ export async function signInWithGoogle(chosen: Role): Promise<GoogleLogin | null
 
 /** Selesaikan alur login Google bila sebelumnya dialihkan lewat signInWithRedirect. */
 export async function completeGoogleRedirect(): Promise<GoogleLogin | null> {
-  const cred = await getRedirectResult(firebaseAuth());
-  if (!cred) return null;
   const saved = window.sessionStorage.getItem(PENDING_ROLE_KEY);
-  window.sessionStorage.removeItem(PENDING_ROLE_KEY);
-  const chosen = parseGoogleRole(saved, "umkm");
-  return hydrateProfile(cred.user, chosen);
+  try {
+    const cred = await getRedirectResult(firebaseAuth());
+    if (!cred) return null;
+    const chosen = parseGoogleRole(saved, "umkm");
+    return await hydrateProfile(cred.user, chosen);
+  } finally {
+    window.sessionStorage.removeItem(PENDING_ROLE_KEY);
+  }
 }
 
 export async function signOutFirebase() {

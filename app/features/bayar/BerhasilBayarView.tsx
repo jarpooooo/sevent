@@ -12,7 +12,8 @@ import { type DokJenis, dokUrl } from "../dokumen/links";
 import { useSession } from "../auth/session";
 import { useHydrated } from "../workshop/store";
 import { EASE, Missing } from "../workshop/ui";
-import { kindParam, payParam, usePayable } from "./payable";
+import { MIDTRANS_ON, syncPayment } from "../../lib/midtrans";
+import { kindParam, payParam, usePayable, usePayableReady } from "./payable";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 
 /** Pembayaran berhasil: notifikasi singkat, nota pembayaran (cetak/PDF), dan tiket bila workshop. */
@@ -21,14 +22,34 @@ export default function BerhasilBayarView() {
   const kind = kindParam(q.get("jenis"));
   const session = useSession();
   const hydrated = useHydrated();
+  const ready = usePayableReady(kind);
   const p = usePayable(kind, q.get("id"));
   const [toast, setToast] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [syncDone, setSyncDone] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setToast(false), 6000);
     return () => clearTimeout(t);
   }, []);
+  // Bila baru diarahkan dari Midtrans namun snapshot lunas belum tiba, sinkronkan sekali ke server agar tidak keliru tampil "Belum dibayar"
+  useEffect(() => {
+    if (!MIDTRANS_ON || !kind || !p || p.paid || syncDone) return;
+    let live = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSyncing(true);
+    void syncPayment(kind, p.id)
+      .catch(() => undefined)
+      .finally(() => {
+        if (!live) return;
+        setSyncing(false);
+        setSyncDone(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [kind, p, syncDone]);
 
-  if (!hydrated || session === undefined) return <PageSkeleton />;
+  if (!hydrated || session === undefined || !ready || (p && !p.paid && syncing)) return <PageSkeleton />;
   if (!p || !kind || p.buyerId !== session?.uid) {
     return <Missing title="Nota tidak ditemukan" text="Nota hanya bisa dibuka pembelinya, di browser tempat pesanan dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
   }

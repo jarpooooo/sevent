@@ -51,10 +51,6 @@ const tk = makeDataStore<WorkshopTicket>({
 });
 const EMPTY_WS: Workshop[] = [];
 const EMPTY_TK: WorkshopTicket[] = [];
-const wsToBatch = (w: Workshop) => {
-  const { id, ...rest } = w;
-  return { col: "workshops", id, data: rest as Record<string, unknown> };
-};
 const tkToBatch = (t: WorkshopTicket) => {
   const { code, ...rest } = t;
   return { col: "workshop_tickets", id: code, data: rest as Record<string, unknown> };
@@ -84,8 +80,10 @@ async function readWorkshopDoc(id: string): Promise<Workshop | undefined> {
 }
 
 export const useTickets = () => useSyncExternalStore(tk.subscribe, tk.read, () => EMPTY_TK);
-/** false selama render server dan hidrasi: halaman menunggu sebelum menyimpulkan "tidak ditemukan". */
-export const useHydrated = () => useSyncExternalStore(ws.subscribe, () => true, () => false);
+export const useWorkshopsReady = () => useSyncExternalStore(ws.subscribe, ws.ready, () => false);
+export const useTicketsReady = () => useSyncExternalStore(tk.subscribe, tk.ready, () => false);
+/** false selama render server dan hidrasi; tidak membuka listener workshops pada halaman non-workshop. */
+export const useHydrated = () => useSyncExternalStore(noSubscribe, () => true, () => false);
 
 /** Pemilik workshop untuk sesi sekarang: uid UMKM. Null bila bukan UMKM. */
 export function currentOwner(): string | null {
@@ -108,7 +106,7 @@ export function saveWorkshop(input: WorkshopInput, organizer: string, id?: strin
   if (id) {
     const old = list.find((w) => w.id === id);
     if (!old || old.ownerId !== owner) return { ok: false, error: "Workshop ini bukan milikmu." };
-    const sold = tk.read().filter((t) => t.workshopId === id && t.status !== "dibatalkan").length;
+    const sold = Math.max(old.sold ?? 0, tk.read().filter((t) => t.workshopId === id && t.status !== "dibatalkan").length);
     if (input.quota < sold) return { ok: false, error: `Kuota tidak boleh di bawah ${sold} tiket yang sudah terjual.` };
     const next = { ...old, ...input, organizer };
     ws.write(list.map((w) => (w.id === id ? next : w)));
@@ -130,7 +128,7 @@ export function setWorkshopStatus(id: string, status: Workshop["status"]): Resul
   const owner = currentOwner();
   const w = ws.read().find((x) => x.id === id);
   if (!owner || !w || w.ownerId !== owner) return { ok: false, error: "Workshop ini bukan milikmu." };
-  ws.write(ws.read().map((x) => (x.id === id ? { ...x, status } : x)));
+  void ws.patch(id, { status });
   return { ok: true, value: null };
 }
 
@@ -138,7 +136,7 @@ export function setWorkshopStatus(id: string, status: Workshop["status"]): Resul
 export function adminSetWorkshopStatus(id: string, status: Workshop["status"]) {
   const w = ws.read().find((x) => x.id === id);
   if (!w || w.status === status) return;
-  ws.write(ws.read().map((x) => (x.id === id ? { ...x, status } : x)));
+  void ws.patch(id, { status });
   notify(
     w.ownerId,
     status === "buka" ? "Workshop dibuka Admin" : "Workshop ditutup Admin",
@@ -161,7 +159,10 @@ export function deleteWorkshop(id: string): Result<null> {
   const changed = cancelled.filter((t, i) => t !== before[i]);
   ws.local(ws.read().filter((x) => x.id !== id));
   tk.local(cancelled);
-  commitBatch([...changed.map((t) => tkToBatch(t)), { col: "workshops", id, data: null }]);
+  void commitBatch([
+    ...changed.map((t) => ({ col: "workshop_tickets", id: t.code, data: { status: "dibatalkan" }, update: true })),
+    { col: "workshops", id, data: null },
+  ]);
   return { ok: true, value: null };
 }
 
@@ -195,11 +196,12 @@ export function bookTicket(workshopId: string, note: string): Result<WorkshopTic
     createdAt: now.toISOString(),
     ...(free ? { paidAt: now.toISOString() } : { expiresMs: now.getTime() + PAY_WINDOW_MS }),
   };
-  // tiket dan penghitung kursi ditulis dalam satu batch: aturan Firestore menolak bila kursi tidak bertambah satu
-  const nw = { ...w, sold: (w.sold ?? 0) + 1 };
+  // tiket dan penghitung kursi ditulis dalam satu batch: update field `sold` saja agar aman terhadap perubahan penyelenggara
+  const nextSold = (w.sold ?? 0) + 1;
+  const nw = { ...w, sold: nextSold };
   tk.local([t, ...tickets]);
   ws.local(ws.read().map((x) => (x.id === w.id ? nw : x)));
-  commitBatch([tkToBatch(t), wsToBatch(nw)]);
+  void commitBatch([tkToBatch(t), { col: "workshops", id: w.id, data: { sold: nextSold }, update: true }]);
   if (free) {
     notify(t.userId, "Pendaftaran berhasil", `Tiket ${t.code} untuk ${w.title} sudah terbit.`, dokUrl("tiket-workshop", t.code));
     notify(w.ownerId, "Peserta baru", `${t.name} mendaftar ${w.title} (gratis).`, `/kelola-workshop/peserta?id=${w.id}`);
@@ -207,48 +209,83 @@ export function bookTicket(workshopId: string, note: string): Result<WorkshopTic
   return { ok: true, value: t };
 }
 
+const cancellingTickets = new Set<string>();
+const failedExpireTickets = new Set<string>();
+
 /** Peserta membatalkan tiketnya sendiri (kuota kembali). Tiket yang sudah dikonfirmasi hadir tidak bisa dibatalkan. */
 export function cancelTicket(code: string): Result<null> {
+  if (cancellingTickets.has(code)) return { ok: false, error: "Sedang membatalkan tiket..." };
   const s = readSession();
   const t = tk.read().find((x) => x.code === code);
   if (!t || !s || t.userId !== s.uid) return { ok: false, error: "Tiket tidak ditemukan." };
   if (t.status === "dikonfirmasi" || t.status === "dibatalkan") return { ok: false, error: "Tiket ini tidak bisa dibatalkan." };
   // belum ada alur pengembalian dana lewat Midtrans: tiket yang sudah dibayar tidak boleh dibatalkan sendiri
   if (t.status === "lunas") return { ok: false, error: "Tiket yang sudah dibayar tidak bisa dibatalkan dari sini. Hubungi penyelenggara untuk pengembalian dana." };
+  cancellingTickets.add(code);
   const cancelled: WorkshopTicket = { ...t, status: "dibatalkan" };
+  tk.local(tk.read().map((x) => (x.code === code ? cancelled : x)));
+  tkPending.local(tkPending.read().filter((x) => x.code !== code));
+  const finish = async (w: Workshop | undefined) => {
+    try {
+      if (!w) return;
+      const nextSold = Math.max(0, (w.sold ?? 1) - 1);
+      ws.local(ws.read().map((x) => (x.id === w.id ? { ...x, sold: nextSold } : x)));
+      const ok = await commitBatch([
+        { col: "workshop_tickets", id: code, data: { status: "dibatalkan" }, update: true },
+        { col: "workshops", id: w.id, data: { sold: nextSold }, update: true },
+      ]);
+      if (ok) {
+        notify(w.ownerId, "Tiket dibatalkan", `${t.name} membatalkan tiket ${w.title}. Kursi kembali tersedia.`, `/kelola-workshop/peserta?id=${w.id}`);
+      }
+    } finally {
+      cancellingTickets.delete(code);
+    }
+  };
   const w = ws.read().find((x) => x.id === t.workshopId);
-  if (w) {
-    const nw = { ...w, sold: Math.max(0, (w.sold ?? 1) - 1) };
-    tk.local(tk.read().map((x) => (x.code === code ? cancelled : x)));
-    ws.local(ws.read().map((x) => (x.id === w.id ? nw : x)));
-    commitBatch([tkToBatch(cancelled), wsToBatch(nw)]);
-  } else tk.write(tk.read().map((x) => (x.code === code ? cancelled : x)));
-  if (w) notify(w.ownerId, "Tiket dibatalkan", `${t.name} membatalkan tiket ${w.title}. Kursi kembali tersedia.`, `/kelola-workshop/peserta?id=${w.id}`);
+  if (w) void finish(w);
+  else void readWorkshopDoc(t.workshopId).then((doc) => finish(doc));
   return { ok: true, value: null };
 }
 
 /**
- * Batalkan tiket berbayar yang menunggu bayar dan sudah lewat 15 menit, lalu kembalikan kursinya. Dijalankan oleh pembeli,
- * atau UMKM penyelenggara, saat halaman terbuka (tanpa server). Aturan Firestore menolak pembatalan sebelum batas waktu.
+ * Batalkan tiket berbayar yang menunggu bayar dan sudah lewat 15 menit, lalu kembalikan kursinya. Dijaga anti-loop &
+ * anti-kebocoran kuota bila beberapa tiket kedaluwarsa bersamaan pada workshop yang sama.
  */
 export async function expireTickets(): Promise<number> {
   const s = readSession();
   if (!s?.uid) return 0;
-  // hanya tiket yang masih menunggu bayar milik sesi ini (bukan seluruh riwayat tiket)
-  const stale = tkPending.read().filter((t) => isExpired(t));
+  const stale = tkPending.read().filter((t) => isExpired(t) && !cancellingTickets.has(t.code) && !failedExpireTickets.has(t.code));
+  if (!stale.length) return 0;
+  const cache = new Map<string, Workshop>();
+  let done = 0;
   for (const t of stale) {
-    tkPending.local(tkPending.read().filter((x) => x.code !== t.code)); // jangan diproses dua kali
-    // kursi harus kembali dalam satu batch dengan tiketnya, jadi dokumen workshop dibutuhkan (dari daftar, atau dibaca 1 kali)
-    const w = ws.read().find((x) => x.id === t.workshopId) ?? (await readWorkshopDoc(t.workshopId));
-    if (!w) continue;
-    const cancelled: WorkshopTicket = { ...t, status: "dibatalkan" };
-    const nw = { ...w, sold: Math.max(0, (w.sold ?? 1) - 1) };
-    tk.local(tk.read().map((x) => (x.code === t.code ? cancelled : x)));
-    ws.local(ws.read().map((x) => (x.id === w.id ? nw : x)));
-    commitBatch([tkToBatch(cancelled), wsToBatch(nw)]);
-    notify(t.userId, "Tiket dibatalkan otomatis", `Pembayaran tiket ${t.code} tidak masuk dalam 15 menit, jadi tiket dibatalkan.`, "/pembelian");
+    cancellingTickets.add(t.code);
+    try {
+      tkPending.local(tkPending.read().filter((x) => x.code !== t.code));
+      let w = cache.get(t.workshopId) ?? ws.read().find((x) => x.id === t.workshopId) ?? (await readWorkshopDoc(t.workshopId));
+      if (!w) continue;
+      const nextSold = Math.max(0, (w.sold ?? 1) - 1);
+      w = { ...w, sold: nextSold };
+      cache.set(t.workshopId, w);
+      const cancelled: WorkshopTicket = { ...t, status: "dibatalkan" };
+      tk.local(tk.read().map((x) => (x.code === t.code ? cancelled : x)));
+      ws.local(ws.read().map((x) => (x.id === w!.id ? w! : x)));
+      const ok = await commitBatch([
+        { col: "workshop_tickets", id: t.code, data: { status: "dibatalkan" }, update: true },
+        { col: "workshops", id: w.id, data: { sold: nextSold }, update: true },
+      ]);
+      if (ok) {
+        done++;
+        failedExpireTickets.delete(t.code);
+        notify(t.userId, "Tiket dibatalkan otomatis", `Pembayaran tiket ${t.code} tidak masuk dalam 15 menit, jadi tiket dibatalkan.`, "/pembelian");
+      } else {
+        failedExpireTickets.add(t.code);
+      }
+    } finally {
+      cancellingTickets.delete(t.code);
+    }
   }
-  return stale.length;
+  return done;
 }
 
 /** UMKM pemilik mengonfirmasi kehadiran peserta di lokasi lewat kode receipt. */
@@ -260,6 +297,6 @@ export function confirmAttendance(code: string): Result<WorkshopTicket> {
   if (t.status === "dibatalkan") return { ok: false, error: "Tiket ini sudah dibatalkan." };
   if (t.status === "menunggu") return { ok: false, error: "Tiket ini belum dibayar. Minta peserta menyelesaikan pembayaran." };
   const next = { ...t, status: "dikonfirmasi" as TicketStatus };
-  tk.write(tk.read().map((x) => (x.code === t.code ? next : x)));
+  void tk.patch(t.code, { status: "dikonfirmasi" });
   return { ok: true, value: next };
 }

@@ -7,12 +7,13 @@ import { useState } from "react";
 import MosaicCover from "../../components/mosaic/MosaicCover";
 import { panel } from "../../components/ui/styles";
 import { num, rupiah } from "../../lib/format";
+import { isUnoptimizedImg } from "../../lib/media";
 import { useSession } from "../auth/session";
 import { cancelOrder } from "../produk/store";
 import { cancelTicket, useHydrated } from "../workshop/store";
 import { Missing } from "../workshop/ui";
 import PayCountdown, { useNow } from "./PayCountdown";
-import { kindParam, payParam, usePayable } from "./payable";
+import { kindParam, payParam, usePayable, usePayableReady } from "./payable";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 import MidtransButton from "./MidtransButton";
 
@@ -30,11 +31,12 @@ export default function PembayaranView() {
   const router = useRouter();
   const session = useSession();
   const hydrated = useHydrated();
+  const ready = usePayableReady(kind);
   const p = usePayable(kind, id);
   const [err, setErr] = useState("");
   const nowMs = useNow();
 
-  if (!hydrated || session === undefined) return <PageSkeleton />;
+  if (!hydrated || session === undefined || !ready) return <PageSkeleton />;
   if (!p || !kind || p.buyerId !== session?.uid) {
     return <Missing title="Tagihan tidak ditemukan" text="Tagihan hanya bisa dibuka pembelinya, di browser tempat pesanan dibuat." href="/pembelian" cta="Ke Pembelian saya" />;
   }
@@ -130,7 +132,7 @@ export default function PembayaranView() {
               <h2 className="text-[18px] font-medium leading-[22px]">Ringkasan</h2>
               <div className="flex gap-3">
                 <div className="relative size-[54px] shrink-0 overflow-hidden rounded-[2px] bg-thumb-empty">
-                  {p.image && <Image src={p.image} alt="" fill sizes="54px" className="object-cover" />}
+                  {p.image && <Image src={p.image} alt="" fill sizes="54px" unoptimized={isUnoptimizedImg(p.image)} className="object-cover" />}
                   <MosaicCover cols={3} rows={3} hidden seed={9} trigger="mount" startDelay={0.15} origin={{ x: 0.5, y: 0.5 }} className="absolute inset-0" />
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
@@ -144,7 +146,7 @@ export default function PembayaranView() {
                 {p.extra.map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4">
                     <dt className="shrink-0 text-text-muted">{k}</dt>
-                    <dd className="text-right font-medium">{v}</dd>
+                    <dd className="min-w-0 text-right font-medium [overflow-wrap:anywhere]">{v}</dd>
                   </div>
                 ))}
                 <div className="flex justify-between gap-4">

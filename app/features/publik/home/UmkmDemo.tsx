@@ -272,7 +272,7 @@ export default function UmkmDemo() {
           src="/images/umkm.webp"
           alt="Meja potong penjahit berisi kain dan pola"
           fill
-          sizes="(min-width: 1024px) 700px, 100vw"
+          sizes="(min-width: 2400px) 1200px, (min-width: 1920px) 960px, (min-width: 1440px) 720px, (min-width: 1024px) calc(100vw - 720px), 100vw"
           className="object-cover"
         />
         {/* Satu grid mosaik ringan untuk seluruh ukuran layar */}

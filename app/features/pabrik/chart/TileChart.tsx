@@ -80,6 +80,9 @@ export default function TileChart({
         className="relative grid items-end gap-2 sm:gap-3"
         style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}
         onMouseLeave={() => setHover(null)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHover(null);
+        }}
       >
         {cols.map((c, i) => {
           const on = hover?.col === i;

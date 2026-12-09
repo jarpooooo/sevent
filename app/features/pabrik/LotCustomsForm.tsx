@@ -55,7 +55,7 @@ export default function LotCustomsForm({ slug, title, by, readOnly = false }: { 
   const setDok = (k: "jenis" | "nomor" | "tanggal", v: string) => setC((p) => ({ ...p, dokPemasukan: { ...p.dokPemasukan, [k]: v } }));
   const fid = (k: string) => `${id}-${k}`;
 
-  const save = () => {
+  const save = async () => {
     const e: Record<string, string> = {};
     if (cEff.hsCode.trim() && !hsValid(cEff.hsCode)) e.hsCode = "HS Code terdiri dari 4 sampai 10 angka, mis. 6310.10.00.";
     if (cEff.kemasanJumlah.trim() && !/^\d+$/.test(cEff.kemasanJumlah.trim())) e.kemasanJumlah = "Isi angka.";
@@ -65,7 +65,12 @@ export default function LotCustomsForm({ slug, title, by, readOnly = false }: { 
       setNote("Periksa isian yang ditandai.");
       return;
     }
-    saveLotCustoms(slug, cEff);
+    setNote("Menyimpan data lot...");
+    const ok = await saveLotCustoms(slug, cEff);
+    if (!ok) {
+      setNote("Gagal menyimpan data lot ke server. Coba lagi.");
+      return;
+    }
     setEdit(null); // setelah tersimpan, isian mengikuti data tersimpan lagi
     setNote(customsComplete(cEff) ? "Data lot tersimpan." : "Data lot tersimpan. HS Code, negara asal, dan asal bahan masih perlu diisi.");
   };

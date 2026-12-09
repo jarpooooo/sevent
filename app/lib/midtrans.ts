@@ -32,7 +32,15 @@ function loadSnap(): Promise<void> {
     s.src = SNAP_JS;
     s.async = true;
     s.dataset.clientKey = CLIENT_KEY;
-    s.onload = () => resolve();
+    s.onload = () => {
+      if (window.snap) {
+        resolve();
+      } else {
+        loading = null;
+        s.remove();
+        reject(new Error("Jendela pembayaran diblokir browser. Periksa ekstensi lalu coba lagi."));
+      }
+    };
     s.onerror = () => {
       loading = null;
       s.remove();
@@ -44,7 +52,9 @@ function loadSnap(): Promise<void> {
 }
 
 async function call(action: "create" | "sync", kind: PayKind, id: string): Promise<{ token?: string }> {
-  const u = firebaseAuth().currentUser;
+  const auth = firebaseAuth();
+  await auth.authStateReady();
+  const u = auth.currentUser;
   if (!u) throw new Error("Masuk dulu untuk membayar.");
   let res: Response;
   try {

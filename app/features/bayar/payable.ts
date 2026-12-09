@@ -5,8 +5,8 @@ import { waktu } from "../../lib/format";
 import { MIDTRANS_ON, syncPayment } from "../../lib/midtrans";
 import { isCourier, orderStatusLabel, SHIPPING_LABEL, type SaleKind } from "../../lib/domain/commerce";
 import { TICKET_STATUS_LABEL } from "../../lib/domain/workshop";
-import { useProductOrders, useProducts } from "../produk/store";
-import { useTickets, useWorkshops } from "../workshop/store";
+import { useProductOrders, useProductOrdersReady, useProducts } from "../produk/store";
+import { useTickets, useTicketsReady, useWorkshops, useWorkshopsReady } from "../workshop/store";
 import { fmtDate, fmtTime } from "../workshop/ui";
 import { dokUrl } from "../dokumen/links";
 
@@ -67,6 +67,15 @@ export function usePayable(kind: SaleKind | null, id: string | null): Payable | 
   const p = usePayableRaw(kind, id);
   useBackfillMethod(kind, id, !!p?.paid, p?.metode);
   return p;
+}
+
+/** true setelah store tagihan relevan selesai memuat snapshot pertama dari Firestore. */
+export function usePayableReady(kind: SaleKind | null): boolean {
+  const tkReady = useTicketsReady();
+  const wsReady = useWorkshopsReady();
+  const poReady = useProductOrdersReady();
+  if (!kind) return true;
+  return kind === "workshop" ? tkReady && wsReady : poReady;
 }
 
 function usePayableRaw(kind: SaleKind | null, id: string | null): Payable | null {

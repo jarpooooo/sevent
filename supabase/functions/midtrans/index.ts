@@ -59,9 +59,16 @@ async function googleAccessToken() {
   return cachedToken.value;
 }
 
-// deno-lint-ignore no-explicit-any
-type FsValue = any;
-function decode(v: FsValue): unknown {
+type FsValue =
+  | { stringValue: string }
+  | { integerValue: string }
+  | { doubleValue: number }
+  | { booleanValue: boolean }
+  | { nullValue: null }
+  | { mapValue: { fields?: Record<string, FsValue> } }
+  | { arrayValue: { values?: FsValue[] } };
+
+function decode(v: FsValue | undefined): unknown {
   if (v == null) return null;
   if ("stringValue" in v) return v.stringValue;
   if ("integerValue" in v) return Number(v.integerValue);
@@ -71,23 +78,31 @@ function decode(v: FsValue): unknown {
   if ("arrayValue" in v) return (v.arrayValue.values ?? []).map(decode);
   return null;
 }
-const decodeDoc = (d: { fields?: Record<string, FsValue> }) => Object.fromEntries(Object.entries(d.fields ?? {}).map(([k, x]) => [k, decode(x)])) as Record<string, any>; // deno-lint-ignore-line no-explicit-any
 
-async function readDoc(token: string, kind: Kind, id: string) {
+type DocRecord = Record<string, unknown>;
+type DocWithMeta = { data: DocRecord; updateTime?: string };
+const decodeDoc = (d: { fields?: Record<string, FsValue> }): DocRecord =>
+  Object.fromEntries(Object.entries(d.fields ?? {}).map(([k, x]) => [k, decode(x)]));
+
+async function readDoc(token: string, kind: Kind, id: string): Promise<DocWithMeta | null> {
   const r = await fetch(`${FS}/${COLLECTION[kind]}/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`baca dokumen gagal ${r.status}`);
-  return decodeDoc(await r.json());
+  const raw = (await r.json()) as { fields?: Record<string, FsValue>; updateTime?: string };
+  return { data: decodeDoc(raw), updateTime: raw.updateTime };
 }
 
-async function patchDoc(token: string, kind: Kind, id: string, fields: Record<string, FsValue>) {
+async function patchDoc(token: string, kind: Kind, id: string, fields: Record<string, FsValue>, updateTime?: string): Promise<boolean> {
   const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join("&");
-  const r = await fetch(`${FS}/${COLLECTION[kind]}/${encodeURIComponent(id)}?${mask}&currentDocument.exists=true`, {
+  const cond = updateTime ? `currentDocument.updateTime=${encodeURIComponent(updateTime)}` : "currentDocument.exists=true";
+  const r = await fetch(`${FS}/${COLLECTION[kind]}/${encodeURIComponent(id)}?${mask}&${cond}`, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ fields }),
   });
+  if (updateTime && (r.status === 400 || r.status === 409 || r.status === 412)) return false;
   if (!r.ok) throw new Error(`tulis dokumen gagal ${r.status}`);
+  return true;
 }
 
 async function notify(token: string, to: string, t: string, d: string, href: string) {
@@ -103,50 +118,91 @@ const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
 
 /* ---------- Tagihan: dibaca dari dokumen, bukan dari klien ---------- */
 type Bill = { buyerId: string; sellerId: string; amount: number; title: string; email: string; name: string; open: boolean; expiresMs?: number };
-// deno-lint-ignore no-explicit-any
-function billOf(kind: Kind, d: Record<string, any>): Bill {
+const str = (v: unknown, fb = "") => (typeof v === "string" ? v : fb);
+const numOf = (v: unknown, fb = 0) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v ?? fb) || fb);
+
+function billOf(kind: Kind, id: string, d: DocRecord): Bill {
+  const exp = typeof d.expiresMs === "number" ? d.expiresMs : undefined;
   if (kind === "workshop") {
-    return { buyerId: d.userId, sellerId: d.ownerId, amount: Number(d.amount) * Number(d.qty ?? 1), title: `Tiket workshop ${d.code}`, email: d.email ?? "", name: d.name ?? "", open: d.status === "menunggu", expiresMs: d.expiresMs };
+    return {
+      buyerId: str(d.userId),
+      sellerId: str(d.ownerId),
+      amount: numOf(d.amount) * numOf(d.qty, 1),
+      title: `Tiket workshop ${id}`,
+      email: str(d.email),
+      name: str(d.name),
+      open: d.status === "menunggu",
+      expiresMs: exp,
+    };
   }
   if (kind === "produk") {
-    return { buyerId: d.buyerId, sellerId: d.sellerId, amount: Number(d.amount), title: String(d.title ?? "Produk"), email: "", name: d.name ?? "", open: d.status === "menunggu", expiresMs: d.expiresMs };
+    return {
+      buyerId: str(d.buyerId),
+      sellerId: str(d.sellerId),
+      amount: numOf(d.amount),
+      title: str(d.title, "Produk"),
+      email: str(d.email),
+      name: str(d.name),
+      open: d.status === "menunggu",
+      expiresMs: exp,
+    };
   }
-  return { buyerId: d.buyerId, sellerId: d.sellerId, amount: Number(d.qty) * Number(d.price), title: String(d.title ?? "Lot"), email: d.buyer?.email ?? "", name: d.buyer?.business || d.buyer?.person || "", open: d.status === 0 && !d.cancelledAt, expiresMs: d.expiresMs };
+  const buyer = (d.buyer && typeof d.buyer === "object" ? (d.buyer as DocRecord) : {}) as DocRecord;
+  return {
+    buyerId: str(d.buyerId),
+    sellerId: str(d.sellerId),
+    amount: numOf(d.qty) * numOf(d.price),
+    title: str(d.title, "Lot"),
+    email: str(buyer.email),
+    name: str(buyer.business) || str(buyer.person),
+    open: d.status === 0 && !d.cancelledAt,
+    expiresMs: exp,
+  };
 }
 
-/** Tandai lunas (idempoten). Mengembalikan "paid" bila baru diubah, "already" bila sudah, "closed" bila sudah batal. */
+/** Tandai lunas (idempoten & optimistic-locked pakai updateTime). */
 async function applyPaid(token: string, kind: Kind, id: string, st: MtStatus): Promise<"paid" | "already" | "closed" | "missing"> {
-  const d = await readDoc(token, kind, id);
-  if (!d) return "missing";
+  const doc = await readDoc(token, kind, id);
+  if (!doc) return "missing";
+  const d = doc.data;
   const paidNow = new Date().toISOString();
   const m = methodOf(st);
-  const how = { payMethod: { stringValue: m.label }, payRef: { stringValue: m.ref }, mtTransactionId: { stringValue: st.transaction_id ?? "" } };
-  // sudah lunas tapi cara bayarnya belum tercatat (dibayar sebelum fitur ini): lengkapi dari Midtrans
+  const how: Record<string, FsValue> = { payMethod: { stringValue: m.label }, payRef: { stringValue: m.ref }, mtTransactionId: { stringValue: st.transaction_id ?? "" } };
+  // sudah lunas: deteksi potensi bayar ganda (transaction_id berbeda), atau lengkapi cara bayar bila kosong
   const backfill = async () => {
-    if (!d.payMethod) await patchDoc(token, kind, id, how);
+    const prevTid = str(d.mtTransactionId);
+    if (prevTid && st.transaction_id && prevTid !== st.transaction_id && !d.refundNeeded) {
+      await patchDoc(token, kind, id, { refundNeeded: { booleanValue: true } });
+      await notify(token, "admin", "Terdeteksi pembayaran ganda", `${kind} ${id}, ${rupiah(billOf(kind, id, d).amount)} via ${m.label}. Perlu pengembalian dana transaksi ganda.`, "/admin/pesanan");
+    } else if (!d.payMethod) {
+      await patchDoc(token, kind, id, how);
+    }
     return "already" as const;
   };
   // uang sudah masuk tapi tagihan sudah batal (mis. lewat batas bayar): tandai supaya admin mengembalikan dananya
   const closed = async () => {
     if (!d.refundNeeded) {
       await patchDoc(token, kind, id, { ...how, refundNeeded: { booleanValue: true } });
-      await notify(token, "admin", "Pembayaran masuk untuk tagihan yang sudah batal", `${kind} ${id}, ${rupiah(billOf(kind, d).amount)} via ${m.label}. Perlu pengembalian dana lewat dashboard Midtrans.`, "/admin/pesanan");
+      await notify(token, "admin", "Pembayaran masuk untuk tagihan yang sudah batal", `${kind} ${id}, ${rupiah(billOf(kind, id, d).amount)} via ${m.label}. Perlu pengembalian dana lewat dashboard Midtrans.`, "/admin/pesanan");
     }
     return "closed" as const;
   };
+  let committed = false;
   if (kind === "lot") {
-    if (d.status >= 1) return backfill();
+    if (numOf(d.status) >= 1) return backfill();
     if (d.status !== 0 || d.cancelledAt) return closed();
-    await patchDoc(token, kind, id, { status: { integerValue: "1" }, paidAt: { stringValue: paidNow }, ...how });
+    committed = await patchDoc(token, kind, id, { status: { integerValue: "1" }, paidAt: { stringValue: paidNow }, ...how }, doc.updateTime);
   } else {
     if (d.status === "lunas" || d.status === "terdaftar" || d.status === "dikonfirmasi" || d.status === "dikemas" || d.status === "dikirim" || d.status === "diterima") return backfill();
     if (d.status !== "menunggu") return closed();
-    await patchDoc(token, kind, id, { status: { stringValue: "lunas" }, paidAt: { stringValue: paidNow }, ...how });
+    committed = await patchDoc(token, kind, id, { status: { stringValue: "lunas" }, paidAt: { stringValue: paidNow }, ...how }, doc.updateTime);
   }
-  const b = billOf(kind, d);
+  // Jika updateTime berubah bersamaan (webhook + sync atau batal bersamaan), baca ulang agar tidak dobel notifikasi / menimpa pembatalan
+  if (!committed) return applyPaid(token, kind, id, st);
+  const b = billOf(kind, id, d);
   if (kind === "workshop") {
-    await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${d.workshopTitle ?? "workshop"}. Tiket ${d.code} sudah terbit.`, `/dokumen/pratinjau?jenis=nota-workshop&id=${id}`);
-    await notify(token, b.sellerId, "Pembayaran tiket masuk", `${b.name} membayar ${rupiah(b.amount)} untuk tiket ${d.code}.`, `/pendapatan/detail?jenis=workshop&id=${id}`);
+    await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${str(d.workshopTitle, "workshop")}. Tiket ${id} sudah terbit.`, `/dokumen/pratinjau?jenis=nota-workshop&id=${id}`);
+    await notify(token, b.sellerId, "Pembayaran tiket masuk", `${b.name} membayar ${rupiah(b.amount)} untuk tiket ${id}.`, `/pendapatan/detail?jenis=workshop&id=${id}`);
   } else if (kind === "produk") {
     await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${b.title}. Penjual menyiapkan pesananmu.`, `/dokumen/pratinjau?jenis=nota-produk&id=${id}`);
     await notify(token, b.sellerId, "Pesanan produk dibayar", `${b.name} membayar ${rupiah(b.amount)} untuk ${b.title}.`, `/pendapatan/detail?jenis=produk&id=${id}`);
@@ -214,9 +270,9 @@ async function settle(token: string, orderId: string) {
   const st = await midtransStatus(orderId);
   if (!st) return { result: "unknown" as const };
   if (!isPaid(st)) return { result: "pending" as const, status: st.transaction_status };
-  const d = await readDoc(token, ref.kind, ref.id);
-  if (!d) return { result: "missing" as const };
-  if (Math.round(Number(st.gross_amount)) !== billOf(ref.kind, d).amount) return { result: "mismatch" as const };
+  const doc = await readDoc(token, ref.kind, ref.id);
+  if (!doc) return { result: "missing" as const };
+  if (Math.round(Number(st.gross_amount)) !== billOf(ref.kind, ref.id, doc.data).amount) return { result: "mismatch" as const };
   return { result: await applyPaid(token, ref.kind, ref.id, st) };
 }
 
@@ -258,9 +314,10 @@ Deno.serve(async (req) => {
     const id = String(body.id ?? "");
     if (!isKind(kind) || !id) return json({ error: "Tagihan tidak dikenal." }, 400);
     const token = await googleAccessToken();
-    const d = await readDoc(token, kind, id);
-    if (!d) return json({ error: "Tagihan tidak ditemukan." }, 404);
-    const bill = billOf(kind, d);
+    const doc = await readDoc(token, kind, id);
+    if (!doc) return json({ error: "Tagihan tidak ditemukan." }, 404);
+    const d = doc.data;
+    const bill = billOf(kind, id, d);
     if (bill.buyerId !== uid) return json({ error: "Tagihan ini bukan milikmu." }, 403);
 
     /* 2. sinkron status setelah Snap ditutup */
@@ -275,14 +332,17 @@ Deno.serve(async (req) => {
       if (bill.amount < 1) return json({ error: "Tagihan Rp0 tidak perlu dibayar." }, 409);
       const left = bill.expiresMs ? bill.expiresMs - Date.now() : undefined;
       if (left !== undefined && left < 30_000) return json({ error: "Waktu pembayaran sudah habis. Buat pesanan baru." }, 409);
-      // transaksi sebelumnya untuk tagihan ini: bila sudah dibayar, jangan buat lagi; bila belum dipakai, pakai ulang tokennya (cegah bayar dua kali)
+      // transaksi sebelumnya untuk tagihan ini: bila sudah dibayar, jangan buat lagi; bila jaringan ke Midtrans gagal, tahan agar tidak bikin transaksi ganda
       if (d.mtOrderId && d.snapToken) {
         const prev = await midtransStatus(String(d.mtOrderId));
-        if (prev && isPaid(prev)) {
+        if (!prev) {
+          return json({ error: "Status transaksi sebelumnya belum bisa diperiksa. Coba lagi sebentar." }, 502);
+        }
+        if (isPaid(prev)) {
           await settle(token, String(d.mtOrderId));
           return json({ error: "Tagihan ini sudah dibayar. Muat ulang halaman." }, 409);
         }
-        if (prev && (prev.status_code === "404" || prev.transaction_status === "pending")) {
+        if (prev.status_code === "404" || prev.transaction_status === "pending") {
           return json({ ok: true, token: String(d.snapToken), orderId: String(d.mtOrderId), reused: true });
         }
       }

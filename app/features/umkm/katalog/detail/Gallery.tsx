@@ -29,7 +29,7 @@ export default function Gallery({ lot }: { lot: Lot }) {
           alt={lot.alt}
           fill
           preload
-          sizes="(min-width: 1024px) 736px, 92vw"
+          sizes="(min-width: 2400px) 1192px, (min-width: 1920px) 952px, (min-width: 1024px) 736px, 92vw"
           unoptimized={isUnoptimizedImg(main)}
           className="object-cover"
           style={{ objectPosition: lot.focus }}
@@ -68,8 +68,8 @@ export default function Gallery({ lot }: { lot: Lot }) {
                   src={safeImg(shots[i])}
                   alt=""
                   fill
-                  sizes="116px"
-                  unoptimized={isUnoptimizedImg(shots[i])}
+                  sizes="(min-width: 1920px) 202px, (min-width: 640px) 140px, 31vw"
+                  unoptimized={isUnoptimizedImg(safeImg(shots[i]))}
                   className="object-cover"
                   style={{ objectPosition: i === 0 ? lot.focus : undefined }}
                 />
@@ -91,7 +91,7 @@ export default function Gallery({ lot }: { lot: Lot }) {
               onClick={() => setVideo(true)}
               className={`relative flex h-[78px] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-[2px] border bg-inverse text-[11px] text-on-dark ${video ? "border-brand" : "border-line opacity-90 hover:opacity-100"}`}
             >
-              <Image src={safeImg(lot.photo)} alt="" fill sizes="116px" unoptimized={isUnoptimizedImg(lot.photo)} className="object-cover opacity-40" style={{ objectPosition: lot.focus }} />
+              <Image src={safeImg(lot.photo)} alt="" fill sizes="(min-width: 1920px) 202px, (min-width: 640px) 140px, 31vw" unoptimized={isUnoptimizedImg(safeImg(lot.photo))} className="object-cover opacity-40" style={{ objectPosition: lot.focus }} />
               <span className="relative flex flex-col items-center gap-1">
                 <Icon name="play-circle" size={26} />
                 Putar

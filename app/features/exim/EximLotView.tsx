@@ -13,7 +13,8 @@ import { customsComplete, customsOf, useLotCustomsStore } from "../pabrik/lotdoc
 import PabrikPage from "../pabrik/PabrikPage";
 import Title from "../pabrik/Title";
 import { LotThumb } from "../pabrik/tiles";
-import { useMyLots } from "../umkm/katalog/lots-cloud";
+import { PageSkeleton } from "../../components/ui/Skeleton";
+import { useMyLots, useMyLotsReady } from "../umkm/katalog/lots-cloud";
 import { eximLolos } from "./lot-exim";
 
 const primary =
@@ -22,11 +23,13 @@ const primary =
 /** Pemeriksaan EXIM satu lot: lot hanya tayang di katalog UMKM setelah data kepabeanannya lengkap dan EXIM meloloskannya. */
 export default function EximLotView() {
   const slug = useSearchParams().get("s");
+  const ready = useMyLotsReady();
   const lot = useMyLots().find((l) => l.slug === slug);
   const store = useLotCustomsStore();
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
 
+  if (!ready && !lot) return <PageSkeleton />;
   if (!lot) {
     return (
       <PabrikPage label="Lot tidak ditemukan" title="Lot tidak ditemukan" desc="Lot ini tidak ada di akunmu." note="">

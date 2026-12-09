@@ -71,7 +71,7 @@ export function AccountMenu({ role, onSignOut }: { role: Role; onSignOut: () => 
       >
         <UserAvatar photoURL={account.photoURL} initials={account.initials} sizeClass="size-9" textClass="text-[13px]" />
         <span className="max-w-[140px] truncate text-[13px] font-medium">{account.name}</span>
-        <ChevronDown aria-hidden="true" className={`size-4 text-text-muted transition-transform duration-200 ${open ? "rotate-180" : ""}`} strokeWidth={1.8} />
+        <ChevronDown aria-hidden="true" className={`size-4 text-text-muted transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} strokeWidth={1.8} />
       </button>
       {open && (
         <div id={id} role="menu" aria-label="Menu akun" className="absolute right-0 top-full z-50 mt-2 w-[260px] rounded-[2px] border border-line bg-surface p-2">

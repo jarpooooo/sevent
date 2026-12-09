@@ -9,7 +9,8 @@ import { useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { inputBox, panel } from "../../components/ui/styles";
 import { StatusPill } from "../../components/ui/table";
-import { useLotBySlug } from "../umkm/katalog/lots-cloud";
+import { PageSkeleton } from "../../components/ui/Skeleton";
+import { useMyLots } from "../umkm/katalog/lots-cloud";
 import {
   type DokRef,
   FISKAL_LABEL,
@@ -27,7 +28,7 @@ import LotCustomsForm from "../pabrik/LotCustomsForm";
 import { customsComplete, customsOf, useLotCustomsStore } from "../pabrik/lotdoc";
 import PabrikPage from "../pabrik/PabrikPage";
 import { FiskalTiles, LockTiles, LotThumb } from "../pabrik/tiles";
-import { patchOrder, useOrder } from "../umkm/pesanan/orders";
+import { isCancelled, patchOrder, useOrder, useOrdersReady } from "../umkm/pesanan/orders";
 import { lockTone } from "./EximView";
 
 const KATEGORI = [
@@ -57,10 +58,11 @@ function Review({ o }: { o: Order }) {
   const fid = (k: string) => `${id}-${k}`;
   const store = useLotCustomsStore();
   const customs = customsOf(store, o.slug);
-  const lot = useLotBySlug(o.slug);
+  const lot = useMyLots().find((l) => l.slug === o.slug);
   const lock = lockOf(o);
+  const batal = isCancelled(o);
 
-  const usulKategori = lot ? (KATEGORI_USUL[lot.category] ?? "") : "";
+  const usulKategori = KATEGORI_USUL[lot?.category ?? o.category ?? ""] ?? "";
   const usulLapFiskal = `LPK-${o.id}`;
   const usulDasar = `Nilai transaksi ${rupiah(o.qty * o.price)}`;
   const [kategori, setKategori] = useState(o.kategoriMaterial ?? usulKategori);
@@ -91,9 +93,9 @@ function Review({ o }: { o: Order }) {
     catatanExim: catatan.trim() || undefined,
   });
 
-  const saveDraft = () => {
-    patchOrder(o.id, draft());
-    setNote("Isian tersimpan.");
+  const saveDraft = async () => {
+    const ok = await patchOrder(o.id, draft());
+    setNote(ok ? "Isian tersimpan." : "Gagal menyimpan isian ke server. Coba lagi.");
   };
 
   // Syarat sebelum "Persyaratan terpenuhi": tidak ada komponen fiskal yang masih "belum diverifikasi" (belum diketahui bukan Rp0).
@@ -106,7 +108,11 @@ function Review({ o }: { o: Order }) {
   ].filter(Boolean) as string[];
   const berlakuKosong = KEYS.filter((k) => fiskal[k].status === "berlaku" && (!fiskal[k].tarif.trim() || !fiskal[k].nominal.trim()));
 
-  const decide = (status: "dokumen" | "ditahan" | "terpenuhi") => {
+  const decide = async (status: "dokumen" | "ditahan" | "terpenuhi") => {
+    if (batal || o.status >= 3) {
+      setNote("Pesanan sudah dibatalkan atau dikirim, keputusan EXIM tidak dapat diubah.");
+      return;
+    }
     if (status !== "terpenuhi" && !catatan.trim()) {
       setNote("Isi catatan supaya pabrik tahu apa yang diminta atau mengapa ditahan.");
       return;
@@ -119,8 +125,8 @@ function Review({ o }: { o: Order }) {
       );
       return;
     }
-    patchOrder(o.id, { ...draft(), statusPengeluaran: status });
-    setNote(`Status pengeluaran: ${PENGELUARAN_LABEL[status]}.`);
+    const ok = await patchOrder(o.id, { ...draft(), statusPengeluaran: status });
+    setNote(ok ? `Status pengeluaran: ${PENGELUARAN_LABEL[status]}.` : "Gagal memperbarui status pengeluaran. Coba lagi.");
   };
 
   return (
@@ -247,24 +253,32 @@ function Review({ o }: { o: Order }) {
             <Field label="Catatan untuk pabrik" hint="Wajib bila meminta dokumen atau menahan." htmlFor={fid("catatan")}>
               <textarea id={fid("catatan")} rows={3} className={`${inputBox} h-auto resize-y py-3 leading-5`} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
             </Field>
-            <div className="flex flex-wrap gap-2.5">
-              <button type="button" onClick={saveDraft} className={ghost}>
-                Simpan isian
-              </button>
-              {o.status < 3 && (
-                <>
-                  <button type="button" onClick={() => decide("dokumen")} className={ghost}>
-                    Minta dokumen
+            {batal ? (
+              <p className="rounded-[2px] bg-warn-soft px-3.5 py-3 text-[13px] leading-5">Pesanan ini sudah dibatalkan sehingga pemeriksaan EXIM tidak diperlukan lagi.</p>
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-2.5">
+                  <button type="button" onClick={() => void saveDraft()} className={ghost}>
+                    Simpan isian
                   </button>
-                  <button type="button" onClick={() => decide("ditahan")} className={ghost}>
-                    Tahan
-                  </button>
-                </>
-              )}
-            </div>
-            <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => decide("terpenuhi")} className={primary}>
-              Nyatakan persyaratan terpenuhi
-            </motion.button>
+                  {o.status < 3 && (
+                    <>
+                      <button type="button" onClick={() => void decide("dokumen")} className={ghost}>
+                        Minta dokumen
+                      </button>
+                      <button type="button" onClick={() => void decide("ditahan")} className={ghost}>
+                        Tahan
+                      </button>
+                    </>
+                  )}
+                </div>
+                {o.status < 3 && (
+                  <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => void decide("terpenuhi")} className={primary}>
+                    Nyatakan persyaratan terpenuhi
+                  </motion.button>
+                )}
+              </>
+            )}
             {missing.length > 0 && <p className="text-[12px] leading-[15px] text-text-muted">Belum bisa dinyatakan terpenuhi: {missing.join("; ")}.</p>}
             <p role="status" className="min-h-4 text-[13px] leading-5">
               {note}
@@ -279,7 +293,9 @@ function Review({ o }: { o: Order }) {
 
 export default function EximPesananView() {
   const id = useSearchParams().get("id");
+  const ready = useOrdersReady();
   const o = useOrder(id);
+  if (!ready && !o) return <PageSkeleton />;
   if (!o) {
     return (
       <PabrikPage label="Pesanan tidak ditemukan" title="Pesanan tidak ditemukan" desc="Pesanan demo hanya tersimpan di browser tempat UMKM membuatnya." note="Demo.">

@@ -42,8 +42,8 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 function Row({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex justify-between gap-4 text-[14px] leading-[17px]">
-      <dt className="text-text-muted">{k}</dt>
-      <dd className="text-right font-medium">{v}</dd>
+      <dt className="shrink-0 text-text-muted">{k}</dt>
+      <dd className="min-w-0 text-right font-medium [overflow-wrap:anywhere]">{v}</dd>
     </div>
   );
 }

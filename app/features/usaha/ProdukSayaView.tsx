@@ -90,7 +90,7 @@ export default function ProdukSayaView() {
                   <Row key={p.id} widths={W}>
                     <span className="flex min-w-0 items-center gap-4">
                       <span className="relative size-11 shrink-0 overflow-hidden rounded-[2px] bg-thumb-empty">
-                        <Image src={safeImg(p.image)} alt="" fill sizes="44px" unoptimized={isUnoptimizedImg(p.image)} className="object-cover" />
+                        <Image src={safeImg(p.image)} alt="" fill sizes="44px" unoptimized={isUnoptimizedImg(safeImg(p.image))} className="object-cover" />
                       </span>
                       <span className="truncate font-medium">{p.name}</span>
                     </span>

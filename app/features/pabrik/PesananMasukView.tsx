@@ -86,10 +86,12 @@ const box = "border border-border bg-card/60";
  */
 export default function PesananMasukView() {
   const all = useIncoming();
-  // pesanan yang lewat batas bayar dibatalkan otomatis saat daftar ini terbuka
+  // pesanan yang lewat batas bayar dibatalkan otomatis saat daftar terbuka, hanya dipicu jika daftar pesanan terbuka berubah
+  const openKey = useMemo(() => all.filter((r) => !r.batal && r.status === 0).map((r) => r.id).join("|"), [all]);
   useEffect(() => {
+    if (!openKey) return;
     void expireLotOrders();
-  }, [all]);
+  }, [openKey]);
   const [tab, setTab] = useState<Tab>("semua");
   const [grade, setGrade] = useState<"semua" | Grade>("semua");
   const [query, setQuery] = useState("");

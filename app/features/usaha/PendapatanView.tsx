@@ -116,7 +116,12 @@ function WeeklyChart({ sales, sumber }: { sales: Sale[]; sumber: Sumber }) {
                   </span>
                 </button>
                 {hover === i && (
-                  <div role="tooltip" className="pointer-events-none absolute bottom-full z-10 mb-2 w-max max-w-[220px] rounded-[2px] bg-inverse px-3 py-2 text-[12px] text-on-dark shadow-[0_8px_24px_rgb(11_15_12/0.18)]">
+                  <div
+                    role="tooltip"
+                    className={`pointer-events-none absolute bottom-full z-10 mb-2 w-max max-w-[220px] rounded-[2px] bg-inverse px-3 py-2 text-[12px] text-on-dark shadow-[0_8px_24px_rgb(11_15_12/0.18)] ${
+                      i <= 1 ? "left-0" : i >= WEEKS - 2 ? "right-0" : "left-1/2 -translate-x-1/2"
+                    }`}
+                  >
                     <p className="font-semibold">Minggu mulai {shortDate(c.from)}</p>
                     {series.map((s) => (
                       <p key={s.kind} className="mt-0.5 flex items-center gap-1.5 tabular-nums">

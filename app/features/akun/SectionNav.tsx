@@ -11,9 +11,14 @@ export type NavItem = { id: string; label: string; done: number; total: number; 
  */
 export default function SectionNav({ items }: { items: NavItem[] }) {
   const [active, setActive] = useState(items[0]?.id ?? "");
+  const ids = items.map((i) => i.id).join("|");
 
   useEffect(() => {
-    const els = items.map((i) => document.getElementById(i.id)).filter(Boolean) as HTMLElement[];
+    const els = ids
+      .split("|")
+      .filter(Boolean)
+      .map((id) => document.getElementById(id))
+      .filter(Boolean) as HTMLElement[];
     if (!els.length) return;
     const io = new IntersectionObserver(
       (entries) => {
@@ -24,7 +29,7 @@ export default function SectionNav({ items }: { items: NavItem[] }) {
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [items]);
+  }, [ids]);
 
   return (
     <nav aria-label="Bagian profil" className="flex flex-col gap-1">
@@ -37,7 +42,8 @@ export default function SectionNav({ items }: { items: NavItem[] }) {
             aria-current={active === i.id ? "location" : undefined}
             onClick={(e) => {
               e.preventDefault();
-              document.getElementById(i.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+              const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+              document.getElementById(i.id)?.scrollIntoView({ behavior, block: "start" });
               setActive(i.id);
             }}
             className={`flex items-center gap-3 rounded-[2px] px-3 py-2.5 text-[14px] transition-colors ${

@@ -26,10 +26,13 @@ export const firebaseAuth = (): Auth => getAuth(firebaseApp());
 let db: Firestore | undefined;
 export const firestore = (): Firestore => {
   if (db) return db;
+  const app = firebaseApp();
+  // Daftarkan auth-internal sebelum Firestore dimulai agar cold-start query privat tidak jalan unauthenticated
+  getAuth(app);
   try {
-    db = initializeFirestore(firebaseApp(), { localCache: memoryLocalCache({ garbageCollector: memoryLruGarbageCollector() }) });
+    db = initializeFirestore(app, { localCache: memoryLocalCache({ garbageCollector: memoryLruGarbageCollector() }) });
   } catch {
-    db = getFirestore(firebaseApp()); // sudah terinisialisasi di tempat lain
+    db = getFirestore(app); // sudah terinisialisasi di tempat lain
   }
   return db;
 };

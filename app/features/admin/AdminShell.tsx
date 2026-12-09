@@ -5,8 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { KainaraWordmark } from "../../components/brand/KainaraLogo";
 import UserAvatar from "../../components/ui/UserAvatar";
+import { useAllPengguna } from "../auth/pengguna";
 import { logout, useAccount } from "../auth/session";
-import { useAkun, usePenggunaAdmin, vstatus } from "./data";
+import { useAkun, vstatus } from "./data";
 
 const NAV: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "/admin", label: "Ringkasan", Icon: LayoutDashboard },
@@ -25,7 +26,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const a = useAccount();
   const umkm = useAkun("umkm");
   const pabrik = useAkun("pabrik");
-  const pengguna = usePenggunaAdmin();
+  const pengguna = useAllPengguna();
 
   const count = (href: string) =>
     href === "/admin/umkm"
@@ -33,7 +34,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       : href === "/admin/pabrik"
         ? pabrik.filter((x) => vstatus(x.p) === "menunggu").length
         : href === "/admin/pengguna"
-          ? pengguna.filter((x) => x.status === "belum").length
+          ? pengguna.filter((x) => !x.suspendedAt && !x.verifiedAt).length
           : 0;
   const queue = NAV.reduce((n, i) => n + count(i.href), 0);
 
