@@ -47,7 +47,7 @@ export default function NotifMenu() {
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={unread ? `Notifikasi, ${unread} belum dibaca` : "Notifikasi"}
+        aria-label={unread ? `Notifikasi, ${unread > 9 ? "9+" : unread} belum dibaca` : "Notifikasi"}
         onClick={() => setOpenAt(open ? null : pathname)}
         className="relative grid size-10 place-items-center rounded-[2px] transition-colors hover:bg-brand-soft"
       >
