@@ -53,8 +53,10 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
 
   const akses = useAkses();
   const belumVerifikasi = akses.ok === false;
-  const pay = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false);
+  const pay = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
     if (belumVerifikasi) return setBlocked(akses.tahan === "admin" ? "Profil usahamu belum disetujui admin, jadi pesanan lot belum bisa dibuat." : "Verifikasi email dulu sebelum membuat pesanan lot.");
     setTried(true);
     // Isian yang salah: fokus ke yang pertama supaya kelihatan, lalu tampilkan ringkasan di dekat tombol.
@@ -74,7 +76,8 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
     const q = quote({ ...lot, stock }, qty);
     if (!q.ok) return setBlocked(q.errors.join(" "));
     setBlocked("");
-    const order = addOrder({
+    setSending(true);
+    const r = await addOrder({
       slug: lot.slug,
       code: lot.code,
       title: lot.title,
@@ -104,8 +107,12 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
       focus: lot.focus,
       alt: lot.alt,
     });
+    if (!r.ok) {
+      setSending(false);
+      return setBlocked(r.error);
+    }
     // lot gratis (Grade C sampai E) sudah dikonfirmasi tanpa pembayaran, jadi langsung ke halaman berhasil
-    router.push(`/pesanan-saya/${gratis ? "berhasil" : "bayar"}?id=${encodeURIComponent(order.id)}`);
+    router.push(`/pesanan-saya/${gratis ? "berhasil" : "bayar"}?id=${encodeURIComponent(r.order.id)}`);
   };
 
   return (
@@ -306,10 +313,12 @@ function Checkout({ lot, initialQty, saved }: { lot: Lot; initialQty: number; sa
         )}
         <motion.button
           type="submit"
+          disabled={sending}
+          aria-busy={sending}
           whileTap={{ scale: 0.99 }}
-          className={`${tried && (needPerson || needBusiness || needPhone || needAddress) ? "mt-3" : "mt-6"} flex h-12 w-full items-center justify-center gap-2 rounded-[2px] bg-brand text-[15px] font-semibold text-on-dark transition-colors hover:bg-brand-hover`}
+          className={`${tried && (needPerson || needBusiness || needPhone || needAddress) ? "mt-3" : "mt-6"} flex h-12 w-full items-center justify-center gap-2 rounded-[2px] bg-brand text-[15px] font-semibold text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60`}
         >
-          {gratis ? "Buat pesanan gratis" : "Buat pesanan"}
+          {sending ? "Membuat pesanan..." : gratis ? "Buat pesanan gratis" : "Buat pesanan"}
           <Icon name="arrow-up-right" size={16} />
         </motion.button>
 

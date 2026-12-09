@@ -182,7 +182,7 @@ function OrderCard({ r, lot, open, onToggle }: { r: Row; lot?: Lot; open: boolea
                 title="Penerimaan"
                 rows={[
                   ["Cara terima", o.pickup === "ambil" ? "Ambil sendiri" : "Diantar pabrik"],
-                  [o.pickup === "ambil" ? "Lokasi" : "Alamat", o.pickup === "ambil" ? `Pabrik Contoh, ${place}` : (o.address ?? "-")],
+                  [o.pickup === "ambil" ? "Lokasi" : "Alamat", o.pickup === "ambil" ? [o.sellerProfil?.business, o.sellerProfil?.address || place].filter(Boolean).join(", ") || "-" : (o.address ?? "-")],
                   ["Dipesan", when(o.createdAt)],
                   ["Komplain", `${COMPLAINT_HOURS} jam setelah barang diterima`],
                 ]}

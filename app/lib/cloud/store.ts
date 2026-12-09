@@ -304,8 +304,9 @@ export function makeDataStore<T>(o: Opts<T>) {
 /**
  * Tulis beberapa dokumen sekaligus secara atomik (semua berhasil atau semua gagal).
  * `data: null` berarti hapus dokumen; `update: true` memakai `batch.update` agar field milik server tidak tertimpa.
+ * `inc` menambah penghitung di server (increment), jadi tidak bergantung pada nilai cache yang mungkin basi.
  */
-export type BatchOp = { col: string; id: string; data: Record<string, unknown> | null; update?: boolean };
+export type BatchOp = { col: string; id: string; data: Record<string, unknown> | null; update?: boolean; inc?: Record<string, number> };
 export async function commitBatch(ops: BatchOp[]): Promise<boolean> {
   if (!ops.length) return true;
   try {
@@ -315,9 +316,10 @@ export async function commitBatch(ops: BatchOp[]): Promise<boolean> {
     for (const o of ops) {
       if (!o.id) throw new Error(`BatchOp kosong untuk koleksi ${o.col}`);
       const ref = fs.doc(db, o.col, o.id);
-      if (o.data === null) b.delete(ref);
-      else if (o.update) b.update(ref, clean(o.data));
-      else b.set(ref, clean(o.data));
+      const data = o.data && { ...clean(o.data), ...Object.fromEntries(Object.entries(o.inc ?? {}).map(([k, n]) => [k, fs.increment(n)])) };
+      if (data === null) b.delete(ref);
+      else if (o.update) b.update(ref, data);
+      else b.set(ref, data);
     }
     await b.commit();
     return true;

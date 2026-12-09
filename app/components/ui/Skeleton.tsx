@@ -58,7 +58,8 @@ export function StatsSkeleton({ count = 4 }: { count?: number }) {
  */
 export function PageSkeleton() {
   return (
-    <Loading className="pt-[72px]">
+    // setinggi layar: tanpa ini footer besar masuk layar pertama, jadi elemen LCP, lalu terdorong turun (CLS) saat isi muncul
+    <Loading className="min-h-svh pt-[72px]">
       <div className="mx-auto max-w-page px-5 pb-10 pt-9 sm:px-10 lg:px-16">
         <Bone className="h-11 w-64 max-w-full" />
         <Bone className="mt-3 h-4 w-[min(520px,100%)]" />

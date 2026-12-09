@@ -12,6 +12,7 @@ import { emailValid, phoneValid } from "../../akun/profil";
 import { Field, Select } from "../../akun/FormParts";
 import { useAccount, useRole, useSession } from "../../auth/session";
 import { useWorkshops } from "../../workshop/store";
+import type { Workshop } from "../../../lib/domain/workshop";
 import { addMessage } from "./messages";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -85,6 +86,20 @@ function Tiles({ n, total, label }: { n: number; total: number; label: string })
   );
 }
 
+// Komponen terpisah: listener koleksi workshops baru terbuka saat peran "peserta" dipilih, bukan untuk setiap tamu.
+function WorkshopSelect({ id, value, onChange }: { id: string; value: string; onChange: (w: Workshop | null) => void }) {
+  const workshops = useWorkshops();
+  return (
+    <Select
+      id={id}
+      value={value}
+      onChange={(v) => onChange(workshops.find((w) => w.id === v) ?? null)}
+      placeholder="Pertanyaan umum"
+      options={workshops.map((w) => ({ v: w.id, t: `${w.title}, ${w.organizer}` }))}
+    />
+  );
+}
+
 export default function KontakView() {
   const id = useId();
   const reduce = useSafeReducedMotion();
@@ -93,7 +108,6 @@ export default function KontakView() {
   const role = useRole();
   const account = useAccount();
   const session = useSession();
-  const workshops = useWorkshops();
   // Pilihan awal mengikuti peran yang masuk; nama dan kontak terisi dari akun sampai diubah
   const [peranPick, setPeran] = useState<Peran | null>(null);
   const peran: Peran = peranPick ?? (role === "pengguna" ? "peserta" : role === "pabrik" ? "pabrik" : "umkm");
@@ -101,7 +115,7 @@ export default function KontakView() {
   const [kontakIn, setKontak] = useState<string | null>(null);
   const nama = namaIn ?? account?.name ?? "";
   const kontak = kontakIn ?? account?.email ?? "";
-  const [wsId, setWsId] = useState("");
+  const [ws, setWs] = useState<Pick<Workshop, "id" | "title" | "ownerId"> | null>(null);
   const [x1, setX1] = useState(""); // isian khusus peran: jenis kain / jenis sisa / topik
   const [x2, setX2] = useState(""); // jumlah (kg), opsional
   const [kota, setKota] = useState("");
@@ -139,7 +153,7 @@ export default function KontakView() {
       el?.focus({ preventScroll: true });
       return;
     }
-    const ws = workshops.find((w) => w.id === wsId);
+
     addMessage({
       peran,
       nama: nama.trim(),
@@ -161,7 +175,7 @@ export default function KontakView() {
     setX2("");
     setKota("");
     setPesan("");
-    setWsId("");
+    setWs(null);
   };
 
   return (
@@ -213,15 +227,17 @@ export default function KontakView() {
                     )}
                   </dd>
                   {i.salin && (
-                    <button
-                      type="button"
-                      onClick={() => copy(i.k, i.salin!.teks)}
-                      className="mt-1 w-fit text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
-                    >
-                      {copied === i.k ? "Tersalin" : i.salin.tombol}
-                    </button>
+                    <dd>
+                      <button
+                        type="button"
+                        onClick={() => copy(i.k, i.salin!.teks)}
+                        className="mt-1 w-fit text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
+                      >
+                        {copied === i.k ? "Tersalin" : i.salin.tombol}
+                      </button>
+                    </dd>
                   )}
-                  {i.k === "WhatsApp" && !WA_OK && <span className="text-[12px] text-text-muted">Nomor segera ditambahkan.</span>}
+                  {i.k === "WhatsApp" && !WA_OK && <dd className="text-[12px] text-text-muted">Nomor segera ditambahkan.</dd>}
                 </motion.div>
               ))}
             </dl>
@@ -277,7 +293,7 @@ export default function KontakView() {
                   <div className="flex flex-col gap-2">
                     <h3 className="font-display text-[30px] leading-[1.1] tracking-[-0.03em]">Pesan tercatat</h3>
                     <p className="max-w-[460px] text-[15px] leading-6 text-text-muted">
-                      Terima kasih, {nama.trim().split(/\s+/)[0]}. Pesan terkirim{peran === "peserta" && wsId ? " dan tampil untuk UMKM penyelenggara workshop" : ""}. Balasan lewat email atau WhatsApp belum tersambung.
+                      Terima kasih, {nama.trim().split(/\s+/)[0]}. Pesan terkirim{peran === "peserta" && ws ? " dan tampil untuk UMKM penyelenggara workshop" : ""}. Balasan lewat email atau WhatsApp belum tersambung.
                     </p>
                   </div>
                   <dl className="flex flex-col gap-2.5 text-[14px]">
@@ -286,8 +302,8 @@ export default function KontakView() {
                         ["Sebagai", aktif.t],
                         ["Kontak", kontak.trim()],
                         ...(peran === "peserta"
-                          ? wsId
-                            ? ([["Workshop", workshops.find((w) => w.id === wsId)?.title ?? ""]] as [string, string][])
+                          ? ws
+                            ? ([["Workshop", ws.title]] as [string, string][])
                             : []
                           : x1.trim()
                             ? ([[peran === "umkm" ? "Kain" : peran === "pabrik" ? "Sisa produksi" : "Topik", x1.trim()]] as [string, string][])
@@ -382,13 +398,7 @@ export default function KontakView() {
                     >
                       {peran === "peserta" ? (
                         <Field label="Workshop yang ditanyakan" hint="Boleh kosong untuk pertanyaan umum." htmlFor={fid("ws")}>
-                          <Select
-                            id={fid("ws")}
-                            value={wsId}
-                            onChange={setWsId}
-                            placeholder="Pertanyaan umum"
-                            options={workshops.map((w) => ({ v: w.id, t: `${w.title}, ${w.organizer}` }))}
-                          />
+                          <WorkshopSelect id={fid("ws")} value={ws?.id ?? ""} onChange={setWs} />
                         </Field>
                       ) : (
                       <Field

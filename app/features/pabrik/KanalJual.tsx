@@ -68,7 +68,7 @@ export default function KanalJual({
           <span className={`text-[13px] leading-5 ${connect ? "text-text-soft" : "text-on-dark-muted"}`}>
             {connect
               ? "Lot Grade C, D, dan E serta potongan campuran disalurkan gratis (Rp0) langsung ke jaringan UMKM pengolah. Tidak ada pembayaran, potongan marketplace, atau catatan omzet. Pabrik yang mengantar."
-              : "Satu harga tetap per kg. Terlihat UMKM dalam radius 50 km dari pabrik dan bisa dibeli sebagian sesuai MOQ."}
+              : "Satu harga tetap per kg. Tampil di katalog UMKM dan bisa dibeli sebagian sesuai MOQ."}
           </span>
         </div>
       </div>

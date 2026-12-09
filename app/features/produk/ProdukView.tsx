@@ -15,7 +15,8 @@ import { usePengguna } from "../auth/pengguna";
 import { EASE, VerifyBanner } from "../workshop/ui";
 import { Star } from "lucide-react";
 import { useRatingOf } from "./reviews";
-import { NO_ORDERS, useProducts, useProductsMore } from "./store";
+import { NO_ORDERS, useProducts, useProductsMore, useProductsReady } from "./store";
+import { TableSkeleton } from "../../components/ui/Skeleton";
 import { PAY_NOTE } from "../../lib/pay-note";
 
 /** Bar stok produk, sama seperti bar stok lot dan kursi workshop. */
@@ -76,7 +77,7 @@ export function ProductCard({ p, orders, index = 0, aboveFold = false }: { p: Pr
           <span className="font-display text-[18px] tracking-[-0.01em] tabular-nums text-brand">{rupiah(p.price)}</span>
           <span className="text-[12px] text-text-muted">/ {p.unit}</span>
         </p>
-        <h3 className="text-[15px] font-semibold leading-snug">{p.name}</h3>
+        <h2 className="text-[15px] font-semibold leading-snug">{p.name}</h2>
         <p className="flex items-center gap-2 text-[12px] text-text-muted">
           <span>Oleh {p.seller}</span>
           {rating.total > 0 && (
@@ -98,6 +99,7 @@ const box = "border border-border bg-card/60";
 /** Katalog produk olahan UMKM untuk Pengguna dan tamu. */
 export default function ProdukView() {
   const products = useProducts();
+  const ready = useProductsReady();
   const { more, hasMore } = useProductsMore();
   const orders = NO_ORDERS; // stok sudah ada di produk.held, jadi riwayat pesanan tidak perlu dibaca
   const me = usePengguna();
@@ -142,7 +144,10 @@ export default function ProdukView() {
           {list.length} produk
         </p>
         <div ref={anchor} className="scroll-mt-24 pt-4">
-          {list.length > 0 ? (
+          {!ready && !list.length ? (
+            // setinggi layar selama memuat: tanpa ini pesan "belum ada" muncul sesaat dan footer naik lalu terdorong (CLS)
+            <div className="min-h-[70svh]"><TableSkeleton rows={6} label="Memuat produk" /></div>
+          ) : list.length > 0 ? (
             <motion.ul layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               <AnimatePresence mode="popLayout" initial={false}>
                 {paged.slice.map((p, i) => (

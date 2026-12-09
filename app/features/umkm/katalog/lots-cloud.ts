@@ -80,7 +80,8 @@ export function saveCloudLot(lot: Lot) {
 }
 
 /** Ubah penahan stok sebuah lot secara lokal, lalu kembalikan operasi update batch-nya (ditulis bersama pesanan). */
-export function holdLot(slug: string, delta: number): BatchOp | null {
+// `heldBy` = id pesanan dalam batch yang sama; aturan Firestore hanya mengizinkan perubahan `held` yang disertai pesanan itu.
+export function holdLot(slug: string, delta: number, orderId: string): BatchOp | null {
   const cur = [...pub.read(), ...mine.read()].find((l) => l.slug === slug);
   if (!cur) return null;
   const held = Math.max(0, (cur.held ?? 0) + delta);
@@ -88,21 +89,20 @@ export function holdLot(slug: string, delta: number): BatchOp | null {
   pub.local(swap(pub.read()));
   mine.local(swap(mine.read()));
   liveLots.delete(slug);
-  return { col: "lots", id: slug, data: { held }, update: true };
+  return { col: "lots", id: slug, data: { heldBy: orderId }, inc: { held: delta }, update: true };
 }
 
-/** Kembalikan stok yang ditahan sebuah pesanan. Membaca `held` terbaru dari dokumen lot dan hanya memperbarui field `held`. */
-export async function releaseHold(slug: string, qty: number): Promise<BatchOp | null> {
+/** Kembalikan stok yang ditahan sebuah pesanan (increment negatif di server). Null bila lot sudah tidak ada. */
+export async function releaseHold(slug: string, qty: number, orderId: string): Promise<BatchOp | null> {
   const [fs, { firestore }] = await Promise.all([import("firebase/firestore"), import("../../../lib/firebase")]);
   const snap = await fs.getDoc(fs.doc(firestore(), "lots", slug)).catch(() => null);
   if (!snap?.exists()) return null;
-  const cur = snap.data() as Partial<Lot>;
-  const held = Math.max(0, (cur.held ?? 0) - qty);
+  const held = Math.max(0, ((snap.data() as Partial<Lot>).held ?? 0) - qty);
   const swap = (list: Lot[]) => list.map((l) => (l.slug === slug ? { ...l, held } : l));
   pub.local(swap(pub.read()));
   mine.local(swap(mine.read()));
   liveLots.delete(slug);
-  return { col: "lots", id: slug, data: { held }, update: true };
+  return { col: "lots", id: slug, data: { heldBy: orderId }, inc: { held: -qty }, update: true };
 }
 
 /** Ubah sebagian kolom satu lot milik sendiri (tanpa menimpa `held`, yang bisa berubah karena pesanan baru). */

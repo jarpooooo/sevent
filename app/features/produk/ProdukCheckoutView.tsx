@@ -41,6 +41,7 @@ export default function ProdukCheckoutView() {
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const [err, setErr] = useState("");
+  const [sending, setSending] = useState(false);
 
   if (!hydrated || pending) return <PageSkeleton />;
   if (!p || p.status !== "aktif") return <Missing title="Produk tidak ditemukan" text="Pilih produk dulu, lalu lanjut ke checkout dari halaman detail." href="/produk" cta="Lihat produk" />;
@@ -51,15 +52,20 @@ export default function ProdukCheckoutView() {
   const total = qty * p.price + SHIPPING_FEE[shipping];
   const back = `/produk/detail?id=${encodeURIComponent(p.id)}`;
 
-  const buy = (e: React.FormEvent) => {
+  const buy = async (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);
+    if (sending) return;
     if (block) {
       if (fieldBlock) document.getElementById(`${fid}-addr`)?.focus();
       return;
     }
-    const r = createOrder(p.id, qty, address, note, shipping, p);
-    if (!r.ok) return setErr(r.error);
+    setSending(true);
+    const r = await createOrder(p.id, qty, address, note, shipping, p);
+    if (!r.ok) {
+      setSending(false);
+      return setErr(r.error);
+    }
     router.push(`/pembayaran?jenis=produk&id=${r.value.id}`);
   };
 
@@ -173,8 +179,8 @@ export default function ProdukCheckoutView() {
                 {block === "masuk" ? "Masuk untuk membeli" : block === "verifikasi" ? "Verifikasi akun untuk membeli" : PRODUCT_BLOCK_LABEL[block]}
               </Link>
             ) : (
-              <motion.button type="submit" whileTap={{ scale: 0.99 }} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover">
-                Buat pesanan, lanjut bayar
+              <motion.button type="submit" disabled={sending} aria-busy={sending} whileTap={{ scale: 0.99 }} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-[2px] bg-brand text-[15px] font-medium text-on-dark transition-colors hover:bg-brand-hover disabled:opacity-60">
+                {sending ? "Membuat pesanan..." : "Buat pesanan, lanjut bayar"}
               </motion.button>
             )}
             <p role="alert" className="mt-3 min-h-4 text-[13px] leading-4 text-text-soft">

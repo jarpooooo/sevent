@@ -25,7 +25,7 @@ const COPY: Record<Tab, { place: string; title: string; text: string }> = {
   tetap: {
     place: "DI Yogyakarta",
     title: "Bahan pilihan",
-    text: "Harga tetap per kg dari pabrik dalam radius 50 km darimu. Beli sebagian sesuai kebutuhan, ambil sendiri atau diantar.",
+    text: "Harga tetap per kg langsung dari pabrik. Beli sebagian sesuai kebutuhan, ambil sendiri atau diantar.",
   },
   connect: {
     place: "DI Yogyakarta",

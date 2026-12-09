@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Uji firestore.rules di emulator (Java 17+). Jalankan dari root: npm run test:rules",
+  "scripts": {
+    "test": "firebase emulators:exec --config ../../firebase.json --only firestore --project demo-kainara \"node rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.0.0",
+    "firebase-tools": "^13.35.1"
+  },
+  "name": "kainara-rules-test"
+}

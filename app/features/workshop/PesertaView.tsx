@@ -72,7 +72,7 @@ export default function PesertaView() {
       label="Peserta workshop"
       title={w.title}
       desc={`${fmtDate(w.date)}, ${fmtTime(w)}. ${w.venue}, ${w.address}`}
-      note="Peserta dan tiket tersimpan di akunmu. Pemasukan dari pembayaran simulasi."
+      note="Peserta dan tiket tersimpan di akunmu. Pemasukan dari pembayaran Midtrans."
       action={
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 self-start sm:self-auto">
           <Link href="/kelola-workshop" className="flex items-center gap-1.5 text-[14px] font-medium text-brand hover:text-brand-hover">

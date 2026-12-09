@@ -15,12 +15,13 @@ import { type Order, PENGELUARAN_LABEL, type PengeluaranStatus } from "../../lib
 import { num, rupiah, waktu } from "../../lib/format";
 import { Field, Grid } from "../akun/FormParts";
 import DokumenMenu from "../dokumen/DokumenMenu";
-import { advanceOrder, cancelLotOrder, expireLotOrders, isCancelled, patchOrder, useOrder } from "../umkm/pesanan/orders";
+import { advanceOrder, cancelLotOrder, COMPLAINT_HOURS, expireLotOrders, isCancelled, patchOrder, useOrder } from "../umkm/pesanan/orders";
 import { nomorKirim } from "../../lib/documents/suratjalan";
 import { STATUS_LABEL } from "./incoming";
 import LotCustomsForm from "./LotCustomsForm";
 import { customsComplete, customsOf, useLotCustomsStore } from "./lotdoc";
 import PabrikPage from "./PabrikPage";
+import { useNow } from "../bayar/PayCountdown";
 import { LockTiles, LotThumb } from "./tiles";
 
 const LOCK_TONE: Record<PengeluaranStatus, "ok" | "wait" | "idle"> = {
@@ -58,6 +59,9 @@ function Detail({ o }: { o: Order }) {
   const customs = customsOf(store, o.slug);
   const lot = useLotBySlug(o.slug);
   const lock = lockOf(o);
+  const now = useNow();
+  // pesanan lama tanpa cap waktu terima tidak ditahan
+  const komplainSampai = (o.receivedMs ?? (Date.parse(o.receivedAt ?? "") || 0)) + COMPLAINT_HOURS * 3600_000;
   const batal = isCancelled(o);
   const [cancelErr, setCancelErr] = useState("");
   useEffect(() => {
@@ -232,8 +236,12 @@ function Detail({ o }: { o: Order }) {
             {o.status >= 3 && o.status !== 4 && <p className="text-[13px] leading-5 text-text-muted">{o.status === 5 ? "Transaksi selesai." : `Barang sudah ${kirim ? "dikirim" : "siap diambil"}. Pantau konfirmasi penerimaan di Pesanan masuk.`}</p>}
             {o.status === 4 && (
               <>
-                <p className="text-[13px] leading-5 text-text-muted">UMKM sudah menerima barang. Selesaikan transaksi setelah masa komplain berakhir.</p>
-                <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => advanceOrder(o.id)} className={btnPrimary}>
+                <p className="text-[13px] leading-5 text-text-muted">
+                  {komplainSampai > now
+                    ? `UMKM sudah menerima barang. Masa komplain berakhir ${waktu(komplainSampai)}, setelah itu transaksi bisa diselesaikan.`
+                    : "UMKM sudah menerima barang dan masa komplain sudah berakhir."}
+                </p>
+                <motion.button type="button" whileTap={{ scale: 0.98 }} disabled={komplainSampai > now} onClick={() => advanceOrder(o.id)} className={`${btnPrimary} disabled:opacity-50`}>
                   Selesaikan transaksi
                 </motion.button>
               </>

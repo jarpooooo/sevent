@@ -54,6 +54,7 @@ const poToBatch = (o: ProductOrder) => {
 
 // Snapshot server = data contoh: katalog produk ikut dirender ke HTML statis, lalu diganti data browser setelah hidrasi.
 export const useProducts = () => useSyncExternalStore(pr.subscribe, pr.read, () => EMPTY_PR);
+export const useProductsReady = () => useSyncExternalStore(pr.subscribe, pr.ready, () => false);
 /** Muat 24 produk berikutnya di daftar publik. `hasMore` benar selama batas terisi penuh. */
 export const useProductsMore = () => ({
   more: pr.more,
@@ -191,7 +192,8 @@ export function deleteProduct(id: string): Result<null> {
 
 const orderId = (taken: Set<string>) => {
   for (;;) {
-    const id = `PR-${Date.now().toString(36).toUpperCase().slice(-6)}${Math.floor(Math.random() * 10)}`;
+    // potongan acak: 6 karakter waktu saja berulang tiap ~25 hari dan bisa menabrak id lama
+    const id = `PR-${Date.now().toString(36).slice(-5)}${crypto.randomUUID().slice(0, 4)}`.toUpperCase();
     if (!taken.has(id)) return id;
   }
 };
@@ -200,7 +202,7 @@ const orderId = (taken: Set<string>) => {
  * Buat pesanan produk "menunggu" dengan virtual account. `produk` = dokumen terbaru dari halaman checkout (dibaca langsung,
  * stok `held` terkini); bila tidak ada, dipakai dari daftar yang termuat.
  */
-export function createOrder(productId: string, qty: number, address: string, note: string, shipping: ShippingKind = "jne", produk?: Product): Result<ProductOrder> {
+export async function createOrder(productId: string, qty: number, address: string, note: string, shipping: ShippingKind = "jne", produk?: Product): Promise<Result<ProductOrder>> {
   const s = readSession();
   const p = produk ?? pr.read().find((x) => x.id === productId);
   if (!p) return { ok: false, error: "Produk tidak ditemukan." };
@@ -238,7 +240,12 @@ export function createOrder(productId: string, qty: number, address: string, not
   liveProducts.delete(p.id);
   po.local([o, ...orders]);
   pr.local(pr.read().map((x) => (x.id === p.id ? np : x)));
-  void commitBatch([poToBatch(o), { col: "products", id: p.id, data: { held: nextHeld }, update: true }]);
+  // tunggu server: halaman bayar membaca dokumen ini, jadi pesanan yang ditolak tidak boleh lanjut ke pembayaran
+  if (!(await commitBatch([poToBatch(o), { col: "products", id: p.id, data: { heldBy: o.id }, inc: { held: qty }, update: true }]))) {
+    po.local(po.read().filter((x) => x.id !== o.id));
+    pr.local(pr.read().map((x) => (x.id === p.id ? p : x)));
+    return { ok: false, error: "Server menolak pesanan. Stok mungkin sudah habis. Muat ulang lalu coba lagi." };
+  }
   return { ok: true, value: o };
 }
 
@@ -264,7 +271,7 @@ export function cancelOrder(id: string): Result<null> {
       pr.local(pr.read().map((x) => (x.id === p.id ? { ...x, held: nextHeld } : x)));
       const ok = await commitBatch([
         { col: "product_orders", id, data: { status: "dibatalkan" }, update: true },
-        { col: "products", id: p.id, data: { held: nextHeld }, update: true },
+        { col: "products", id: p.id, data: { heldBy: id }, inc: { held: -o.qty }, update: true },
       ]);
       if (ok) {
         notify(o.sellerId, "Pesanan dibatalkan pembeli", `${o.name} membatalkan pesanan ${o.title}. Stok kembali tersedia.`, "/produk-saya");
@@ -346,7 +353,7 @@ export async function expireOrders(): Promise<number> {
       pr.local(pr.read().map((x) => (x.id === p!.id ? p! : x)));
       const ok = await commitBatch([
         { col: "product_orders", id: o.id, data: { status: "dibatalkan" }, update: true },
-        { col: "products", id: p.id, data: { held: nextHeld }, update: true },
+        { col: "products", id: p.id, data: { heldBy: o.id }, inc: { held: -o.qty }, update: true },
       ]);
       if (ok) {
         done++;

@@ -6,7 +6,8 @@ import { useDebounced } from "../../lib/useDebounced";
 import { Pager, ROWS, useGridColumns, usePaged } from "../../components/ui/paging";
 import { Icon } from "../../components/ui/icons";
 import { usePengguna } from "../auth/pengguna";
-import { NO_TICKETS, useToday, useWorkshops } from "./store";
+import { NO_TICKETS, useToday, useWorkshops, useWorkshopsReady } from "./store";
+import { TableSkeleton } from "../../components/ui/Skeleton";
 import { EASE, VerifyBanner, WorkshopCard } from "./ui";
 import { chipClass } from "../../components/ui/tabs";
 import { PAY_NOTE } from "../../lib/pay-note";
@@ -23,6 +24,7 @@ const box = "border border-border bg-card/60";
 /** Katalog workshop offline dari UMKM (POV Pengguna dan tamu). */
 export default function WorkshopView() {
   const all = useWorkshops();
+  const ready = useWorkshopsReady();
   const tickets = NO_TICKETS; // kursi tersisa sudah ada di workshop.sold, riwayat tiket tidak perlu dibaca
   const me = usePengguna();
   const [filter, setFilter] = useState<Filter>("semua");
@@ -91,7 +93,9 @@ export default function WorkshopView() {
         </p>
 
         <div ref={anchor} className="scroll-mt-24 pt-4">
-          {list.length > 0 ? (
+          {!ready && !list.length ? (
+            <div className="min-h-[70svh]"><TableSkeleton rows={6} label="Memuat workshop" /></div>
+          ) : list.length > 0 ? (
             <motion.ul layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence mode="popLayout" initial={false}>
                 {paged.slice.map((w, i) => (

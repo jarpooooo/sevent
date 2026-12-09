@@ -151,7 +151,7 @@ export default function DetailPesananView() {
             ) : (
               <Card title="Ambil sendiri">
                 <dl className="flex flex-col gap-3">
-                  <Row k="Lokasi" v={`Pabrik Contoh, ${place}`} />
+                  <Row k="Lokasi" v={[o.sellerProfil?.business, o.sellerProfil?.address || place].filter(Boolean).join(", ") || "-"} />
                   <Row k="Jadwal" v="Disepakati dengan pabrik setelah barang siap" />
                   {o.buyer && <Row k="Penerima" v={`${o.buyer.person}, ${o.buyer.phone}`} />}
                   <Row k="Konfirmasi diterima" v="Oleh kamu, saat barang diambil dan dicek" />

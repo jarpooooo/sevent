@@ -172,7 +172,7 @@ export function deleteWorkshop(id: string): Result<null> {
  * Workshop berbayar: tiket "menunggu" bayar lewat Midtrans (kursi ditahan) sampai server menandainya lunas.
  * Workshop gratis: langsung "terdaftar".
  */
-export function bookTicket(workshopId: string, note: string): Result<WorkshopTicket> {
+export async function bookTicket(workshopId: string, note: string): Promise<Result<WorkshopTicket>> {
   const s = readSession();
   const w = ws.read().find((x) => x.id === workshopId);
   if (!w) return { ok: false, error: "Workshop tidak ditemukan." };
@@ -201,7 +201,12 @@ export function bookTicket(workshopId: string, note: string): Result<WorkshopTic
   const nw = { ...w, sold: nextSold };
   tk.local([t, ...tickets]);
   ws.local(ws.read().map((x) => (x.id === w.id ? nw : x)));
-  void commitBatch([tkToBatch(t), { col: "workshops", id: w.id, data: { sold: nextSold }, update: true }]);
+  // tunggu server: kuota habis atau aturan lain menolak, jangan terbitkan tiket atau lanjut ke pembayaran
+  if (!(await commitBatch([tkToBatch(t), { col: "workshops", id: w.id, data: { soldBy: t.code }, inc: { sold: 1 }, update: true }]))) {
+    tk.local(tk.read().filter((x) => x.code !== t.code));
+    ws.local(ws.read().map((x) => (x.id === w.id ? w : x)));
+    return { ok: false, error: "Server menolak pendaftaran. Kuota mungkin sudah penuh. Muat ulang lalu coba lagi." };
+  }
   if (free) {
     notify(t.userId, "Pendaftaran berhasil", `Tiket ${t.code} untuk ${w.title} sudah terbit.`, dokUrl("tiket-workshop", t.code));
     notify(w.ownerId, "Peserta baru", `${t.name} mendaftar ${w.title} (gratis).`, `/kelola-workshop/peserta?id=${w.id}`);
@@ -232,7 +237,7 @@ export function cancelTicket(code: string): Result<null> {
       ws.local(ws.read().map((x) => (x.id === w.id ? { ...x, sold: nextSold } : x)));
       const ok = await commitBatch([
         { col: "workshop_tickets", id: code, data: { status: "dibatalkan" }, update: true },
-        { col: "workshops", id: w.id, data: { sold: nextSold }, update: true },
+        { col: "workshops", id: w.id, data: { soldBy: code }, inc: { sold: -1 }, update: true },
       ]);
       if (ok) {
         notify(w.ownerId, "Tiket dibatalkan", `${t.name} membatalkan tiket ${w.title}. Kursi kembali tersedia.`, `/kelola-workshop/peserta?id=${w.id}`);
@@ -272,7 +277,7 @@ export async function expireTickets(): Promise<number> {
       ws.local(ws.read().map((x) => (x.id === w!.id ? w! : x)));
       const ok = await commitBatch([
         { col: "workshop_tickets", id: t.code, data: { status: "dibatalkan" }, update: true },
-        { col: "workshops", id: w.id, data: { sold: nextSold }, update: true },
+        { col: "workshops", id: w.id, data: { soldBy: t.code }, inc: { sold: -1 }, update: true },
       ]);
       if (ok) {
         done++;

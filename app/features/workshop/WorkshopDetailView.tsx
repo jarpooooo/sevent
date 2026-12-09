@@ -1,5 +1,6 @@
 "use client";
 
+import { PAY_NOTE } from "../../lib/pay-note";
 import { m as motion } from "motion/react";
 import { dokUrl } from "../dokumen/links";
 import Image from "next/image";
@@ -39,9 +40,9 @@ export default function WorkshopDetailView() {
   const block = bookingBlock(w, tickets, user, today);
   const mine = user ? ticketOf(tickets, w.id, user.id) : undefined;
 
-  const buy = () => {
+  const buy = async () => {
     setBusy(true);
-    const r = bookTicket(w.id, note);
+    const r = await bookTicket(w.id, note);
     if (!r.ok) {
       setErr(r.error);
       setBusy(false);
@@ -122,7 +123,7 @@ export default function WorkshopDetailView() {
               <span className="font-display text-[40px] leading-none tracking-[-0.02em] tabular-nums text-brand">{priceLabel(w.price)}</span>
               {w.price > 0 && <span className="pb-1 text-[14px] text-text-muted">/ tiket</span>}
             </p>
-            <p className="mt-2 text-[13px] text-text-muted">Satu tiket untuk satu peserta. {w.price > 0 ? "Pembayaran simulasi, tidak ada uang bergerak." : ""}</p>
+            <p className="mt-2 text-[13px] text-text-muted">Satu tiket untuk satu peserta. {w.price > 0 ? PAY_NOTE : ""}</p>
 
             <SeatsBar w={w} tickets={tickets} className="mt-5" />
 

@@ -52,12 +52,14 @@ const { read, patch: patchDoc, subscribe, ready, local } = makeDataStore<Order>(
 export const useOrders = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 export const useOrdersReady = () => useSyncExternalStore(subscribe, ready, () => false);
 
-export function addOrder(o: Omit<Order, "id" | "status" | "createdAt">): Order {
+/** Buat pesanan dan tunggu server menerimanya. Bila ditolak (mis. stok habis), pesanan lokal dibuang dan error dikembalikan. */
+export async function addOrder(o: Omit<Order, "id" | "status" | "createdAt">): Promise<{ ok: true; order: Order } | { ok: false; error: string }> {
   const now = new Date().toISOString();
   const gratis = o.price === 0;
   const order: Order = {
     ...o,
-    id: `KN-${Date.now().toString(36).toUpperCase().slice(-6)}`,
+    // potongan acak: 6 karakter waktu saja berulang tiap ~25 hari dan bisa menabrak id lama
+    id: `KN-${Date.now().toString(36).slice(-5)}${crypto.randomUUID().slice(0, 4)}`.toUpperCase(),
     // lot gratis (Grade C sampai E) tidak punya virtual account dan langsung dikonfirmasi
     status: gratis ? 1 : 0,
     paidAt: gratis ? now : undefined,
@@ -69,12 +71,16 @@ export function addOrder(o: Omit<Order, "id" | "status" | "createdAt">): Order {
   // pesanan dan penahan stok lot ditulis dalam satu batch; aturan Firestore menolak bila stok tidak cukup
   const buyerId = readSession()?.uid;
   const withBuyer: Order = { ...order, ...(buyerId ? { buyerId } : {}) };
-  const hold = holdLot(order.slug, order.qty);
+  const hold = holdLot(order.slug, order.qty, order.id);
+  if (!hold) return { ok: false, error: "Lot tidak ditemukan. Muat ulang katalog lalu coba lagi." };
   local([withBuyer, ...read()]);
   const { id, ...rest } = withBuyer;
-  commitBatch([{ col: "orders", id, data: rest as Record<string, unknown> }, ...(hold ? [hold] : [])]);
+  if (!(await commitBatch([{ col: "orders", id, data: rest as Record<string, unknown> }, hold]))) {
+    local(read().filter((x) => x.id !== id));
+    return { ok: false, error: "Server menolak pesanan. Stok mungkin sudah habis atau akunmu belum disetujui. Muat ulang lalu coba lagi." };
+  }
   kabari(withBuyer);
-  return withBuyer;
+  return { ok: true, order: withBuyer };
 }
 
 /** Pesanan lot yang dibatalkan sebelum dibayar. Status numerik tetap 0, jadi semua hitungan "sudah dibayar" tidak berubah. */
@@ -96,7 +102,7 @@ export async function cancelLotOrder(id: string, by: "umkm" | "pabrik" | "otomat
   if (!isOpenOrder(o)) return { ok: false, error: "Hanya pesanan yang belum dibayar yang bisa dibatalkan." };
   cancellingLots.add(id);
   try {
-    const hold = await releaseHold(o.slug, o.qty);
+    const hold = await releaseHold(o.slug, o.qty, o.id);
     if (!hold) return { ok: false, error: "Lot tidak ditemukan, coba lagi nanti." };
     const cancelledAt = new Date().toISOString();
     const cancelled: Order = { ...o, cancelledAt, cancelledBy: by };
@@ -162,8 +168,8 @@ export function advanceOrder(id: string) {
   if (!o || o.status >= MAX_STATUS) return;
   const next = (o.status + 1) as OrderStatus;
   const langkah = ORDER_STEPS(o.pickup, o.price === 0)[next]?.t ?? "";
-  // 3 -> 4 adalah konfirmasi penerimaan; catat siapa yang mengonfirmasi
-  const fields: Partial<Order> = next === 4 ? { status: next, receivedBy: receiverOf(), receivedAt: new Date().toISOString() } : { status: next };
+  // 3 -> 4 adalah konfirmasi penerimaan; receivedMs dipakai aturan Firestore untuk menjaga masa komplain sebelum selesai
+  const fields: Partial<Order> = next === 4 ? { status: next, receivedBy: receiverOf(), receivedAt: new Date().toISOString(), receivedMs: Date.now() } : { status: next };
   void patchDoc(id, fields as Record<string, unknown>).then((ok) => {
     if (!ok) return;
     if (readSession()?.role === "pabrik") notify(umkmOf(o), `Pesanan ${o.id}: ${langkah}`, `${o.title} sekarang di tahap ${langkah}.`, `/pesanan-saya/detail?id=${o.id}`);

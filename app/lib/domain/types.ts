@@ -6,7 +6,7 @@ import type { GradeMeasure } from "./grading";
  *
  * Fokus pilot: cutting offcuts terpilah, lalu sisa gulungan dan perca. Satuan kg. MOQ default 5 kg.
  * Dua jalur penyaluran:
- *  - Bahan pilihan (Grade A & B): satu harga per kg untuk UMKM dalam radius 50 km dari pabrik (potongan marketplace 2% dari penjualan pabrik).
+ *  - Bahan pilihan (Grade A & B): satu harga per kg untuk UMKM (potongan marketplace 2% dari penjualan pabrik).
  *  - Perca gratis (Grade C, D, dan E serta Perca campuran): gratis (Rp0), tanpa pembayaran, tanpa potongan marketplace, diantar pabrik.
  * Angka MOQ di sini hanya contoh demo.
  */
@@ -226,6 +226,8 @@ export type Order = {
   /** siapa yang mengonfirmasi barang diterima: UMKM (ambil sendiri atau diantar pabrik); "kurir" hanya pada pesanan lama */
   receivedBy?: "umkm" | "kurir";
   receivedAt?: string;
+  /** waktu diterima dalam milidetik; aturan Firestore menahan "selesai" sampai masa komplain lewat */
+  receivedMs?: number;
 
   /* ---- data dokumen: diisi pabrik, EXIM, atau admin sesuai tahap ---- */
   /** nomor resi (diantar) atau kode pickup (ambil sendiri), diisi pabrik saat status 3 */

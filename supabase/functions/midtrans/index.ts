@@ -201,10 +201,10 @@ async function applyPaid(token: string, kind: Kind, id: string, st: MtStatus): P
   if (!committed) return applyPaid(token, kind, id, st);
   const b = billOf(kind, id, d);
   if (kind === "workshop") {
-    await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${str(d.workshopTitle, "workshop")}. Tiket ${id} sudah terbit.`, `/dokumen/pratinjau?jenis=nota-workshop&id=${id}`);
+    await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${str(d.workshopTitle, "workshop")}. Tiket ${id} sudah terbit.`, `/dokumen?id=${encodeURIComponent(id)}&jenis=nota-workshop`);
     await notify(token, b.sellerId, "Pembayaran tiket masuk", `${b.name} membayar ${rupiah(b.amount)} untuk tiket ${id}.`, `/pendapatan/detail?jenis=workshop&id=${id}`);
   } else if (kind === "produk") {
-    await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${b.title}. Penjual menyiapkan pesananmu.`, `/dokumen/pratinjau?jenis=nota-produk&id=${id}`);
+    await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${b.title}. Penjual menyiapkan pesananmu.`, `/dokumen?id=${encodeURIComponent(id)}&jenis=nota-produk`);
     await notify(token, b.sellerId, "Pesanan produk dibayar", `${b.name} membayar ${rupiah(b.amount)} untuk ${b.title}.`, `/pendapatan/detail?jenis=produk&id=${id}`);
   } else {
     await notify(token, b.buyerId, "Pembayaran berhasil", `${rupiah(b.amount)} untuk ${b.title}. Pabrik menyiapkan lotmu.`, `/pesanan-saya/detail?id=${id}`);

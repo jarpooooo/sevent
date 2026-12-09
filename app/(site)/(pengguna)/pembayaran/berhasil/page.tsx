@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageSkeleton } from "../../../../components/ui/Skeleton";
 import BerhasilBayarView from "../../../../features/bayar/BerhasilBayarView";
 
 export const metadata: Metadata = {
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main>
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageSkeleton />}>
         <BerhasilBayarView />
       </Suspense>
     </main>

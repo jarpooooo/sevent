@@ -2,8 +2,9 @@ rules_version = '2';
 
 // Kainara (proyek kainara-id). Prinsip: tolak semua, lalu buka seperlunya.
 //  - Peran admin TIDAK bisa dibuat dari klien: tetapkan `role: "admin"` langsung di dokumen users/{uid} lewat Firebase Console.
-//  - Tahap integrasi: akun (users), profil (profiles), bukti usaha (bukti), workshop, tiket, notifikasi, produk, lot, pesanan, dan pesan sudah memakai aturan di bawah. Koleksi lain
-//    masih aturan lama dan akan disesuaikan saat modulnya dipindah dari localStorage ke Firestore (lihat docs/backend-firebase.md).
+//  - Semua koleksi aplikasi ada di bawah; koleksi lain ditolak oleh aturan terakhir.
+//  - Penghitung publik (lots.held, products.held, workshops.sold) hanya berubah bersama pesanan atau tiket pemiliknya di
+//    batch yang sama (heldBy / soldBy), jadi tidak bisa dinolkan atau dipenuhkan akun lain.
 //  - users/{uid}  : dibuat sekali oleh pemiliknya saat login pertama (peran tidak bisa diubah klien).
 //  - lots/{id}    : katalog bisa dibaca siapa saja; hanya pabrik pemilik yang menulis.
 //  - orders/{id}  : hanya pembeli dan pabrik terkait yang membaca; UMKM membuat; pabrik mengubah status.
@@ -128,13 +129,22 @@ service cloud.firestore {
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
         // pabrik pemilik hanya boleh MENURUNKAN held (membatalkan pesanan lot yang belum dibayar)
         || (resource.data.ownerId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held', 'heldBy'])
           && request.resource.data.held is int
           && request.resource.data.held >= 0 && request.resource.data.held < resource.data.held)
+        // UMKM mengubah held hanya bersama pesanannya sendiri (heldBy) di batch yang sama: pesanan baru, atau pesanan
+        // yang dibatalkan di batch ini. Besar perubahannya dicek aturan orders (lotA.held == lotB.held +/- qty).
         || (roleOf(request.auth.uid) == 'umkm'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held', 'heldBy'])
           && request.resource.data.held is int
-          && request.resource.data.held >= 0 && request.resource.data.held <= resource.data.stock)
+          && request.resource.data.held >= 0 && request.resource.data.held <= resource.data.stock
+          && request.resource.data.heldBy is string
+          && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.heldBy))
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.heldBy)).data.slug == slug
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.heldBy)).data.buyerId == request.auth.uid
+          && (!exists(/databases/$(database)/documents/orders/$(request.resource.data.heldBy))
+            || (!('cancelledAt' in get(/databases/$(database)/documents/orders/$(request.resource.data.heldBy)).data)
+              && 'cancelledAt' in getAfter(/databases/$(database)/documents/orders/$(request.resource.data.heldBy)).data)))
       );
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
@@ -151,7 +161,7 @@ service cloud.firestore {
 
     // Pesanan lot (UMKM ke pabrik). buyerId = UMKM, sellerId = pabrik pemilik lot. Harga mengikuti dokumen lot.
     // Pesanan dan penahan stok `held` harus satu batch (getAfter). Status naik satu tahap dan tiap pihak hanya boleh
-    // memajukan tahap miliknya. shortcut: pembayaran masih simulasi di klien (UMKM sendiri menandai tahap 1).
+    // memajukan tahap miliknya. Tahap 0 ke 1 (lunas) hanya ditulis server (Edge Function midtrans) setelah Midtrans mengonfirmasi.
     match /orders/{orderId} {
       function lotB(slug) {
         return get(/databases/$(database)/documents/lots/$(slug)).data;
@@ -189,16 +199,26 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelledAt', 'cancelledBy'])
             && request.resource.data.cancelledBy in ['umkm', 'pabrik', 'otomatis']
             && lotA(resource.data.slug).held == lotB(resource.data.slug).held - resource.data.qty)
+          // UMKM pembeli hanya menjalankan tahapnya sendiri: konfirmasi diterima (dengan cap waktu server) lalu selesai
           || (resource.data.buyerId == request.auth.uid
-            && (request.resource.data.status == resource.data.status
-              // shortcut QC: UMKM boleh menyimulasikan tahap pabrik (disiapkan dan dikirim) supaya alur bisa dicoba tanpa akun pabrik
-              || ((resource.data.status == 1 || resource.data.status == 2) && request.resource.data.status == resource.data.status + 1)
-              || (resource.data.status == 3 && request.resource.data.status == 4)
-              || (resource.data.status == 4 && request.resource.data.status == 5)))
+            && ((resource.data.status == 3 && request.resource.data.status == 4
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'receivedBy', 'receivedAt', 'receivedMs'])
+                && request.resource.data.receivedMs is int
+                && request.resource.data.receivedMs > request.time.toMillis() - 600000
+                && request.resource.data.receivedMs < request.time.toMillis() + 600000)
+              || (resource.data.status == 4 && request.resource.data.status == 5
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))))
+          // Pabrik penjual: data dokumen dan status pengeluaran (EXIM) di tahap yang sama, menyiapkan, mengirim, lalu menyelesaikan.
+          // Compliance Lock: tidak bisa mengirim (2 ke 3) selama EXIM menahan atau meminta dokumen.
+          // Masa komplain: tidak bisa menyelesaikan (4 ke 5) sebelum 48 jam sejak diterima.
           || (resource.data.sellerId == request.auth.uid
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['receivedBy', 'receivedAt', 'receivedMs', 'cancelledAt', 'cancelledBy'])
             && (request.resource.data.status == resource.data.status
-              || ((resource.data.status == 1 || resource.data.status == 2) && request.resource.data.status == resource.data.status + 1)
-              || (resource.data.status == 4 && request.resource.data.status == 5)))
+              || (resource.data.status == 1 && request.resource.data.status == 2)
+              || (resource.data.status == 2 && request.resource.data.status == 3
+                && !(request.resource.data.get('statusPengeluaran', 'terpenuhi') in ['ditahan', 'dokumen']))
+              || (resource.data.status == 4 && request.resource.data.status == 5
+                && request.time.toMillis() > resource.data.get('receivedMs', 0) + 172800000)))
           || (isAdmin()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'receivedBy', 'receivedAt']))
         );
@@ -239,14 +259,23 @@ service cloud.firestore {
         // penyelenggara mengembalikan kursi (hanya menurunkan) saat membatalkan tiket yang lewat batas bayar
         || (roleOf(request.auth.uid) == 'umkm'
           && resource.data.ownerId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sold'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sold', 'soldBy'])
           && request.resource.data.sold is int
           && request.resource.data.sold >= 0 && request.resource.data.sold < resource.data.sold)
+        // Pengguna mengubah sold hanya bersama tiketnya sendiri (soldBy) di batch yang sama: tiket baru, atau tiket yang
+        // dibatalkan di batch ini. Besarnya (+1 / -1) dicek aturan workshop_tickets.
         || (roleOf(request.auth.uid) == 'pengguna'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sold'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sold', 'soldBy'])
           && request.resource.data.sold is int
           && request.resource.data.sold >= 0 && request.resource.data.sold <= resource.data.quota
-          && (request.resource.data.sold == resource.data.sold + 1 || request.resource.data.sold == resource.data.sold - 1))
+          && (request.resource.data.sold == resource.data.sold + 1 || request.resource.data.sold == resource.data.sold - 1)
+          && request.resource.data.soldBy is string
+          && existsAfter(/databases/$(database)/documents/workshop_tickets/$(request.resource.data.soldBy))
+          && getAfter(/databases/$(database)/documents/workshop_tickets/$(request.resource.data.soldBy)).data.workshopId == workshopId
+          && getAfter(/databases/$(database)/documents/workshop_tickets/$(request.resource.data.soldBy)).data.userId == request.auth.uid
+          && (!exists(/databases/$(database)/documents/workshop_tickets/$(request.resource.data.soldBy))
+            || (get(/databases/$(database)/documents/workshop_tickets/$(request.resource.data.soldBy)).data.status != 'dibatalkan'
+              && getAfter(/databases/$(database)/documents/workshop_tickets/$(request.resource.data.soldBy)).data.status == 'dibatalkan')))
       );
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
@@ -287,9 +316,15 @@ service cloud.firestore {
           && wsA(resource.data.workshopId).sold == wsB(resource.data.workshopId).sold - 1)
         // status lunas hanya ditulis server (Edge Function midtrans, service account) setelah Midtrans mengonfirmasi
         // UMKM penyelenggara: konfirmasi hadir, atau membatalkan saat workshop dihapus atau tiket lewat batas bayar
+        // Konfirmasi hadir hanya untuk tiket yang sudah lunas atau gratis. Batal hanya untuk tiket menunggu bayar yang
+        // sudah lewat batas, atau tiket belum dibayar/gratis saat workshop-nya dihapus di batch yang sama.
         || (resource.data.ownerId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-          && request.resource.data.status in ['dikonfirmasi', 'dibatalkan'])
+          && ((request.resource.data.status == 'dikonfirmasi' && resource.data.status in ['lunas', 'terdaftar'])
+            || (request.resource.data.status == 'dibatalkan'
+              && ((resource.data.status == 'menunggu' && resource.data.get('expiresMs', 0) < request.time.toMillis())
+                || (resource.data.status in ['menunggu', 'terdaftar']
+                  && !existsAfter(/databases/$(database)/documents/workshops/$(resource.data.workshopId)))))))
       );
       allow delete: if false;
     }
@@ -301,7 +336,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['to', 't', 'd', 'href', 'at', 'read'])
         && request.resource.data.to is string
         && request.resource.data.t is string && request.resource.data.t.size() <= 120
-        && request.resource.data.d is string && request.resource.data.d.size() <= 400;
+        && request.resource.data.d is string && request.resource.data.d.size() <= 400
+        // tautan hanya ke halaman Kainara sendiri (bukan situs luar atau //domain)
+        && (!('href' in request.resource.data) || (request.resource.data.href is string && request.resource.data.href.matches('/([^/].*)?')));
       allow update: if signedIn() && (resource.data.to == request.auth.uid || (resource.data.to == 'admin' && isAdmin()))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
       allow delete: if signedIn() && (resource.data.to == request.auth.uid || (resource.data.to == 'admin' && isAdmin()));
@@ -328,13 +365,22 @@ service cloud.firestore {
         // penjual mengembalikan stok (hanya menurunkan) saat membatalkan pesanan yang lewat batas bayar
         || (roleOf(request.auth.uid) == 'umkm'
           && resource.data.ownerId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held', 'heldBy'])
           && request.resource.data.held is int
           && request.resource.data.held >= 0 && request.resource.data.held < resource.data.held)
+        // Pengguna mengubah held hanya bersama pesanannya sendiri (heldBy) di batch yang sama: pesanan baru, atau pesanan
+        // yang dibatalkan di batch ini. Besarnya dicek aturan product_orders (prA.held == prB.held +/- qty).
         || (roleOf(request.auth.uid) == 'pengguna'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['held', 'heldBy'])
           && request.resource.data.held is int
-          && request.resource.data.held >= 0 && request.resource.data.held <= resource.data.stock)
+          && request.resource.data.held >= 0 && request.resource.data.held <= resource.data.stock
+          && request.resource.data.heldBy is string
+          && existsAfter(/databases/$(database)/documents/product_orders/$(request.resource.data.heldBy))
+          && getAfter(/databases/$(database)/documents/product_orders/$(request.resource.data.heldBy)).data.productId == productId
+          && getAfter(/databases/$(database)/documents/product_orders/$(request.resource.data.heldBy)).data.buyerId == request.auth.uid
+          && (!exists(/databases/$(database)/documents/product_orders/$(request.resource.data.heldBy))
+            || (get(/databases/$(database)/documents/product_orders/$(request.resource.data.heldBy)).data.status == 'menunggu'
+              && getAfter(/databases/$(database)/documents/product_orders/$(request.resource.data.heldBy)).data.status == 'dibatalkan')))
       );
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
@@ -383,8 +429,11 @@ service cloud.firestore {
               && resource.data.status == 'lunas' && request.resource.data.status == 'dikemas')
             || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'shippedAt', 'resi'])
               && resource.data.status == 'dikemas' && request.resource.data.status == 'dikirim')
+            // batal hanya setelah batas bayar lewat, atau saat produknya dihapus di batch yang sama
             || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-              && resource.data.status == 'menunggu' && request.resource.data.status == 'dibatalkan')))
+              && resource.data.status == 'menunggu' && request.resource.data.status == 'dibatalkan'
+              && (resource.data.get('expiresMs', 0) < request.time.toMillis()
+                || !existsAfter(/databases/$(database)/documents/products/$(resource.data.productId))))))
       );
       allow delete: if false;
     }

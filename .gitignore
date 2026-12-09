@@ -44,3 +44,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+
+# dependensi uji rules (tests/rules)
+/tests/rules/node_modules
+/tests/rules/package-lock.json
+*-debug.log

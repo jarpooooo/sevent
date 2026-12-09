@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../tests";
 
 /*
  * Token warna Kainara, dua lapis:
@@ -129,6 +130,14 @@ body {
   button:disabled,
   [aria-disabled="true"] {
     cursor: not-allowed;
+  }
+
+  /* Cegah satu kata yatim di baris terakhir */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p, li, dd {
+    text-wrap: pretty;
   }
 }
 

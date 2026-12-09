@@ -205,10 +205,10 @@ function Layer({ s, reduce }: { s: Step; reduce: boolean }) {
 
       {/* Kata besar: huruf naik dari topeng */}
       <p
-        aria-label={s.word}
         className="font-display absolute bottom-0 left-4 whitespace-nowrap leading-[0.95] tracking-[-0.05em] text-on-dark md:left-7"
         style={{ fontSize: "var(--w)" }}
       >
+        <span className="sr-only">{s.word}</span>
         {s.word.split("").map((ch, i) => (
           <span key={i} aria-hidden="true" className="inline-block overflow-hidden pb-[0.06em] align-bottom">
             <motion.span
