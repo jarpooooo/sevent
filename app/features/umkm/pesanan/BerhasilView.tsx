@@ -7,15 +7,14 @@ import { useSearchParams } from "next/navigation";
 import MosaicCover from "../../../components/mosaic/MosaicCover";
 import MosaicLoop from "../../../components/mosaic/MosaicLoop";
 import { panel } from "../../../components/ui/styles";
-import { num, rupiah } from "../../../lib/format";
+import { num, rupiah, waktu } from "../../../lib/format";
 import { etaOf } from "./eta";
 import { ORDER_STEPS, useOrder } from "./orders";
 import { PAY_NOTE } from "../../../lib/pay-note";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-const stamp = (iso?: string) =>
-  iso ? new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "-";
+const stamp = (iso?: string) => waktu(iso);
 
 /** Pembayaran berhasil: bukti transfer sudah masuk, pabrik menyiapkan lot. */
 export default function BerhasilView() {

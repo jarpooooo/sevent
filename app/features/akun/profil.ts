@@ -98,6 +98,9 @@ export function saveProfil(_role: Role, p: Profil) {
   if (uid) profilStore.write([{ ...p, uid }]);
 }
 
+/** Profil akun yang sedang masuk, tanpa hook (untuk menyalin identitas usaha ke data lot). */
+export const readProfil = (): Profil | null => (profilStore.ready() ? (profilStore.read()[0] ?? null) : null);
+
 /** undefined = belum dimuat, null = belum pernah disimpan. */
 export function useProfil(_role: Role): Profil | null | undefined {
   return useSyncExternalStore(

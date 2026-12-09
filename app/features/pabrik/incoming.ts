@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { useLotList } from "../umkm/katalog/lots-cloud";
 import type { Grade, PengeluaranStatus } from "../../lib/domain/types";
 import { useProfil } from "../akun/profil";
+import { useSellerSnapshot } from "./lotdoc";
 import { readSession } from "../auth/session";
 import { type Order, patchOrder, useOrders } from "../umkm/pesanan/orders";
 
@@ -25,6 +26,7 @@ export type Incoming = {
   gratis: boolean;
   pickup: "ambil" | "kirim";
   status: Order["status"];
+  createdAt: string;
   /** true = dibatalkan sebelum dibayar (status tetap 0) */
   batal: boolean;
   /** true = berasal dari checkout di browser ini, status bisa dimajukan pabrik */
@@ -45,6 +47,7 @@ const fromOrder = (o: Order, lots: { slug: string; grade: Grade }[]): Incoming =
   gratis: o.price === 0,
   pickup: o.pickup,
   status: o.status,
+  createdAt: o.createdAt,
   batal: !!o.cancelledAt,
   live: true,
   lock: o.statusPengeluaran ?? "draf",
@@ -54,6 +57,7 @@ export function useIncoming(): Incoming[] {
   const orders = useOrders();
   const lots = useLotList();
   const profil = useProfil("pabrik");
+  useSellerSnapshot(profil ?? null);
   // pabrik menyalin profilnya ke tiap pesanannya (sekali), supaya UMKM dan Admin bisa membuat dokumen
   // tanpa membaca profil pabrik. Berkas bukti usaha tidak ikut disalin.
   useEffect(() => {

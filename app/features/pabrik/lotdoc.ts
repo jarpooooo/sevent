@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { makeDataStore } from "../../lib/cloud/store";
 import { readSession } from "../auth/session";
+import { readProfil } from "../akun/profil";
 import type { LotCustoms } from "../../lib/domain/types";
 
 /**
@@ -50,7 +51,11 @@ export const readLotCustoms = (slug: string): LotCustoms => customsOf(toRecord(c
 
 export function saveLotCustoms(slug: string, c: LotCustoms) {
   const uid = readSession()?.uid;
-  if (uid) cloudStore.write([{ ...c, slug, ownerId: uid }, ...cloudStore.read().filter((d) => d.slug !== slug)]);
+  if (!uid) return;
+  // identitas usaha pabrik ikut disimpan di data lot (bisa dibaca akun yang masuk) untuk invoice UMKM; berkas bukti tidak ikut
+  const p = readProfil();
+  const seller = p ? (({ docs, perubahan, ...rest }) => (void docs, void perubahan, { ...rest, docs: [] as string[] }))(p) : c.seller;
+  cloudStore.write([{ ...c, ...(seller ? { seller } : {}), slug, ownerId: uid }, ...cloudStore.read().filter((d) => d.slug !== slug)]);
 }
 
 /** Semua data kepabeanan lot. Pakai `{...EMPTY_CUSTOMS, ...store[slug]}` untuk satu lot. */
@@ -78,3 +83,22 @@ export function useLotCustomsStore(slugs?: string[]): Store {
 /** true bila minimal HS Code, negara asal, dan asal bahan sudah diisi. */
 /** Negara asal boleh kosong bila asal bahan domestik: dokumen menuliskannya sebagai Indonesia. */
 export const customsComplete = (c: LotCustoms) => !!c.hsCode.trim() && !!c.asalBahan && (!!c.negaraAsal.trim() || c.asalBahan === "domestik");
+
+/**
+ * Lot yang dibuat sebelum identitas pabrik ikut disimpan belum punya salinan `seller`. Pabrik yang membuka halaman
+ * lot atau pesanannya melengkapinya sekali, supaya invoice UMKM tidak menunggu.
+ */
+export function useSellerSnapshot(profil: ReturnType<typeof readProfil>) {
+  const docs = useSyncExternalStore(cloudStore.subscribe, cloudStore.read, () => EMPTY_DOCS);
+  useEffect(() => {
+    const uid = readSession()?.uid;
+    if (!uid || !profil || readSession()?.role !== "pabrik") return;
+    const belum = docs.filter((d) => d.ownerId === uid && !d.seller);
+    if (!belum.length) return;
+    const { docs: _berkas, perubahan: _ubah, ...rest } = profil;
+    void _berkas;
+    void _ubah;
+    const seller = { ...rest, docs: [] as string[] };
+    cloudStore.write(docs.map((d) => (belum.includes(d) ? { ...d, seller } : d)));
+  }, [docs, profil]);
+}

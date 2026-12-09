@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import MosaicCover from "../../components/mosaic/MosaicCover";
 import { Icon } from "../../components/ui/icons";
-import { rupiah } from "../../lib/format";
+import { rupiah, waktu } from "../../lib/format";
 import { seatsLeft, type Workshop, type WorkshopTicket } from "../../lib/domain/workshop";
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
@@ -23,8 +23,7 @@ export const fmtDate = (ymd: string) =>
 export const fmtTime = (w: Pick<Workshop, "start" | "end">) =>
   `${w.start.replace(":", ".")} sampai ${w.end.replace(":", ".")} WIB`;
 
-export const fmtStamp = (iso: string) =>
-  new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+export const fmtStamp = (iso: string) => waktu(iso);
 
 export const priceLabel = (price: number) => (price > 0 ? rupiah(price) : "Gratis");
 

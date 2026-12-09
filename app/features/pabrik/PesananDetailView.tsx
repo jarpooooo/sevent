@@ -10,7 +10,7 @@ import { inputBox, panel } from "../../components/ui/styles";
 import { StatusPill } from "../../components/ui/table";
 import { useLotBySlug } from "../umkm/katalog/lots-cloud";
 import { type Order, PENGELUARAN_LABEL, type PengeluaranStatus } from "../../lib/domain/types";
-import { num, rupiah } from "../../lib/format";
+import { num, rupiah, waktu } from "../../lib/format";
 import { Field, Grid } from "../akun/FormParts";
 import DokumenMenu from "../dokumen/DokumenMenu";
 import { advanceOrder, cancelLotOrder, expireLotOrders, isCancelled, patchOrder, useOrder } from "../umkm/pesanan/orders";
@@ -69,6 +69,10 @@ function Detail({ o }: { o: Order }) {
 
   const fisikOk = fisik.trim() !== "" && Number.isFinite(Number(fisik)) && Number(fisik) >= 0;
   const opnameOk = !!tgl && fisikOk;
+  // Stock opname terkunci hanya bila pesanan dibatalkan, atau barang sudah keluar dan datanya sudah terisi.
+  // Pesanan yang tahapnya sudah lewat tapi opname-nya masih kosong tetap bisa diisi, supaya EXIM punya datanya.
+  const kunciOpname = batal || (o.status >= 3 && !!o.tglOpname);
+  const kunciHint = batal ? "Pesanan dibatalkan, data tidak bisa diubah." : "Terkunci karena barang sudah keluar.";
   const lotOk = customsComplete(customs);
 
   const saveData = (quiet = false) => {
@@ -110,6 +114,8 @@ function Detail({ o }: { o: Order }) {
               </p>
             </div>
             <dl className="flex flex-col gap-3">
+              <Row k="Dipesan" v={waktu(o.createdAt)} />
+              {o.paidAt && <Row k="Dibayar" v={waktu(o.paidAt)} />}
               <Row k="Lot" v={`${lot?.title ?? o.title}, ${o.code}`} />
               <Row k="Jumlah" v={`${num(o.qty)} ${o.unit}, ${o.price === 0 ? "gratis (Perca gratis)" : rupiah(o.qty * o.price)}`} />
               <Row k="Pembeli" v={o.buyer ? `${o.buyer.business || o.buyer.person}, ${o.buyer.phone}` : "-"} />
@@ -126,17 +132,21 @@ function Detail({ o }: { o: Order }) {
               </p>
             </div>
             <Grid>
-              <Field label="Tanggal stock opname" htmlFor={`${id}-tgl`}>
-                <input id={`${id}-tgl`} type="date" className={inputBox} value={tgl} onChange={(e) => setTgl(e.target.value)} disabled={o.status > 1} />
+              <Field label="Tanggal stock opname" hint={kunciOpname ? kunciHint : undefined} htmlFor={`${id}-tgl`}>
+                <input id={`${id}-tgl`} type="date" className={inputBox} value={tgl} onChange={(e) => setTgl(e.target.value)} disabled={kunciOpname} />
               </Field>
-              <Field label={`Stok fisik (${o.unit})`} hint={lot ? `Catatan sistem: ${num(lot.stock)} ${o.unit}.` : undefined} htmlFor={`${id}-fisik`}>
-                <input id={`${id}-fisik`} inputMode="decimal" className={`${inputBox} tabular-nums`} value={fisik} onChange={(e) => setFisik(e.target.value)} disabled={o.status > 1} />
+              <Field label={`Stok fisik (${o.unit})`} hint={kunciOpname ? kunciHint : lot ? `Catatan sistem: ${num(lot.stock)} ${o.unit}.` : undefined} htmlFor={`${id}-fisik`}>
+                <input id={`${id}-fisik`} inputMode="decimal" className={`${inputBox} tabular-nums`} value={fisik} onChange={(e) => setFisik(e.target.value)} disabled={kunciOpname} />
               </Field>
               <Field label="Referensi IT Inventory" hint="Boleh kosong." htmlFor={`${id}-inv`}>
-                <input id={`${id}-inv`} className={inputBox} value={inv} onChange={(e) => setInv(e.target.value)} />
+                <input id={`${id}-inv`} className={inputBox} value={inv} onChange={(e) => setInv(e.target.value)} disabled={batal} />
               </Field>
-              <Field label={kirim ? "Nomor surat jalan" : "Kode pickup"} hint={kirim ? "Diisi saat pabrik mengantar barang (nomor surat jalan atau nama pengantar)." : "Kode yang ditunjukkan pembeli saat mengambil."} htmlFor={`${id}-resi`}>
-                <input id={`${id}-resi`} className={inputBox} value={resi} onChange={(e) => setResi(e.target.value)} />
+              <Field
+                label={kirim ? "Nomor surat jalan" : "Kode pickup"}
+                hint={`${kirim ? "Nomor surat jalan atau nama pengantar." : "Kode yang ditunjukkan pembeli saat mengambil."} Klik Simpan data pesanan, lalu tombol kirim aktif setelah EXIM menyatakan terpenuhi.`}
+                htmlFor={`${id}-resi`}
+              >
+                <input id={`${id}-resi`} className={inputBox} value={resi} onChange={(e) => setResi(e.target.value)} disabled={batal} />
               </Field>
             </Grid>
             <div className="flex flex-wrap items-center gap-4">

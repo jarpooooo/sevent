@@ -3,10 +3,13 @@
 import { useId, useState } from "react";
 import { FileSearch } from "lucide-react";
 import Title from "./Title";
+import NegaraSelect from "../../components/ui/NegaraSelect";
 import { inputBox, panel } from "../../components/ui/styles";
 import type { LotCustoms } from "../../lib/domain/types";
 import { Field, Grid, Select } from "../akun/FormParts";
 import { customsComplete, readLotCustoms, saveLotCustoms } from "./lotdoc";
+import { useMyLots } from "../umkm/katalog/lots-cloud";
+import { eximTahan, useKepabeanan, useRiwayatExim } from "../exim/lot-exim";
 
 const ASAL = [
   { v: "domestik", t: "Domestik" },
@@ -26,10 +29,18 @@ export default function LotCustomsForm({ slug, title, by }: { slug: string; titl
     const d = readLotCustoms(slug);
     return d.asalBahan === "domestik" && !d.negaraAsal.trim() ? { ...d, negaraAsal: "Indonesia" } : d;
   });
+  const lotIni = useMyLots().find((l) => l.slug === slug);
+  const tayang = lotIni?.status === "tayang";
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
+  // isian kosong terisi dari pemeriksaan EXIM sebelumnya; HS Code dikunci (EXIM boleh membukanya lewat "Ubah")
+  const riwayat = useRiwayatExim(lotIni?.material, slug);
+  const { nilai: cEff, diisiOtomatis, sentuh } = useKepabeanan(c, riwayat);
+  const [hsBuka, setHsBuka] = useState(false);
+  const hsKunci = by === "pabrik" ? true : diisiOtomatis("hsCode") && !hsBuka;
 
   const set = <K extends keyof LotCustoms>(k: K, v: LotCustoms[K]) => {
+    sentuh(k);
     setC((p) => ({ ...p, [k]: v }));
     setErrs((p) => ({ ...p, [k]: "" }));
   };
@@ -38,16 +49,25 @@ export default function LotCustomsForm({ slug, title, by }: { slug: string; titl
 
   const save = () => {
     const e: Record<string, string> = {};
-    if (c.hsCode.trim() && !hsValid(c.hsCode)) e.hsCode = "HS Code terdiri dari 4 sampai 10 angka, mis. 6310.10.00.";
-    if (c.kemasanJumlah.trim() && !/^\d+$/.test(c.kemasanJumlah.trim())) e.kemasanJumlah = "Isi angka.";
-    if (c.beratKotor.trim() && !/^\d+([.,]\d+)?$/.test(c.beratKotor.trim())) e.beratKotor = "Isi angka.";
+    if (cEff.hsCode.trim() && !hsValid(cEff.hsCode)) e.hsCode = "HS Code terdiri dari 4 sampai 10 angka, mis. 6310.10.00.";
+    if (cEff.kemasanJumlah.trim() && !/^\d+$/.test(cEff.kemasanJumlah.trim())) e.kemasanJumlah = "Isi angka.";
+    if (cEff.beratKotor.trim() && !/^\d+([.,]\d+)?$/.test(cEff.beratKotor.trim())) e.beratKotor = "Isi angka.";
     setErrs(e);
     if (Object.keys(e).length) {
       setNote("Periksa isian yang ditandai.");
       return;
     }
-    saveLotCustoms(slug, c);
-    setNote(customsComplete(c) ? "Data lot tersimpan." : "Data lot tersimpan. HS Code, negara asal, dan asal bahan masih perlu diisi.");
+    const before = readLotCustoms(slug);
+    const kunci = (x: LotCustoms) => JSON.stringify([x.hsCode, x.negaraAsal, x.asalBahan, x.kemasanJenis, x.kemasanJumlah, x.beratKotor, x.dokPemasukan]);
+    const berubah = kunci(before) !== kunci(cEff);
+    saveLotCustoms(slug, cEff);
+    if (tayang && berubah) {
+      // data kepabeanan lot yang sudah tayang berubah: lot disembunyikan sampai EXIM meloloskannya lagi
+      void eximTahan(slug, "Data kepabeanan diubah, periksa ulang sebelum tayang lagi.");
+      setNote("Data lot tersimpan. Lot disembunyikan dari katalog sampai EXIM meloloskannya lagi.");
+      return;
+    }
+    setNote(customsComplete(cEff) ? "Data lot tersimpan." : "Data lot tersimpan. HS Code, negara asal, dan asal bahan masih perlu diisi.");
   };
 
   return (
@@ -55,25 +75,49 @@ export default function LotCustomsForm({ slug, title, by }: { slug: string; titl
       <div className="flex flex-col gap-1">
         <Title icon={FileSearch}>Data kepabeanan lot</Title>
         <p className="max-w-[640px] text-[13px] leading-5 text-text-muted">
-          {title}. {by === "pabrik" ? "Diisi pabrik, lalu dikonfirmasi EXIM." : "Dikonfirmasi EXIM; pabrik mengisi data awalnya."} Tidak ada
-          isian bawaan: HS Code, negara asal, dan nomor dokumen hanya dari data nyata.
+          {title}. {by === "pabrik" ? "Diisi pabrik, lalu dikonfirmasi EXIM." : "Dikonfirmasi EXIM; pabrik mengisi data awalnya."} {riwayat
+            ? `HS Code, negara asal, asal bahan, dan jenis kemasan terisi dari pemeriksaan EXIM sebelumnya (lot ${riwayat.dari}) bila masih kosong. Periksa lagi sebelum menyimpan.`
+            : "Belum ada pemeriksaan EXIM sebelumnya yang bisa dipakai untuk mengisi otomatis."}
         </p>
       </div>
       <Grid>
-        <Field label="HS Code" error={errs.hsCode} hint="Pos tarif barang. Klasifikasi akhir ditentukan EXIM." htmlFor={fid("hs")}>
-          <input id={fid("hs")} className={`${inputBox} tabular-nums`} value={c.hsCode} onChange={(e) => set("hsCode", e.target.value)} aria-invalid={!!errs.hsCode} />
+        <Field
+          label="HS Code"
+          error={errs.hsCode}
+          hint={
+            diisiOtomatis("hsCode")
+              ? `Dari pemeriksaan EXIM sebelumnya (lot ${riwayat?.dari}).${by === "pabrik" ? " Tidak bisa diubah di sini." : ""}`
+              : by === "pabrik"
+                ? "Diisi EXIM saat memeriksa lot. Belum ada riwayat untuk bahan ini."
+                : "Pos tarif barang. Klasifikasi akhir ditentukan EXIM."
+          }
+          htmlFor={fid("hs")}
+        >
+          <input
+            id={fid("hs")}
+            className={`${inputBox} tabular-nums ${hsKunci ? "cursor-not-allowed select-none bg-line/50 text-text-muted" : ""}`}
+            value={cEff.hsCode}
+            onChange={(e) => set("hsCode", e.target.value)}
+            disabled={hsKunci}
+            aria-invalid={!!errs.hsCode}
+          />
+          {by === "exim" && hsKunci && (
+            <button type="button" onClick={() => setHsBuka(true)} className="w-fit text-[13px] font-medium text-brand underline underline-offset-4 hover:text-brand-hover">
+              Ubah HS Code
+            </button>
+          )}
         </Field>
         <Field label="Negara asal" htmlFor={fid("negara")}>
-          <input id={fid("negara")} className={inputBox} value={c.negaraAsal} onChange={(e) => set("negaraAsal", e.target.value)} />
+          <NegaraSelect id={fid("negara")} value={cEff.negaraAsal} onChange={(v) => set("negaraAsal", v)} />
         </Field>
         <Field label="Asal bahan" htmlFor={fid("asal")}>
-          <Select id={fid("asal")} value={c.asalBahan} onChange={(v) => setC((p) => ({ ...p, asalBahan: v as LotCustoms["asalBahan"], negaraAsal: v === "domestik" && !p.negaraAsal.trim() ? "Indonesia" : p.negaraAsal }))} options={ASAL} placeholder="Pilih asal bahan" />
+          <Select id={fid("asal")} value={cEff.asalBahan} onChange={(v) => { sentuh("asalBahan"); sentuh("negaraAsal"); setC((p) => ({ ...p, asalBahan: v as LotCustoms["asalBahan"], negaraAsal: v === "domestik" && !(p.negaraAsal.trim() || cEff.negaraAsal.trim()) ? "Indonesia" : p.negaraAsal || cEff.negaraAsal })); }} options={ASAL} placeholder="Pilih asal bahan" />
         </Field>
         <Field label="Berat kotor (kg)" error={errs.beratKotor} hint="Berat bersama kemasan." htmlFor={fid("kotor")}>
           <input id={fid("kotor")} className={`${inputBox} tabular-nums`} inputMode="decimal" value={c.beratKotor} onChange={(e) => set("beratKotor", e.target.value)} aria-invalid={!!errs.beratKotor} />
         </Field>
         <Field label="Jenis kemasan" htmlFor={fid("kemJenis")}>
-          <input id={fid("kemJenis")} className={inputBox} placeholder="Contoh: karung, bal" value={c.kemasanJenis} onChange={(e) => set("kemasanJenis", e.target.value)} />
+          <input id={fid("kemJenis")} className={inputBox} placeholder="Contoh: karung, bal" value={cEff.kemasanJenis} onChange={(e) => set("kemasanJenis", e.target.value)} />
         </Field>
         <Field label="Jumlah kemasan" error={errs.kemasanJumlah} htmlFor={fid("kemJml")}>
           <input id={fid("kemJml")} className={`${inputBox} tabular-nums`} inputMode="numeric" value={c.kemasanJumlah} onChange={(e) => set("kemasanJumlah", e.target.value)} aria-invalid={!!errs.kemasanJumlah} />

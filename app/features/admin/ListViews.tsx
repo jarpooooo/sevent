@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useDebounced } from "../../lib/useDebounced";
 import { isKawasanBerikat, SEKTOR_LABEL } from "../akun/profil";
 import { activeTickets, seatsLeft, type Workshop } from "../../lib/domain/workshop";
-import { num, rupiah } from "../../lib/format";
+import { num, rupiah, waktu } from "../../lib/format";
 import { adminSetWorkshopStatus, useToday, useTickets, useWorkshops } from "../workshop/store";
 import { fmtDate, fmtTime } from "../workshop/ui";
 import { ORDER_STEPS } from "../umkm/pesanan/orders";
@@ -308,7 +308,7 @@ export function ListPesanan() {
             <span key="t" className="tabular-nums">
               {r.total === 0 ? "Gratis" : rupiah(r.total)}
             </span>,
-            tgl(r.tanggal),
+            waktu(r.tanggal),
           ],
         }))}
         empty="Tidak ada pesanan yang cocok. Ubah kata cari atau filter."

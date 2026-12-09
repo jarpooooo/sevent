@@ -14,11 +14,11 @@ type Stage = { t: string; d: string; state: "done" | "now" | "next" };
 /** Tahap lot menurut status dan stok lot. */
 function stagesOf(l: PabrikLot): Stage[] {
   const sold = Math.max(0, l.capacity - l.stock);
-  const now = l.status === "Menunggu pemeriksaan" ? 1 : sold > 0 ? 3 : 2;
+  const now = l.status === "Menunggu EXIM" ? 1 : sold > 0 ? 3 : 2;
   const st = (i: number): Stage["state"] => (i < now ? "done" : i === now ? "now" : "next");
   return [
     { t: "Draf", d: "Foto dan data terisi", state: st(0) },
-    { t: "Diperiksa", d: now === 1 ? "Tim sedang memeriksa lot" : "Lolos pemeriksaan tim", state: st(1) },
+    { t: "Diperiksa EXIM", d: now === 1 ? "Menunggu EXIM pabrik meloloskan lot" : "Lolos EXIM", state: st(1) },
     { t: "Tayang", d: "Terlihat oleh UMKM", state: st(2) },
     { t: "Terjual", d: sold > 0 ? `${num(sold)} kg terjual dari ${num(l.capacity)} kg` : "Belum ada pesanan", state: st(3) },
     { t: "Selesai", d: "Potongan menunggu", state: st(4) },
@@ -51,7 +51,7 @@ function Journey({ lot }: { lot: PabrikLot }) {
 
 function LotRow({ lot, open, onToggle }: { lot: PabrikLot; open: boolean; onToggle: () => void }) {
   const pct = lot.capacity ? Math.round((lot.stock / lot.capacity) * 100) : 0;
-  const tone = lot.status === "Menunggu pemeriksaan" ? "wait" : "ok";
+  const tone = lot.status === "Menunggu EXIM" ? "wait" : "ok";
   const panelId = `perjalanan-${lot.id}`;
   return (
     <div className="border-t border-text/10 first:border-t-0">

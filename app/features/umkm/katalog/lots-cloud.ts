@@ -106,3 +106,13 @@ export async function releaseHold(slug: string, qty: number): Promise<BatchOp | 
   liveLots.delete(slug);
   return stripSlug(next);
 }
+
+/** Ubah sebagian kolom satu lot milik sendiri (tanpa menimpa `held`, yang bisa berubah karena pesanan baru). */
+export async function patchLotFields(slug: string, fields: Partial<Lot>): Promise<void> {
+  const [fs, { firestore }] = await Promise.all([import("firebase/firestore"), import("../../../lib/firebase")]);
+  await fs.updateDoc(fs.doc(firestore(), "lots", slug), fields as Record<string, unknown>);
+  const swap = (list: Lot[]) => list.map((l) => (l.slug === slug ? { ...l, ...fields } : l));
+  pub.local(swap(pub.read()));
+  mine.local(swap(mine.read()));
+  liveLots.delete(slug);
+}

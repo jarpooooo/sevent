@@ -17,10 +17,10 @@ import { customsOf, useLotCustomsStore } from "../pabrik/lotdoc";
 export function useDocInput(order: Order): DocInput | null {
   // tiap akun hanya membaca profilnya sendiri, jadi penjual diambil dari salinan di pesanan, pembeli dari data checkout
   // (order.buyer), dan penanda tangan admin memakai bawaan "Sistem Kainara"
-  const seller = (order.sellerProfil as PartyProfile | undefined) ?? null;
+  const store = useLotCustomsStore([order.slug]);
+  const seller = ((order.sellerProfil ?? store[order.slug]?.seller) as PartyProfile | undefined) ?? null;
   const buyer = null;
   const admin = null;
-  const store = useLotCustomsStore([order.slug]);
   const lots = useLotList();
   return useMemo(() => {
     if (!seller) return null;

@@ -6,7 +6,7 @@ import { rupiah } from "../../lib/format";
 import { useMyLots } from "../umkm/katalog/lots-cloud";
 
 /** Baris lot untuk tabel "Lot saya": diturunkan dari dokumen lot milik pabrik di Firestore. */
-export type PabrikLotStatus = "Tayang" | "Menunggu pemeriksaan";
+export type PabrikLotStatus = "Tayang" | "Menunggu EXIM";
 
 export type PabrikLot = {
   id: string;
@@ -34,7 +34,7 @@ export function usePabrikLots(): PabrikLot[] {
         price: l.price ? `${rupiah(l.price)} / kg` : "Gratis (Rp0)",
         stock: Math.max(0, l.stock - (l.held ?? 0)),
         capacity: l.capacity,
-        status: (l.status === "tayang" ? "Tayang" : "Menunggu pemeriksaan") as PabrikLotStatus,
+        status: (l.status === "tayang" ? "Tayang" : "Menunggu EXIM") as PabrikLotStatus,
         code: l.code,
         added: true,
       })),

@@ -10,7 +10,7 @@ import { orderStatusLabel } from "../../lib/domain/commerce";
 import { PENGELUARAN_LABEL } from "../../lib/domain/types";
 import { activeTickets, seatsLeft, TICKET_STATUS_LABEL, type Workshop } from "../../lib/domain/workshop";
 import { umkmCommission } from "../../lib/domain/commerce";
-import { num, rupiah } from "../../lib/format";
+import { num, rupiah, waktu } from "../../lib/format";
 import { buktiKey, useBukti } from "../akun/bukti";
 import { isKawasanBerikat, SEKTOR_LABEL } from "../akun/profil";
 import DokumenMenu from "../dokumen/DokumenMenu";
@@ -208,7 +208,7 @@ export function DetailPesanan() {
       {back("/admin/pesanan", "Kembali ke daftar pesanan")}
       <PageHead
         title={`Pesanan #${o.id}`}
-        desc={`${o.title}, ${num(o.qty)} ${o.unit}, ${rupiah(o.qty * o.price)}. Dibuat ${tgl(o.createdAt)}.`}
+        desc={`${o.title}, ${num(o.qty)} ${o.unit}, ${rupiah(o.qty * o.price)}. Dibuat ${waktu(o.createdAt)}.`}
         action={<StatusPill tone={o.cancelledAt || o.status === 5 ? "idle" : o.status === 0 ? "wait" : "ok"}>{o.cancelledAt ? "Dibatalkan" : steps[o.status].t}</StatusPill>}
       />
 
@@ -318,7 +318,7 @@ export function DetailPengguna() {
                     <div className="min-w-0">
                       <p className="text-[14px] font-medium">{wsName(t.workshopId)}</p>
                       <p className="text-[12px] text-text-muted">
-                        Kode {t.code}, {tgl(t.createdAt)}
+                        Kode {t.code}, {waktu(t.createdAt)}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
@@ -355,7 +355,7 @@ export function DetailPengguna() {
                     <div className="min-w-0">
                       <p className="text-[14px] font-medium">{o.title}</p>
                       <p className="text-[12px] text-text-muted">
-                        #{o.id}, {num(o.qty)} {o.unit}, penjual {o.seller}, {tgl(o.createdAt)}
+                        #{o.id}, {num(o.qty)} {o.unit}, penjual {o.seller}, {waktu(o.createdAt)}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
@@ -457,7 +457,7 @@ export function DetailWorkshop() {
                     <div className="min-w-0">
                       <p className="text-[14px] font-medium">{t.name}</p>
                       <p className="truncate text-[12px] text-text-muted">
-                        Kode {t.code}, {t.email}, daftar {tgl(t.createdAt)}
+                        Kode {t.code}, {t.email}, daftar {waktu(t.createdAt)}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { waktu } from "../../lib/format";
 import { MIDTRANS_ON, syncPayment } from "../../lib/midtrans";
 import { isCourier, orderStatusLabel, SHIPPING_LABEL, type SaleKind } from "../../lib/domain/commerce";
 import { TICKET_STATUS_LABEL } from "../../lib/domain/workshop";
@@ -100,7 +101,7 @@ function usePayableRaw(kind: SaleKind | null, id: string | null): Payable | null
       paidAt: t.paidAt,
       expiresMs: t.expiresMs,
       note: t.note,
-      extra: w ? [["Jadwal", `${fmtDate(w.date)}, ${fmtTime(w)}`], ["Lokasi", `${w.venue}, ${w.address}`], ["Kode tiket", t.code]] : [["Kode tiket", t.code]],
+      extra: w ? [["Dipesan", waktu(t.createdAt)], ...(t.paidAt ? ([["Dibayar", waktu(t.paidAt)]] as [string, string][]) : []), ["Jadwal", `${fmtDate(w.date)}, ${fmtTime(w)}`], ["Lokasi", `${w.venue}, ${w.address}`], ["Kode tiket", t.code]] : [["Kode tiket", t.code]],
       ticketHref: dokUrl("tiket-workshop", t.code),
     };
   }
@@ -132,6 +133,8 @@ function usePayableRaw(kind: SaleKind | null, id: string | null): Payable | null
     paidAt: o.paidAt,
     note: o.note,
     extra: [
+      ["Dipesan", waktu(o.createdAt)],
+      ...(o.paidAt ? ([["Dibayar", waktu(o.paidAt)]] as [string, string][]) : []),
       ["Cara terima", o.shipping ? SHIPPING_LABEL[o.shipping] : "Dikirim penjual"],
       isCourier(o.shipping) || !o.shipping ? ["Alamat kirim", o.address] : ["Tempat pengambilan", o.pickup || "Diinformasikan penjual"],
       ...(o.resi ? ([["Nomor resi", o.resi]] as [string, string][]) : []),

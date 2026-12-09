@@ -98,6 +98,12 @@ export type Lot = {
   ownerId?: string;
   /** mode Firebase: "tayang" = terlihat di katalog; "menunggu" = menunggu pabrik diverifikasi Admin */
   status?: "tayang" | "menunggu";
+  /** kapan pabrik menambahkan lot (ISO); lot lama tidak punya, urutannya diperkirakan dari kode di slug */
+  createdAt?: string;
+  /** kapan EXIM pabrik meloloskan lot; lot baru tayang setelah ini terisi (lot lama diisi saat aturan EXIM-dulu berlaku) */
+  eximAt?: string;
+  /** alasan lot ditahan EXIM (kosong bila tidak ditahan) */
+  eximNote?: string;
   /** mode Firebase: jumlah yang ditahan pesanan aktif (penghitung publik) */
   held?: number;
   /** foto tambahan dari pabrik (mode Firebase): tekstur, ukuran potongan, dan kode lot */
@@ -127,6 +133,8 @@ export type LotCustoms = {
   /** berat kotor dalam satuan lot, angka */
   beratKotor: string;
   dokPemasukan: DokRef;
+  /** salinan identitas usaha pabrik (tanpa berkas bukti), supaya UMKM langsung bisa membuat invoice tanpa menunggu pabrik membuka pesanan */
+  seller?: import("../../features/akun/profil").Profil;
 };
 
 /** Status pengeluaran barang (Compliance Lock). Hanya EXIM yang boleh menetapkan "terpenuhi". */

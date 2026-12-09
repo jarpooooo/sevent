@@ -7,14 +7,14 @@ import { panel } from "../../components/ui/styles";
 import { Row, StatusPill, Table } from "../../components/ui/table";
 import { billableRecords } from "../../lib/domain/pabrik-analytics";
 import { MARKETPLACE_CUT_RATE, factoryNet, marketplaceCut } from "../../lib/domain/pricing";
-import { num, rupiah } from "../../lib/format";
+import { num, rupiah, waktu } from "../../lib/format";
 import PabrikPage from "./PabrikPage";
 import TileChart, { ChartLegend } from "./chart/TileChart";
 import { usePabrikAnalytics } from "./chart/usePabrikAnalytics";
 
 const W = "110px minmax(0,1.4fr) 150px 100px 130px 160px 150px 160px";
 const PCT = `${Math.round(MARKETPLACE_CUT_RATE * 100)}%`;
-const when = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const when = waktu;
 
 /** 98 ubin untuk pabrik + 2 ubin untuk marketplace = 100 ubin, mewakili satu penjualan. */
 function Ubin() {

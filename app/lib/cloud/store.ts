@@ -53,6 +53,19 @@ const fail = (what: string, e: unknown) => {
 /** Firebase dimuat malas, hanya saat ada yang membaca atau menulis. */
 const fb = () => Promise.all([import("firebase/firestore"), import("../firebase")]);
 
+/**
+ * Urutan tampil: yang terbaru di atas. Firestore mengembalikan dokumen menurut id (abjad), jadi daftar yang punya
+ * `createdAt` (atau `at` untuk notifikasi) diurutkan di sini, di satu tempat. Daftar tanpa cap waktu dibiarkan.
+ */
+function newestFirst<T>(list: T[]): T[] {
+  const stamp = (x: T) => {
+    const r = x as { createdAt?: unknown; at?: unknown };
+    return typeof r.createdAt === "string" ? r.createdAt : typeof r.at === "string" ? r.at : "";
+  };
+  if (list.length < 2 || list.some((x) => !stamp(x))) return list;
+  return [...list].sort((a, b) => stamp(b).localeCompare(stamp(a)));
+}
+
 export function makeDataStore<T>(o: Opts<T>) {
   const EMPTY: T[] = [];
   const { collection: col, idField, scope, page } = o.cloud;
@@ -101,7 +114,7 @@ export function makeDataStore<T>(o: Opts<T>) {
       unsub = fs.onSnapshot(
         q,
         (snap) => {
-          base = snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T);
+          base = newestFirst(snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T));
           if (extra.length) {
             // halaman berikutnya sudah dimuat: dokumen baru di atas mendorong dokumen paling bawah keluar dari jendela listener.
             // Simpan yang terdorong keluar (sebagai bagian "extra") supaya tidak hilang dari daftar sampai dimuat ulang.
@@ -154,7 +167,7 @@ export function makeDataStore<T>(o: Opts<T>) {
         );
         const snap = await fs.getDocs(q);
         if (my !== gen) return;
-        const got = snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T);
+        const got = newestFirst(snap.docs.map((d) => ({ ...(plain(d.data()) as object), [idField]: d.id }) as T));
         const have = new Set(list.map(idOf));
         extra = [...extra, ...got.filter((x) => !have.has(idOf(x)))];
         if (snap.docs.length) cursor = snap.docs[snap.docs.length - 1];

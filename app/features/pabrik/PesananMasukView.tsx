@@ -10,13 +10,13 @@ import MosaicLoop from "../../components/mosaic/MosaicLoop";
 import { Icon } from "../../components/ui/icons";
 import { Row, StatusPill, Table } from "../../components/ui/table";
 import { type Grade, GRADE_HELP, PENGELUARAN_LABEL, type PengeluaranStatus } from "../../lib/domain/types";
-import { num, rupiah } from "../../lib/format";
+import { num, rupiah, waktu } from "../../lib/format";
 import { type Incoming, STATUS_LABEL, useIncoming } from "./incoming";
 import { expireLotOrders } from "../umkm/pesanan/orders";
 import { chipClass } from "../../components/ui/tabs";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-const W = "100px 140px minmax(0,1fr) 70px 90px 110px 170px 170px minmax(0,190px)";
+const W = "100px 160px 130px minmax(0,1fr) 70px 90px 110px 165px 120px minmax(0,180px)";
 
 const tone = (s: Incoming["status"], batal = false) => (batal ? "idle" : s === 0 ? "wait" : s === 5 ? "idle" : "ok");
 const lockTone = (l: PengeluaranStatus) => (l === "terpenuhi" ? "ok" : l === "draf" ? "idle" : "wait");
@@ -94,7 +94,6 @@ export default function PesananMasukView() {
   const [grade, setGrade] = useState<"semua" | Grade>("semua");
   const [query, setQuery] = useState("");
   const dq = useDebounced(query);
-  const live = all.filter((r) => r.live).length;
 
   const counts = useMemo(() => ({ semua: all.length, berbayar: all.filter((r) => !r.gratis).length, free: all.filter((r) => r.gratis).length }), [all]);
   const rows = useMemo(() => {
@@ -202,18 +201,24 @@ export default function PesananMasukView() {
         </div>
 
         <div className="mt-6 flex flex-col gap-6">
-          {live > 0 && (
-            <p className="rounded-[2px] bg-brand-soft px-4 py-3 text-[14px]">
-              {live} pesanan dari checkout demo masuk. Majukan statusnya di bawah, lalu masuk lagi sebagai UMKM untuk konfirmasi diterima.
-            </p>
-          )}
           {rows.length === 0 ? (
             <p className="rounded-[2px] border border-line bg-panel p-6 text-[15px] text-text-muted">Belum ada pesanan yang cocok. Ubah tab, grade, atau kata cari.</p>
           ) : (
-            <Table label="Tabel pesanan masuk" head={["Pesanan", "Pembeli", "Lot", "Grade", "Jumlah", "Total", "Status", "Pengeluaran", "Tindakan"]} widths={W}>
+            <Table label="Tabel pesanan masuk" head={["Pesanan", "Waktu pesan", "Pembeli", "Lot", "Grade", "Jumlah", "Total", "Status", "Pengeluaran", "Tindakan"]} widths={W}>
               {rows.map((o) => (
                 <Row key={o.id} widths={W}>
-                  <span className="font-medium">{o.id}</span>
+                  {o.live ? (
+                    <Link
+                      href={`/pesanan-masuk/detail?id=${encodeURIComponent(o.id)}`}
+                      aria-label={`Buka detail pesanan ${o.id}`}
+                      className="w-fit font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
+                    >
+                      {o.id}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{o.id}</span>
+                  )}
+                  <span className="tabular-nums">{waktu(o.createdAt)}</span>
                   <span>{o.buyer}</span>
                   <span>{o.lot}</span>
                   <span>
